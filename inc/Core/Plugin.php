@@ -1,0 +1,231 @@
+<?php
+/**
+ * Plugin orchestrator.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+namespace KMD\DocsPro\Core;
+
+use KMD\DocsPro\Core\Contracts\ServiceProvider;
+use KMD\DocsPro\Core\Lifecycle\Activator;
+use KMD\DocsPro\Core\Lifecycle\Deactivator;
+use KMD\DocsPro\Core\Lifecycle\Uninstaller;
+use KMD\DocsPro\Core\Providers\AdminProvider;
+use KMD\DocsPro\Core\Providers\AssetProvider;
+use KMD\DocsPro\Core\Providers\CoreProvider;
+use KMD\DocsPro\Core\Providers\FrontendProvider;
+use KMD\DocsPro\Core\Providers\HealthProvider;
+use KMD\DocsPro\Core\Providers\LoggingProvider;
+use KMD\DocsPro\Core\Providers\RestProvider;
+use KMD\DocsPro\Core\Providers\SettingsProvider;
+use KMD\DocsPro\Support\Paths;
+use KMD\DocsPro\Support\Urls;
+
+/**
+ * The plugin composition root and lifecycle coordinator.
+ *
+ * A single instance is created by the bootstrap file (see kmd-docs-pro.php).
+ * {@see self::run()} wires the WordPress lifecycle; {@see self::boot()} builds
+ * the container, registers every service provider (register phase), then boots
+ * them (boot phase), exactly as ARCHITECTURE.md §2–5 prescribes.
+ *
+ * The container is the only global surface, exposed for template/edge use via
+ * the `kmd_docs_pro_container()` helper; everything else is injected.
+ */
+final class Plugin {
+
+	/**
+	 * Ordered list of service providers.
+	 *
+	 * Order matters for the boot phase: logging first (so every later provider
+	 * can log), core services next, then feature/context providers.
+	 *
+	 * @var list<class-string<ServiceProvider>>
+	 */
+	private const PROVIDERS = array(
+		LoggingProvider::class,
+		CoreProvider::class,
+		SettingsProvider::class,
+		AssetProvider::class,
+		FrontendProvider::class,
+		AdminProvider::class,
+		RestProvider::class,
+		HealthProvider::class,
+	);
+
+	private static ?Plugin $instance = null;
+
+	private string $file;
+
+	private string $dir;
+
+	private string $url;
+
+	private string $basename;
+
+	private ?Container $container = null;
+
+	/**
+	 * Instantiated providers, keyed by class name.
+	 *
+	 * @var array<class-string<ServiceProvider>, ServiceProvider>
+	 */
+	private array $providers = array();
+
+	private bool $booted = false;
+
+	/**
+	 * @param string $file Absolute path to the main plugin file.
+	 */
+	private function __construct( string $file ) {
+		$this->file     = $file;
+		$this->dir      = rtrim( plugin_dir_path( $file ), '/' );
+		$this->url      = rtrim( plugin_dir_url( $file ), '/' );
+		$this->basename = plugin_basename( $file );
+	}
+
+	/**
+	 * Get (creating on first call) the singleton instance.
+	 *
+	 * @param string|null $file Plugin file (required on the first call only).
+	 */
+	public static function instance( ?string $file = null ): Plugin {
+		if ( null === self::$instance ) {
+			if ( null === $file ) {
+				throw new \LogicException( 'KMD\\DocsPro\\Core\\Plugin::instance() requires the plugin file on first call.' );
+			}
+
+			self::$instance = new self( $file );
+		}
+
+		return self::$instance;
+	}
+
+	/**
+	 * Register the WordPress lifecycle hooks and schedule boot.
+	 *
+	 * Called immediately from the bootstrap while the main plugin file is being
+	 * included — the only point at which activation/deactivation hooks may be
+	 * registered.
+	 */
+	public function run(): void {
+		register_activation_hook( $this->file, array( $this, 'activate' ) );
+		register_deactivation_hook( $this->file, array( $this, 'deactivate' ) );
+
+		add_action( 'plugins_loaded', array( $this, 'boot' ), 5 );
+	}
+
+	/**
+	 * Build the container and boot every provider. Idempotent.
+	 */
+	public function boot(): void {
+		if ( $this->booted ) {
+			return;
+		}
+
+		$container = $this->container();
+
+		foreach ( $this->providers as $provider ) {
+			$provider->boot( $container );
+		}
+
+		$this->booted = true;
+
+		/**
+		 * Fires after all providers have booted.
+		 *
+		 * @param Container $container The plugin container.
+		 */
+		do_action( 'kmd_docs_pro/booted', $container );
+	}
+
+	/**
+	 * Activation callback.
+	 *
+	 * @internal Registered via {@see register_activation_hook()}.
+	 */
+	public function activate(): void {
+		$this->container()->get( Activator::class )->activate();
+	}
+
+	/**
+	 * Deactivation callback.
+	 *
+	 * @internal Registered via {@see register_deactivation_hook()}.
+	 */
+	public function deactivate(): void {
+		$this->container()->get( Deactivator::class )->deactivate();
+	}
+
+	/**
+	 * Uninstall routine, invoked from uninstall.php.
+	 */
+	public function uninstall(): void {
+		$this->container()->get( Uninstaller::class )->uninstall();
+	}
+
+	/**
+	 * Return the container, building and registering providers on first call.
+	 *
+	 * Registration (binding) happens here; booting (hooks) happens in
+	 * {@see self::boot()}. Lifecycle callbacks use this without booting, so
+	 * activation/uninstall never attach runtime hooks.
+	 */
+	public function container(): Container {
+		if ( null !== $this->container ) {
+			return $this->container;
+		}
+
+		$container = new Container();
+
+		$container->instance( Paths::class, new Paths( $this->dir ) );
+		$container->instance( Urls::class, new Urls( $this->url ) );
+
+		$config = new Config( $this->dir . '/config' );
+		$config->load();
+		$container->instance( Config::class, $config );
+
+		$container->instance( Environment::class, new Environment() );
+
+		foreach ( self::PROVIDERS as $provider_class ) {
+			$provider = new $provider_class();
+			$provider->register( $container );
+			$this->providers[ $provider_class ] = $provider;
+		}
+
+		$this->container = $container;
+
+		return $this->container;
+	}
+
+	/**
+	 * Absolute path to the main plugin file.
+	 */
+	public function file(): string {
+		return $this->file;
+	}
+
+	/**
+	 * Plugin base directory (no trailing slash).
+	 */
+	public function dir(): string {
+		return $this->dir;
+	}
+
+	/**
+	 * Plugin base URL (no trailing slash).
+	 */
+	public function url(): string {
+		return $this->url;
+	}
+
+	/**
+	 * Plugin basename (e.g. `kmd-docs-pro/kmd-docs-pro.php`).
+	 */
+	public function basename(): string {
+		return $this->basename;
+	}
+}

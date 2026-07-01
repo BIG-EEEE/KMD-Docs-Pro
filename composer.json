@@ -20,7 +20,10 @@
   "autoload": {
     "psr-4": {
       "KMD\\DocsPro\\": "inc/"
-    }
+    },
+    "files": [
+      "inc/Helpers/functions.php"
+    ]
   },
   "autoload-dev": {
     "psr-4": {

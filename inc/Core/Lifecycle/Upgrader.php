@@ -1,0 +1,82 @@
+<?php
+/**
+ * Upgrade handler.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+namespace KMD\DocsPro\Core\Lifecycle;
+
+use KMD\DocsPro\Database\Migrator;
+use KMD\DocsPro\Interfaces\LoggerInterface;
+use KMD\DocsPro\Services\Options;
+
+/**
+ * Detects and handles version upgrades on a normal request.
+ *
+ * Activation hooks do NOT fire when a plugin is updated in place (e.g. via the
+ * updater or by replacing files), so the plugin also checks its stored version
+ * against the code version on `plugins_loaded` and runs any pending schema
+ * migrations exactly once. This is the safety net that keeps the database in
+ * step with the code between formal activations.
+ */
+final class Upgrader {
+
+	private Options $options;
+
+	private Migrator $migrator;
+
+	private LoggerInterface $logger;
+
+	/**
+	 * @param Options         $options  Option store.
+	 * @param Migrator        $migrator Migration runner.
+	 * @param LoggerInterface $logger   Logger.
+	 */
+	public function __construct( Options $options, Migrator $migrator, LoggerInterface $logger ) {
+		$this->options  = $options;
+		$this->migrator = $migrator;
+		$this->logger   = $logger;
+	}
+
+	/**
+	 * Run pending upgrades if the code version moved or a migration is pending.
+	 *
+	 * Cheap to call on every request: it returns immediately when the stored
+	 * version already matches and no migration is outstanding.
+	 */
+	public function maybe_upgrade(): void {
+		$stored  = (string) $this->options->get( 'version', '' );
+		$current = KMD_DOCS_PRO_VERSION;
+
+		$version_changed = '' !== $stored && version_compare( $stored, $current, '!=' );
+
+		if ( ! $version_changed && ! $this->migrator->needs_migration() ) {
+			return;
+		}
+
+		$applied = $this->migrator->migrate();
+
+		$this->options->set( 'version', $current, false );
+		$this->options->set( 'db_version', $this->migrator->current_version(), false );
+
+		$this->logger->info(
+			'Upgraded from {from} to {to} ({migrations} migrations applied).',
+			array(
+				'from'       => '' !== $stored ? $stored : 'unknown',
+				'to'         => $current,
+				'migrations' => $applied,
+			)
+		);
+
+		/**
+		 * Fires after an in-place upgrade has been reconciled.
+		 *
+		 * @param string $from Previous version ('' if unknown).
+		 * @param string $to   Current version.
+		 */
+		do_action( 'kmd_docs_pro/upgraded', $stored, $current );
+	}
+}

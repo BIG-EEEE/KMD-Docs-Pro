@@ -1,141 +1,170 @@
-# AI_MEMORY.md — Single Source of Truth
+# AI Memory
 
-> **Read this file first, every session, before generating any code or docs.**
-> If you (an AI assistant) are resuming this project in a new conversation, load this file
-> and `PROJECT_STATE.md` before doing anything else. Do not re-derive decisions already recorded here.
-> When a decision changes, update this file in the same response — never silently diverge.
+> Durable engineering memory for AI agents working on KMD Docs Pro. Read this
+> first. It records decisions, invariants, and the current shape of the code so a
+> new session does not re-derive or contradict prior work.
+> **Last updated:** 2026-07-01 (end of M1).
 
----
+## Hard rules (never violate)
 
-## 1. Project Identity
+1. Strict types in every PHP file (`declare(strict_types=1);`).
+2. No placeholder code, no `TODO`, no stubbed method bodies. Ship complete units
+   or don't add them.
+3. No duplicated logic — one responsibility, one home (DRY/SOLID/KISS).
+4. WPCS + PSR-12. Everything namespaced under `KMD\DocsPro\`. Prefix all globals.
+5. Dependency injection only. The container is the sole global surface, reachable
+   from edge/template code via `kmd_docs_pro_container()`; business logic uses
+   constructor injection.
+6. Nothing runs in the bootstrap except guards, constants, autoload, and handoff.
+7. Sanitize on input, escape on output, capability + nonce checks on every state
+   change.
 
-| Field | Value |
-|---|---|
-| Product name | KMD Docs Pro |
-| Type | Premium documentation platform for WordPress |
-| Deliverable | `kmd-docs-pro.zip` (installable WordPress plugin) |
-| Main plugin file | `kmd-docs-pro.php` |
-| Text domain | `kmd-docs-pro` |
-| Current version | 0.1.0 (pre-alpha — scaffolding only) |
-| License | GPL-2.0-or-later |
+## Architecture invariants
 
-## 2. Canonical Naming Conventions (NEVER change these)
+- **Two-phase boot.** Providers implement `register(Container)` (bindings only,
+  no side effects) then `boot(Container)` (hooks/side effects). All providers
+  register before any boots, so cross-provider resolution in `boot()` is safe.
+- **Boot timing.** Bootstrap calls `Plugin::run()` immediately (registers
+  activation/deactivation hooks, schedules boot). `Plugin::boot()` runs on
+  `plugins_loaded` priority 5 and is idempotent.
+- **Container built once.** `Plugin::container()` builds the container and runs
+  the register phase. Lifecycle callbacks (activate/uninstall) use it WITHOUT
+  booting, so they never attach runtime hooks.
+- **Constants are the source of truth** for version/paths, defined in the
+  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.2.0`), `KMD_DOCS_PRO_DB_VERSION` (`0`),
+  `KMD_DOCS_PRO_MIN_PHP` (`8.2`), `KMD_DOCS_PRO_MIN_WP` (`6.4`),
+  `KMD_DOCS_PRO_FILE|DIR|URL|BASENAME`. Providers read these directly.
 
-| Concern | Convention | Example |
-|---|---|---|
-| PHP namespace root | `KMD\DocsPro\` (PSR-4 → `inc/`) | `KMD\DocsPro\Services\SearchService` |
-| PHP classes | `PascalCase` | `DocumentRepository` |
-| PHP methods/vars | `camelCase` | `getBySlug()` |
-| PHP constants | `UPPER_SNAKE`, prefixed | `KMD_DOCS_PRO_VERSION` |
-| Global functions | `snake_case`, prefixed | `kmd_docs_pro_container()` |
-| WP hooks (actions/filters) | slash-namespaced | `kmd_docs_pro/document/rendered` |
-| DB tables | `{$wpdb->prefix}kmd_docs_*` | `wp_kmd_docs_documents` |
-| Option keys | `kmd_docs_pro_*` | `kmd_docs_pro_settings` |
-| REST namespace | `kmd-docs-pro/v1` | `/wp-json/kmd-docs-pro/v1/documents` |
-| CSS classes (BEM-ish) | `kmd-*` | `kmd-doc__title` |
-| SCSS variables | `$kebab-case` | `$color-accent` |
-| TS modules | `camelCase.ts` files, `PascalCase` classes | `SearchController.ts` |
-| Custom post type | `kmd_doc` | — |
-| Taxonomies | `kmd_doc_category`, `kmd_doc_tag` | — |
+## Key decisions
 
-## 3. Tech Stack (fixed)
+- **[D-010] PSR-4 subdirectories are PascalCase.** `inc/Core`, `inc/Services`,
+  `inc/Support`, `inc/Security`, `inc/Database`, `inc/Exceptions`,
+  `inc/Interfaces`, `inc/Helpers`. This is REQUIRED for PSR-4 autoloading on
+  case-sensitive filesystems (Linux production). Earlier lowercase paths in
+  PLUGIN_STRUCTURE.md were illustrative only — the PascalCase layout is
+  authoritative.
+- **[D-011] Namespaces `Support` and `Security` added.** Minor extension of the
+  namespace map for cross-cutting helpers (`Support`: Paths, Urls, Sanitizer,
+  Request, Response, Filesystem) and security primitives (`Security`:
+  Capabilities, Nonces). Reflected in ARCHITECTURE.md.
+- **[D-012] DRY consolidations** (avoid parallel/placeholder subsystems):
+  - The event bus IS WordPress actions/filters. `Core\Hooks` wraps them; there is
+    no separate event dispatcher.
+    - Permissions == capability checks. Folded into `Security\Capabilities`; there
+    is no separate permissions manager.
+  - One `Core\ErrorHandler` covers error + exception handling.
+  - The "asset helper" IS `Services\AssetService` (manifest reader + enqueue).
+- **[D-013] Provider set = 8** (Logging, Core, Settings, Asset, Frontend, Admin,
+  REST, Health). The milestone's "Admin/Frontend" providers are real and own
+  enqueue POLICY for their context; `AssetService` owns the MECHANISM. Their
+  enqueue paths are complete but dormant until bundles exist (not stubs).
+  "Compatibility" is handled by the bootstrap guard + `Core\Requirements` + the
+  `requirements` health check. The provider system itself is the "future
+  modules" seam.
+- **[D-014] Uninstall via `uninstall.php`** (not `register_uninstall_hook`). The
+  bootstrap skips `Plugin::run()` when `WP_UNINSTALL_PLUGIN` is defined, so
+  `uninstall.php` reuses the same constants + autoloader cleanly, then calls
+  `Plugin::uninstall()`. Teardown only deletes data when
+  `settings.delete_data_on_uninstall` is true.
+- **[D-015] Migrator ships in M1** (foundation) with zero migrations. First
+  concrete migration + table creation lands in M2 and bumps
+  `KMD_DOCS_PRO_DB_VERSION` to `1`.
 
-- **PHP 8.2+**, `declare(strict_types=1);` in every PHP file.
-- **WordPress 6.4+** minimum.
-- **PSR-12** code style + **WordPress Coding Standards (WPCS)** via PHPCS (file-naming rule disabled for PSR-4).
-- **Composer** for autoloading + PHP dev tooling. PSR-4 map: `KMD\DocsPro\ → inc/`.
-- **PSR-11 container** (`psr/container`) for Dependency Injection. Custom lightweight container in `inc/core`.
-- **Vite 5** build. **SCSS** for styles. **TypeScript** (strict) for scripts. **ES Modules** only.
-- **No jQuery. No framework runtime shipped for the frontend reader** (vanilla TS + small utilities).
-- Blocks: WordPress block editor (Gutenberg) using `@wordpress/*` packages, compiled by Vite.
+## Public extension points (stable contract)
 
-## 4. Architectural Pillars
+Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
+`/uninstall`, `/upgraded` (from, to), `/rest/register_routes` (WP_REST_Server),
+`/assets/enqueue_frontend`.
+Filters: `kmd_docs_pro/is_reader_context` (bool), `kmd_docs_pro/admin/screens`
+(list), `kmd_docs_pro/settings/defaults` (array),
+`kmd_docs_pro/settings/schema` (key=>type).
 
-1. **Bootstrap** (`kmd-docs-pro.php`) → guards (PHP/WP version), defines constants, requires autoloader, boots `Plugin`.
-2. **Plugin core** (`inc/core/Plugin.php`) → builds the container, registers Service Providers, fires lifecycle.
-3. **Service Providers** (`inc/core/Providers/*`) → each registers bindings + hooks for one subsystem.
-4. **DI Container** (`inc/core/Container.php`) → PSR-11, constructor injection, singletons + factories.
-5. **Engines** (subsystems): Documentation, Search, Settings, Media, Theme, Version, Rendering, Asset.
-6. **REST layer** (`inc/rest/*`) → controllers extend `WP_REST_Controller`, namespace `kmd-docs-pro/v1`.
-7. **Repositories** (`inc/repositories/*`) → all DB access; no SQL outside repositories.
-8. **Templates** (`templates/`, `frontend/views`) → rendered via the Rendering Pipeline, overridable by themes.
+## Container cheat-sheet
 
-See `ARCHITECTURE.md` for the full description. Do not contradict it.
+- `singleton(id, factory?)`, `bind(id, factory?)`, `instance(id, object)`,
+  `alias(from, to)`, `make(id, params)`, `get(id)`, `has(id)`, `forget(id)`.
+- Unbound concrete classes autowire via reflection. Scalar constructor args must
+  be supplied by an explicit factory (see `CoreProvider`).
+- Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
+  ids and `ContainerException` for unresolvable/circular dependencies.
 
-## 5. Folder Tree (top level)
+## Folder tree (M1)
 
 ```
 kmd-docs-pro/
-  admin/        frontend/     blocks/       assets/       templates/
-  views/        partials/     inc/          languages/    vendor/
-  tests/        docs/         logs/         storage/      cache/
-  uploads/      build/        dist/         config/       resources/
-  .github/
+├── kmd-docs-pro.php          # bootstrap (guards, constants, autoload, handoff)
+├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
+├── composer.json             # psr-4 + files autoload, dev tooling
+├── package.json              # Vite/TS/SCSS build tooling (v0.2.0)
+├── config/
+│   └── app.php               # app config (name, slug, asset entries, rest ns)
+├── logs/                     # runtime logs (ships with .gitkeep only)
+└── inc/
+    ├── Core/
+    │   ├── Plugin.php                 # composition root + lifecycle
+    │   ├── Container.php              # PSR-11 DI container
+    │   ├── Config.php                 # dot-notation config
+    │   ├── Environment.php            # env detection
+    │   ├── Requirements.php           # PHP/WP/ext checks
+    │   ├── Hooks.php                  # action/filter wrapper (event bus)
+    │   ├── Logger.php                 # PSR-3-style JSON logger
+    │   ├── ErrorHandler.php           # plugin-scoped fatal handler
+    │   ├── Contracts/
+    │   │   ├── ServiceProvider.php    # register()/boot()
+    │   │   └── Bootable.php           # register_hooks()
+    │   ├── Providers/
+    │   │   ├── AbstractServiceProvider.php
+    │   │   ├── LoggingProvider.php    # logger + error handler
+    │   │   ├── CoreProvider.php       # core service bindings + i18n + upgrade
+    │   │   ├── SettingsProvider.php   # settings option foundation
+    │   │   ├── AssetProvider.php      # asset mechanism (manifest, module tag)
+    │   │   ├── FrontendProvider.php   # reader enqueue policy
+    │   │   ├── AdminProvider.php      # admin enqueue policy
+    │   │   ├── RestProvider.php       # REST namespace + route seam
+    │   │   └── HealthProvider.php     # diagnostics + Site Health
+    │   └── Lifecycle/
+    │       ├── Installer.php          # idempotent install
+    │       ├── Activator.php          # activation hook
+    │       ├── Deactivator.php        # deactivation hook (non-destructive)
+    │       ├── Uninstaller.php        # gated data teardown
+    │       └── Upgrader.php           # in-place upgrade safety net
+    ├── Database/
+    │   └── Migrator.php               # migration runner (0 migrations)
+    ├── Exceptions/
+    │   ├── PluginException.php
+    │   ├── ContainerException.php
+    │   ├── NotFoundException.php
+    │   └── RequirementsException.php
+    ├── Interfaces/
+    │   ├── LoggerInterface.php        # PSR-3-shaped (no psr/log dep)
+    │   └── MigrationInterface.php
+    ├── Security/
+    │   ├── Capabilities.php           # custom caps + role grants
+    │   └── Nonces.php                 # namespaced nonces
+    ├── Services/
+    │   ├── Options.php                # prefixed options
+    │   ├── Cache.php                  # object cache wrapper
+    │   ├── Transients.php             # transient wrapper
+    │   ├── AssetService.php           # Vite manifest → enqueue
+    │   └── Health.php                 # health registry
+    ├── Support/
+    │   ├── Paths.php                  # filesystem paths (traversal-safe)
+    │   ├── Urls.php                   # URL builder
+    │   ├── Sanitizer.php              # input sanitization
+    │   ├── Request.php                # superglobal access
+    │   ├── Response.php               # REST/JSON responses
+    │   └── Filesystem.php             # WP_Filesystem wrapper
+    └── Helpers/
+        └── functions.php             # kmd_docs_pro(), kmd_docs_pro_container()
 ```
-`inc/` children: `classes services repositories controllers models database rest ajax helpers core traits interfaces`.
-`assets/` children: `css scss js ts fonts icons images videos`.
 
-## 6. Design System (see UI_DESIGN_SYSTEM.md — authoritative)
+## Gotchas for the next session
 
-**Color palette (light theme):**
-| Token | Hex | Use |
-|---|---|---|
-| `$color-bg` | `#ffffff` | Page background |
-| `$color-surface` | `#f7f8fa` | Cards, sidebar |
-| `$color-border` | `#e4e7ec` | Dividers |
-| `$color-text` | `#1a1d23` | Body text |
-| `$color-text-muted` | `#5b6472` | Secondary text |
-| `$color-accent` | `#2f6bff` | Primary/interactive |
-| `$color-accent-hover` | `#1f4fd1` | Hover |
-| `$color-success` | `#12a150` | Success |
-| `$color-warning` | `#c77700` | Warning |
-| `$color-danger` | `#d92d20` | Errors |
-| `$color-code-bg` | `#0f1117` | Code blocks |
-
-**Dark theme** mirrors the above via CSS custom properties on `[data-kmd-theme="dark"]`.
-
-**Typography:**
-- UI/body: `Inter`, system-ui fallback stack.
-- Code: `JetBrains Mono`, monospace fallback.
-- Scale (rem): 0.75, 0.875, 1, 1.125, 1.25, 1.5, 1.875, 2.25, 3.
-- Line-height: 1.6 body, 1.25 headings.
-
-**Spacing scale (rem):** 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4 (`$space-1`…`$space-8`).
-**Radius:** `$radius-sm 4px`, `$radius-md 8px`, `$radius-lg 12px`.
-**Shadows:** `$shadow-sm`, `$shadow-md`, `$shadow-lg` (defined in `_tokens.scss`).
-
-**Animation rules:** durations 120ms (micro), 200ms (default), 320ms (entrance). Easing `cubic-bezier(0.4, 0, 0.2, 1)`. Respect `prefers-reduced-motion` — disable non-essential motion.
-
-**Icons:** custom inline SVG sprite in `assets/icons/`, 24×24 grid, 1.5px stroke, `currentColor`. No icon-font dependency.
-
-## 7. Component List (planned — see COMPONENT_LIBRARY.md)
-
-Sidebar navigation, breadcrumb, docs search box + results, table of contents (on-page), doc article shell, callout/admonition (info/warn/success/danger), code block w/ copy, tabs, accordion, card grid, pagination (prev/next doc), version switcher, theme toggle, feedback ("Was this helpful?"), admin settings panels, block editor blocks (Callout, CodeGroup, Card, Steps).
-
-## 8. Completed Work
-
-- Full project workspace scaffolded (folder tree, governance docs, tooling config, CI workflows). Version 0.1.0.
-
-## 9. Pending Work (high level — see ROADMAP.md)
-
-M1 Foundation → M2 Data layer → M3 Rendering & templates → M4 Search → M5 Blocks →
-M6 Admin/Settings → M7 Theme/Version engines → M8 REST API → M9 Performance/Caching →
-M10 Security hardening → M11 QA/Tests → M12 Packaging & release.
-
-## 10. Decisions Log (do not re-litigate)
-
-- **D-001** PSR-4 autoloading over WP file-naming; WPCS file-name rule disabled.
-- **D-002** Custom lightweight PSR-11 container instead of a heavy framework container — zero runtime deps beyond `psr/container`.
-- **D-003** Vite (not Webpack/`@wordpress/scripts`) as the single build tool for JS + SCSS + blocks.
-- **D-004** No jQuery anywhere; frontend reader ships vanilla TS.
-- **D-005** All DB access via repositories; no raw SQL in services/controllers.
-- **D-006** Documents stored as a custom post type (`kmd_doc`) + custom tables for search index and version history.
-- **D-007** Themeable via CSS custom properties + template override path `yourtheme/kmd-docs-pro/`.
-- **D-008** REST namespace `kmd-docs-pro/v1`; nonce + capability checks on every write route.
-- **D-009** Inspiration only from best-in-class docs tools; all code original. Never copy source from any third party.
-
-## 11. Hard Rules (permanent)
-
-No placeholders. No pseudo-code. No TODOs left in shipped code. No omitted files. No simplified
-architecture. No duplicated code. No jQuery. No copied third-party source. Strict types everywhere.
-Every code response ends with the Quality Gate block (see PROJECT_STATE.md / CONTRIBUTING.md).
+- `inc/Helpers/functions.php` loads ONLY via composer's `files` autoload — never
+  add logic that assumes it is class-autoloaded.
+- The Vite manifest lives at `dist/manifest.json`; `AssetService` returns `null`
+  for unknown entries and enqueues nothing when the manifest is absent, so asset
+  wiring is safe before the first `npm run build`.
+- Verification here was done with hand-written PSR-11 + WordPress stubs because
+  Packagist is not reachable in the build sandbox; the real `vendor/` is
+  Composer-generated at deploy and is not committed.
