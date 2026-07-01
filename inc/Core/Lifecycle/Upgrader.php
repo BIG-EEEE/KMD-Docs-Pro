@@ -11,6 +11,7 @@ namespace KMD\DocsPro\Core\Lifecycle;
 
 use KMD\DocsPro\Database\Migrator;
 use KMD\DocsPro\Interfaces\LoggerInterface;
+use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Services\Options;
 
 /**
@@ -21,6 +22,11 @@ use KMD\DocsPro\Services\Options;
  * against the code version on `plugins_loaded` and runs any pending schema
  * migrations exactly once. This is the safety net that keeps the database in
  * step with the code between formal activations.
+ *
+ * It also reconciles role capabilities on a version change: {@see
+ * Capabilities::install()} is idempotent (WordPress ignores duplicate grants),
+ * so an in-place update that adds new capabilities (as M2 did) grants them to
+ * an already-active install without requiring deactivate/reactivate.
  */
 final class Upgrader {
 
@@ -28,17 +34,26 @@ final class Upgrader {
 
 	private Migrator $migrator;
 
+	private Capabilities $capabilities;
+
 	private LoggerInterface $logger;
 
 	/**
-	 * @param Options         $options  Option store.
-	 * @param Migrator        $migrator Migration runner.
-	 * @param LoggerInterface $logger   Logger.
+	 * @param Options         $options      Option store.
+	 * @param Migrator        $migrator     Migration runner.
+	 * @param Capabilities    $capabilities Capability manager.
+	 * @param LoggerInterface $logger       Logger.
 	 */
-	public function __construct( Options $options, Migrator $migrator, LoggerInterface $logger ) {
-		$this->options  = $options;
-		$this->migrator = $migrator;
-		$this->logger   = $logger;
+	public function __construct(
+		Options $options,
+		Migrator $migrator,
+		Capabilities $capabilities,
+		LoggerInterface $logger
+	) {
+		$this->options      = $options;
+		$this->migrator     = $migrator;
+		$this->capabilities = $capabilities;
+		$this->logger       = $logger;
 	}
 
 	/**
@@ -55,6 +70,10 @@ final class Upgrader {
 
 		if ( ! $version_changed && ! $this->migrator->needs_migration() ) {
 			return;
+		}
+
+		if ( $version_changed ) {
+			$this->capabilities->install();
 		}
 
 		$applied = $this->migrator->migrate();

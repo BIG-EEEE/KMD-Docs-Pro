@@ -16,6 +16,8 @@ use KMD\DocsPro\Core\Lifecycle\Uninstaller;
 use KMD\DocsPro\Core\Providers\AdminProvider;
 use KMD\DocsPro\Core\Providers\AssetProvider;
 use KMD\DocsPro\Core\Providers\CoreProvider;
+use KMD\DocsPro\Core\Providers\DatabaseProvider;
+use KMD\DocsPro\Core\Providers\DocumentationProvider;
 use KMD\DocsPro\Core\Providers\FrontendProvider;
 use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
@@ -41,13 +43,18 @@ final class Plugin {
 	 * Ordered list of service providers.
 	 *
 	 * Order matters for the boot phase: logging first (so every later provider
-	 * can log), core services next, then feature/context providers.
+	 * can log); DatabaseProvider next so its migrations are registered with
+	 * the Migrator before CoreProvider's boot triggers the in-place upgrade
+	 * check (AI_MEMORY.md D-018); then the remaining core/feature/context
+	 * providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
 	private const PROVIDERS = array(
 		LoggingProvider::class,
+		DatabaseProvider::class,
 		CoreProvider::class,
+		DocumentationProvider::class,
 		SettingsProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,

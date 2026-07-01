@@ -19,27 +19,84 @@ namespace KMD\DocsPro\Security;
  */
 final class Capabilities {
 
-	public const EDIT_DOCS       = 'edit_kmd_docs';
-	public const DELETE_DOCS     = 'delete_kmd_docs';
-	public const MANAGE_SETTINGS = 'manage_kmd_docs_settings';
+	public const EDIT_DOCS             = 'edit_kmd_docs';
+	public const EDIT_OTHERS_DOCS      = 'edit_others_kmd_docs';
+	public const EDIT_PRIVATE_DOCS     = 'edit_private_kmd_docs';
+	public const EDIT_PUBLISHED_DOCS   = 'edit_published_kmd_docs';
+	public const PUBLISH_DOCS          = 'publish_kmd_docs';
+	public const READ_PRIVATE_DOCS     = 'read_private_kmd_docs';
+	public const DELETE_DOCS           = 'delete_kmd_docs';
+	public const DELETE_OTHERS_DOCS    = 'delete_others_kmd_docs';
+	public const DELETE_PRIVATE_DOCS   = 'delete_private_kmd_docs';
+	public const DELETE_PUBLISHED_DOCS = 'delete_published_kmd_docs';
+	public const MANAGE_CATEGORIES     = 'manage_kmd_docs_categories';
+	public const MANAGE_SETTINGS       = 'manage_kmd_docs_settings';
 
 	/**
 	 * Default grants: role slug → list of capabilities.
 	 *
+	 * Mirrors WordPress core's own `editor` vs `administrator` split for the
+	 * built-in `post` type: editors get every document capability except the
+	 * plugin-wide settings capability, which is administrator-only.
+	 *
 	 * @var array<string, list<string>>
 	 */
 	private const GRANTS = array(
-		'administrator' => array( self::EDIT_DOCS, self::DELETE_DOCS, self::MANAGE_SETTINGS ),
-		'editor'        => array( self::EDIT_DOCS, self::DELETE_DOCS ),
+		'administrator' => array(
+			self::EDIT_DOCS,
+			self::EDIT_OTHERS_DOCS,
+			self::EDIT_PRIVATE_DOCS,
+			self::EDIT_PUBLISHED_DOCS,
+			self::PUBLISH_DOCS,
+			self::READ_PRIVATE_DOCS,
+			self::DELETE_DOCS,
+			self::DELETE_OTHERS_DOCS,
+			self::DELETE_PRIVATE_DOCS,
+			self::DELETE_PUBLISHED_DOCS,
+			self::MANAGE_CATEGORIES,
+			self::MANAGE_SETTINGS,
+		),
+		'editor'        => array(
+			self::EDIT_DOCS,
+			self::EDIT_OTHERS_DOCS,
+			self::EDIT_PRIVATE_DOCS,
+			self::EDIT_PUBLISHED_DOCS,
+			self::PUBLISH_DOCS,
+			self::READ_PRIVATE_DOCS,
+			self::DELETE_DOCS,
+			self::DELETE_OTHERS_DOCS,
+			self::DELETE_PRIVATE_DOCS,
+			self::DELETE_PUBLISHED_DOCS,
+			self::MANAGE_CATEGORIES,
+		),
 	);
 
 	/**
 	 * Every capability this plugin defines.
 	 *
+	 * Singular meta capabilities (`edit_kmd_doc`, `delete_kmd_doc`,
+	 * `read_kmd_doc`) are intentionally absent: WordPress core's
+	 * `map_meta_cap()` derives them from `capability_type` at runtime (see
+	 * Database\Schema::post_type_args()) and they are never granted to a role
+	 * directly.
+	 *
 	 * @return list<string>
 	 */
 	public static function all(): array {
-		return array( self::EDIT_DOCS, self::DELETE_DOCS, self::MANAGE_SETTINGS );
+		return array(
+			self::EDIT_DOCS,
+			self::EDIT_OTHERS_DOCS,
+			self::EDIT_PRIVATE_DOCS,
+			self::EDIT_PUBLISHED_DOCS,
+			self::PUBLISH_DOCS,
+			self::READ_PRIVATE_DOCS,
+			self::DELETE_DOCS,
+			self::DELETE_OTHERS_DOCS,
+			self::DELETE_PRIVATE_DOCS,
+			self::DELETE_PUBLISHED_DOCS,
+			self::MANAGE_CATEGORIES,
+			self::MANAGE_SETTINGS,
+		);
 	}
 
 	/**

@@ -21,6 +21,21 @@ parameters:
         # WordPress core functions are provided by the szepeviktor stubs (see composer require-dev).
         -
             identifier: missingType.generics
+        # WP_REST_Controller's $namespace/$rest_base properties are typed as
+        # plain `string` upstream, so register_rest_route()'s non-falsy-string
+        # parameter can never be proven from a property read alone, even
+        # though every controller sets a non-empty literal in its constructor.
+        -
+            message: '#Parameter \#1 \$route_namespace of function register_rest_route expects non-falsy-string#'
+            path: inc/Rest/*.php
+        # WP core's own REST controllers return plain bool from permission
+        # callbacks (e.g. WP_REST_Posts_Controller), but php-stubs/wordpress-stubs
+        # narrows the declared return type to WP_Error|true — a stub precision
+        # gap, not a real bug (WP_REST_Server treats anything other than
+        # `true`/WP_Error as a 403, so `false` is the intended failure value).
+        -
+            message: '#should return WP_Error\|true but returns bool#'
+            path: inc/Rest/*.php
 
 includes:
     - vendor/szepeviktor/phpstan-wordpress/extension.neon

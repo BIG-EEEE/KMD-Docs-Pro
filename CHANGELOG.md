@@ -8,6 +8,81 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.3.0] — 2026-07-01
+
+**Milestone M2 — Documentation Engine.** The data layer and its first
+consumers now exist: a hierarchical `kmd_doc` post type with two taxonomies,
+two custom tables, a full repository/service layer, a REST API for documents
+and categories, and admin list-screen enhancements. Reader templates, search,
+and the settings/media/version UIs are still to come.
+
+### Added
+
+- **Data model**: `kmd_doc` custom post type (hierarchical, `show_in_rest`,
+  custom rewrite `docs/%kmd_doc%`) with `kmd_doc_category` (hierarchical) and
+  `kmd_doc_tag` (flat) taxonomies, registered by the new
+  `Core\Providers\DatabaseProvider`. Hierarchy uses the native `post_parent`
+  column; sort order uses the native `menu_order` column (see AI_MEMORY D-017)
+  rather than a separate order meta field.
+- **Metadata**: icon, featured, reading time (auto-estimated from content when
+  not supplied), estimated difficulty, last reviewed date, related documents,
+  version group, and a hidden/visibility flag — registered via
+  `register_post_meta()` with per-field sanitize/auth callbacks
+  (`Database\Schema`).
+- **Custom capabilities**: the full granular `kmd_doc` capability set
+  (`edit_kmd_docs`, `edit_others_kmd_docs`, `publish_kmd_docs`,
+  `delete_kmd_docs`, etc.) plus `manage_kmd_docs_categories`, extending
+  `Security\Capabilities` and its administrator/editor grants. `Upgrader` now
+  reconciles capability grants on in-place version upgrades, not just on
+  activation.
+- **Custom tables**: `{prefix}kmd_docs_versions` and
+  `{prefix}kmd_docs_search_index` (schema only for the latter — indexing
+  arrives with the Search Engine in M4), created by two ordered migrations
+  (`M0001_CreateVersionsTable`, `M0002_CreateSearchIndexTable`) registered
+  with the M1 `Database\Migrator`. `KMD_DOCS_PRO_DB_VERSION` is now `2`.
+- **Repositories**: `DocumentRepository` and `CategoryRepository` (WordPress
+  post/term APIs, no raw SQL) and `DocVersionRepository` (the one repository
+  touching a custom table, exclusively through `$wpdb->prepare()`).
+- **Services**: `SlugManager` (unique slugs via WordPress core's own
+  collision-detection functions), `UrlManager` (permalinks/edit
+  links/REST links), `HierarchyManager` (cached tree, breadcrumbs,
+  prev/next, sibling lookup), `DocumentService` and `CategoryService`
+  (sanitized CRUD orchestration), and `VersionManager` (snapshot-only version
+  foundation — restore/diff is M7).
+- **REST API**: `DocumentController` (`/documents`, `/documents/tree`,
+  `/documents/{id}`) and `CategoryController` (`/categories`,
+  `/categories/{id}`) under `kmd-docs-pro/v1`, registered via the M1
+  `kmd_docs_pro/rest/register_routes` seam. Every write route is
+  capability-gated; every route (read and write) also runs through the new
+  `kmd_docs_pro/rest/permission/{route}` filter documented in
+  HOOKS_REFERENCE.md since M1 but not previously wired to anything.
+- **Admin**: custom list-table columns (icon, category, order, featured,
+  difficulty, reading time, last reviewed), sortable columns, a category
+  filter dropdown, a "Featured"/"Remove Featured" bulk action, a Quick Edit
+  foundation (fields render; JS pre-fill ships with the M6 admin bundle —
+  see KNOWN_LIMITATIONS.md), and a "Documentation Details" meta box covering
+  every metadata field. All admin writes route through one capability +
+  nonce checked save handler.
+- **Reader-context wiring**: the `kmd_docs_pro/is_reader_context` filter
+  (dormant since M1) now returns true on a `kmd_doc` singular view; the
+  `kmd_docs_pro/document/tree` filter (documented since M1) is now applied.
+
+### Developer
+
+- `KMD_DOCS_PRO_VERSION` bumped to `0.3.0`; `package.json` follows.
+- `.phpcs.xml` gained a `custom_capabilities` list so the new capability
+  constants don't trip the `WordPress.WP.Capabilities.Unknown` sniff.
+- `.phpstan.neon` gained two narrowly-scoped, commented `ignoreErrors` entries
+  for known `php-stubs/wordpress-stubs` precision gaps in `inc/Rest/*.php`
+  (a non-falsy-string parameter that can't be proven from a property read,
+  and permission-callback return types narrower than what WP core's own
+  controllers return).
+- `composer.lock` is now committed for reproducible CI installs — this is the
+  first time `composer install` has actually been run against this project
+  (M1's sandbox had no Packagist access); see PROJECT_STATE.md for pre-existing
+  M1 lint/analysis findings uncovered by running the real toolchain for the
+  first time.
+
 ## [0.2.0] — 2026-07-01
 
 **Milestone M1 — Enterprise Core Foundation.** The plugin now boots on a real

@@ -34,6 +34,24 @@
             </property>
         </properties>
     </rule>
+    <rule ref="WordPress.WP.Capabilities">
+        <properties>
+            <property name="custom_capabilities" type="array">
+                <element value="edit_kmd_docs"/>
+                <element value="edit_others_kmd_docs"/>
+                <element value="edit_private_kmd_docs"/>
+                <element value="edit_published_kmd_docs"/>
+                <element value="publish_kmd_docs"/>
+                <element value="read_private_kmd_docs"/>
+                <element value="delete_kmd_docs"/>
+                <element value="delete_others_kmd_docs"/>
+                <element value="delete_private_kmd_docs"/>
+                <element value="delete_published_kmd_docs"/>
+                <element value="manage_kmd_docs_categories"/>
+                <element value="manage_kmd_docs_settings"/>
+            </property>
+        </properties>
+    </rule>
     <rule ref="WordPress.WP.I18n">
         <properties>
             <property name="text_domain" type="array">

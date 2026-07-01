@@ -37,26 +37,40 @@ Each provider implements `Core\Contracts\ServiceProvider` with `register(Contain
 - `register()` binds services only (no side effects).
 - `boot()` attaches WordPress hooks and performs wiring.
 
-Planned providers (one per subsystem):
-`CoreProvider`, `DatabaseProvider`, `DocumentationProvider`, `RenderingProvider`, `SearchProvider`,
-`SettingsProvider`, `MediaProvider`, `ThemeProvider`, `VersionProvider`, `RestProvider`,
-`AdminProvider`, `AssetProvider`, `BlocksProvider`, `I18nProvider`.
+Providers, current status:
+`LoggingProvider`, `DatabaseProvider`, `CoreProvider`, `DocumentationProvider`,
+`SettingsProvider`, `AssetProvider`, `FrontendProvider`, `AdminProvider`,
+`RestProvider`, `HealthProvider` — all real (M1 + M2). `DatabaseProvider` owns
+the `kmd_doc` post type/taxonomies/tables/migrations/repositories;
+`DocumentationProvider` owns the document/category service layer, admin
+list-screen wiring, and REST controller registration. Still planned:
+`RenderingProvider`, `SearchProvider`, `MediaProvider`, `ThemeProvider`,
+`VersionProvider` (a full engine beyond the M2 snapshot foundation),
+`BlocksProvider`, `I18nProvider`.
+
+Boot order matters for one pair: `DatabaseProvider` boots before
+`CoreProvider` so its migrations are registered with the `Migrator` before
+`CoreProvider`'s boot triggers the in-place upgrade check (AI_MEMORY D-018).
+Registration order never matters (every provider registers before any boots).
 
 ## 6. Layered Responsibilities
 | Layer | Directory | Responsibility |
 |---|---|---|
 | Bootstrap | root `kmd-docs-pro.php` | Guards, constants, handoff |
-| Core | `inc/core` | Plugin, Container, Providers, lifecycle, contracts |
-| Controllers | `inc/controllers` | Admin-page & request controllers (thin) |
-| REST | `inc/rest` | `WP_REST_Controller` subclasses, schema, permissions |
-| AJAX | `inc/ajax` | Legacy `admin-ajax` handlers (used sparingly; REST preferred) |
-| Services | `inc/services` | Business logic / "engines" |
-| Repositories | `inc/repositories` | All persistence (CPT + custom tables) |
-| Models | `inc/models` | Typed value objects / entities (`Document`, `DocVersion`, `SearchHit`) |
-| Database | `inc/database` | Schema definitions, migrations, table gateways |
-| Traits | `inc/traits` | Reusable behavior (e.g. `Hookable`, `Singletonable` avoided) |
-| Interfaces | `inc/interfaces` | Contracts implemented across layers |
-| Helpers | `inc/helpers` | Pure functions, prefixed global helpers |
+| Core | `inc/Core` | Plugin, Container, Providers, lifecycle, contracts |
+| Admin | `inc/Admin` | List-screen columns/sorting/filtering/bulk actions, meta boxes (thin, `Bootable`) |
+| REST | `inc/Rest` | `WP_REST_Controller` subclasses (+ shared `AbstractController`), schema, permissions |
+| Services | `inc/Services` | Business logic / "engines" |
+| Repositories | `inc/Repositories` | All persistence (CPT/taxonomy via WP APIs; custom tables via `$wpdb->prepare()`) |
+| Models | `inc/Models` | Typed value objects / entities (`Document`, `DocCategory`, `DocVersion`) |
+| Database | `inc/Database` | Schema definitions (`Schema`), migrations, migration runner (`Migrator`) |
+| Interfaces | `inc/Interfaces` | Contracts implemented across layers |
+| Helpers | `inc/Helpers` | Pure functions, prefixed global helpers |
+
+Note: subdirectories are PascalCase (`inc/Core`, not `inc/core`) — see
+AI_MEMORY.md D-010. `inc/controllers`/`inc/ajax`/`inc/traits` from an earlier
+draft of this table were never built; admin request handling lives in
+`inc/Admin` instead (see AI_MEMORY D-016).
 
 ## 7. The Engines (Services)
 - **Documentation Engine** (`DocumentationService`) — CRUD orchestration for docs, ordering, hierarchy, breadcrumbs, prev/next.
@@ -83,8 +97,18 @@ Planned providers (one per subsystem):
 
 ## 10. REST Architecture
 - Namespace `kmd-docs-pro/v1`, registered by `RestProvider` on `rest_api_init`.
-- Controllers extend `WP_REST_Controller`, define `get_item_schema()`, register routes with explicit `permission_callback` (never `__return_true` for writes).
-- Read routes: public where docs are public, else capability-checked. Write routes: `current_user_can()` + nonce (`X-WP-Nonce`).
+- Controllers extend `Rest\AbstractController` (itself a thin `WP_REST_Controller`
+  subclass), define `get_item_schema()`, register routes with explicit
+  `permission_callback` (never `__return_true` for writes).
+- Read routes: public where docs are public, else capability-checked. Write routes: `current_user_can()` + nonce (`X-WP-Nonce`, validated by WordPress core before any `permission_callback` runs).
+- Every permission check's result also passes through
+  `kmd_docs_pro/rest/permission/{resource}.{action}` (e.g. `documents.create`)
+  via `AbstractController::check_permission()`, so integrations can override
+  authorization per route without re-registering it.
+- Implemented (M2): `DocumentController` (`/documents`, `/documents/tree`,
+  `/documents/{id}`), `CategoryController` (`/categories`, `/categories/{id}`).
+  Still to come: `VersionController`, `SearchController`, `SettingsController`,
+  `FeedbackController` (M4/M6/M8).
 - See `REST_API.md` for the full endpoint contract.
 
 ## 11. Asset Pipeline
@@ -94,6 +118,10 @@ Planned providers (one per subsystem):
 
 ## 12. Caching
 - Object cache (`wp_cache_*`) for hot reads (doc tree, settings, rendered fragments) with group `kmd_docs_pro`.
+  Implemented (M2): `Services\HierarchyManager` caches the nested document tree
+  and invalidates it on `save_post_kmd_doc` / `before_delete_post`
+  (`Core\Providers\DocumentationProvider`), regardless of whether the write
+  went through the service layer or WordPress core's own quick-edit path.
 - Transients for expensive aggregates (search index stats). Cache invalidated on `save_post_kmd_doc` and settings updates. See PERFORMANCE_GUIDE.md.
 
 ## 13. Security (summary — see SECURITY_GUIDE.md)

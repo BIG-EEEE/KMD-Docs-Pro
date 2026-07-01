@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Core\Lifecycle;
 
+use KMD\DocsPro\Database\Migrations\M0001_CreateVersionsTable;
+use KMD\DocsPro\Database\Migrations\M0002_CreateSearchIndexTable;
 use KMD\DocsPro\Interfaces\LoggerInterface;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Services\Options;
@@ -19,9 +21,12 @@ use KMD\DocsPro\Services\Options;
  * NFR-7). Absent that opt-in, uninstalling the plugin leaves all content and
  * settings untouched so nothing is lost by accident.
  *
- * Table drops for the custom tables land in M2; this foundation removes the
- * options and capabilities the M1 layer creates and exposes a single extension
- * point for later modules to hook their own teardown.
+ * Migrations are registered with the `Database\Migrator` during
+ * `DatabaseProvider::boot()`, which never runs during uninstall (the
+ * bootstrap skips `Plugin::run()` under `WP_UNINSTALL_PLUGIN`), so the two
+ * M2 migrations are injected directly here and their `down()` — a `DROP
+ * TABLE IF EXISTS` — is called explicitly rather than going through
+ * `Migrator::rollback()`.
  */
 final class Uninstaller {
 
@@ -29,17 +34,31 @@ final class Uninstaller {
 
 	private Capabilities $capabilities;
 
+	private M0001_CreateVersionsTable $versions_table;
+
+	private M0002_CreateSearchIndexTable $search_index_table;
+
 	private LoggerInterface $logger;
 
 	/**
-	 * @param Options         $options      Option store.
-	 * @param Capabilities    $capabilities Capability manager.
-	 * @param LoggerInterface $logger       Logger.
+	 * @param Options                     $options            Option store.
+	 * @param Capabilities                $capabilities       Capability manager.
+	 * @param M0001_CreateVersionsTable   $versions_table     Versions table migration.
+	 * @param M0002_CreateSearchIndexTable $search_index_table Search index table migration.
+	 * @param LoggerInterface             $logger             Logger.
 	 */
-	public function __construct( Options $options, Capabilities $capabilities, LoggerInterface $logger ) {
-		$this->options      = $options;
-		$this->capabilities = $capabilities;
-		$this->logger       = $logger;
+	public function __construct(
+		Options $options,
+		Capabilities $capabilities,
+		M0001_CreateVersionsTable $versions_table,
+		M0002_CreateSearchIndexTable $search_index_table,
+		LoggerInterface $logger
+	) {
+		$this->options            = $options;
+		$this->capabilities       = $capabilities;
+		$this->versions_table     = $versions_table;
+		$this->search_index_table = $search_index_table;
+		$this->logger             = $logger;
 	}
 
 	/**
@@ -53,6 +72,8 @@ final class Uninstaller {
 		}
 
 		$this->capabilities->uninstall();
+		$this->versions_table->down();
+		$this->search_index_table->down();
 
 		foreach ( array( 'settings', 'version', 'db_version', 'installed_at' ) as $key ) {
 			$this->options->delete( $key );
