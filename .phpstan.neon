@@ -1,0 +1,26 @@
+parameters:
+    level: 8
+    phpVersion: 80200
+    paths:
+        - inc
+        - admin
+        - frontend
+        - blocks
+        - kmd-docs-pro.php
+    excludePaths:
+        - vendor/*
+        - node_modules/*
+        - tests/*
+        - build/*
+        - dist/*
+    bootstrapFiles:
+        - vendor/autoload.php
+    treatPhpDocTypesAsCertain: false
+    checkMissingIterableValueType: true
+    ignoreErrors:
+        # WordPress core functions are provided by the szepeviktor stubs (see composer require-dev).
+        -
+            identifier: missingType.generics
+
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon

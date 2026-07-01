@@ -1,0 +1,13 @@
+{
+  "extends": ["stylelint-config-standard-scss"],
+  "plugins": ["stylelint-order"],
+  "rules": {
+    "selector-class-pattern": "^kmd-[a-z0-9-]+$",
+    "scss/dollar-variable-pattern": "^[a-z][a-z0-9-]*$",
+    "max-nesting-depth": 3,
+    "order/properties-alphabetical-order": true,
+    "color-hex-length": "long",
+    "declaration-block-no-redundant-longhand-properties": null
+  },
+  "ignoreFiles": ["dist/**/*", "build/**/*", "vendor/**/*", "node_modules/**/*"]
+}

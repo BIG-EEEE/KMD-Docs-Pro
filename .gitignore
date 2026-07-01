@@ -1,0 +1,43 @@
+# Dependencies
+/vendor/
+/node_modules/
+
+# Build output
+/build/
+/dist/
+/assets/css/*.map
+/assets/js/*.map
+
+# Runtime / generated
+/logs/*
+!/logs/.gitkeep
+/cache/*
+!/cache/.gitkeep
+/storage/*
+!/storage/.gitkeep
+/uploads/*
+!/uploads/.gitkeep
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+auth.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.sublime-*
+
+# Tooling caches
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpstan.cache/
+.eslintcache
+.stylelintcache
+
+# Package artifact (built on release)
+kmd-docs-pro.zip

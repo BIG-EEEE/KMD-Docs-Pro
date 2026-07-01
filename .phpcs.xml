@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<ruleset name="KMD Docs Pro">
+    <description>Coding standard for KMD Docs Pro. WordPress-Extra + PSR-12 compatible naming for classes.</description>
+
+    <file>./inc</file>
+    <file>./admin</file>
+    <file>./frontend</file>
+    <file>./blocks</file>
+    <file>./kmd-docs-pro.php</file>
+
+    <exclude-pattern>*/vendor/*</exclude-pattern>
+    <exclude-pattern>*/node_modules/*</exclude-pattern>
+    <exclude-pattern>*/tests/*</exclude-pattern>
+    <exclude-pattern>*/build/*</exclude-pattern>
+    <exclude-pattern>*/dist/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <config name="minimum_supported_wp_version" value="6.4"/>
+    <config name="testVersion" value="8.2-"/>
+
+    <rule ref="WordPress-Extra">
+        <!-- We use PSR-4 class file naming, not WP file naming. -->
+        <exclude name="WordPress.Files.FileName"/>
+    </rule>
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <properties>
+            <property name="prefixes" type="array">
+                <element value="kmd_docs_pro"/>
+                <element value="KMD_DOCS_PRO"/>
+                <element value="KMD\DocsPro"/>
+            </property>
+        </properties>
+    </rule>
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="kmd-docs-pro"/>
+            </property>
+        </properties>
+    </rule>
+    <rule ref="PHPCompatibilityWP"/>
+</ruleset>
