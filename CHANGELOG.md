@@ -8,6 +8,33 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.3.1] — 2026-07-01
+
+**Milestone M2.5 — Foundation Stabilization.** No behavior changes; this
+release fixes tooling and clears static-analysis debt uncovered when
+`composer install` ran for real for the first time in M2.
+
+### Fixed
+
+- `composer lint` and `composer analyse` were silently broken: `.phpcs.xml`'s
+  `<file>` list and `.phpstan.neon`'s `paths` list both referenced
+  `admin/`/`frontend/`/`blocks/`, directories that don't exist until
+  M3/M5/M6, and both tools fail outright on a nonexistent path. Both configs
+  now list only `inc` and `kmd-docs-pro.php`.
+- Cleared all 13 pre-existing PHPStan level-8 findings and a dozen PHPCS
+  `EscapeOutput.ExceptionNotEscaped` false positives in M1 code
+  (`Core\Container`, `Core\ErrorHandler`, `Core\Hooks`,
+  `Core\Lifecycle\Deactivator`, `Core\Providers\CoreProvider`/
+  `LoggingProvider`, `Support\Filesystem`, `Support\Sanitizer`) — see
+  AI_MEMORY.md D-023 for the fix applied to each. Added `phpstan-bootstrap.php`
+  so static analysis can see the plugin's `define()`d runtime constants.
+
+### Developer
+
+- `KMD_DOCS_PRO_VERSION` bumped to `0.3.1`; `package.json` follows (also
+  correcting a M2 changelog claim that this bump had already happened — it
+  hadn't).
+
 ## [0.3.0] — 2026-07-01
 
 **Milestone M2 — Documentation Engine.** The data layer and its first

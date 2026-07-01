@@ -67,7 +67,7 @@ final class Hooks {
 	/**
 	 * Fire an action.
 	 *
-	 * @param string $hook Hook name.
+	 * @param non-empty-string $hook Hook name.
 	 * @param mixed  ...$args Arguments passed to listeners.
 	 */
 	public function dispatch( string $hook, mixed ...$args ): void {
@@ -77,7 +77,7 @@ final class Hooks {
 	/**
 	 * Apply a filter and return the (possibly modified) value.
 	 *
-	 * @param string $hook  Hook name.
+	 * @param non-empty-string $hook  Hook name.
 	 * @param mixed  $value Value to filter.
 	 * @param mixed  ...$args Additional context passed to filters.
 	 * @return mixed

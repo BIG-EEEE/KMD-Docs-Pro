@@ -107,7 +107,7 @@ final class ErrorHandler {
 			return;
 		}
 
-		$file = $error['file'] ?? '';
+		$file = $error['file'];
 		if ( '' === $file || ! str_starts_with( $file, $this->plugin_dir ) ) {
 			return;
 		}
@@ -115,9 +115,9 @@ final class ErrorHandler {
 		$this->logger->critical(
 			'Fatal error: {message}',
 			array(
-				'message' => $error['message'] ?? 'unknown',
+				'message' => $error['message'],
 				'file'    => $file,
-				'line'    => $error['line'] ?? 0,
+				'line'    => $error['line'],
 			)
 		);
 	}

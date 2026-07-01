@@ -52,6 +52,7 @@ final class Sanitizer {
 	 * @param mixed $value Raw value.
 	 */
 	public function bool( mixed $value ): bool {
+		// @phpstan-ignore-next-line argument.templateType (rest_sanitize_boolean()'s stub can't resolve its template type from a `mixed` argument; the function itself accepts any scalar-ish value at runtime).
 		return (bool) rest_sanitize_boolean( $value );
 	}
 

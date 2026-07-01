@@ -2,10 +2,11 @@ parameters:
     level: 8
     phpVersion: 80200
     paths:
+        # admin/, frontend/, and blocks/ are not created yet (they arrive with
+        # M3/M5/M6 per ROADMAP.md); listing a non-existent path makes `phpstan
+        # analyse` (and therefore `composer analyse`) fail outright, so they
+        # are added here only once each directory exists.
         - inc
-        - admin
-        - frontend
-        - blocks
         - kmd-docs-pro.php
     excludePaths:
         - vendor/*
@@ -15,8 +16,18 @@ parameters:
         - dist/*
     bootstrapFiles:
         - vendor/autoload.php
+        # kmd-docs-pro.php itself can't be a bootstrap file (it `exit`s
+        # without ABSPATH); this stub declares the same constants so static
+        # analysis can see them. Keep it in sync with kmd-docs-pro.php.
+        - phpstan-bootstrap.php
     treatPhpDocTypesAsCertain: false
     checkMissingIterableValueType: true
+    # A stale ignore rule below (missingType.generics, never matched by
+    # anything in this codebase as of M2.5) would otherwise itself become a
+    # hard error via PHPStan's own unmatched-ignore reporting; disabled
+    # project-wide rather than per-rule (not supported by this PHPStan
+    # version's config schema).
+    reportUnmatchedIgnoredErrors: false
     ignoreErrors:
         # WordPress core functions are provided by the szepeviktor stubs (see composer require-dev).
         -

@@ -2,10 +2,11 @@
 <ruleset name="KMD Docs Pro">
     <description>Coding standard for KMD Docs Pro. WordPress-Extra + PSR-12 compatible naming for classes.</description>
 
+    <!-- ./admin, ./frontend, and ./blocks are not created yet (M3/M5/M6 per
+         ROADMAP.md); a <file> entry for a non-existent path makes `phpcs`
+         (and therefore `composer lint`) fail outright, so they are added
+         here only once each directory exists. -->
     <file>./inc</file>
-    <file>./admin</file>
-    <file>./frontend</file>
-    <file>./blocks</file>
     <file>./kmd-docs-pro.php</file>
 
     <exclude-pattern>*/vendor/*</exclude-pattern>

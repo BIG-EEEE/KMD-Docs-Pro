@@ -86,7 +86,7 @@ final class Filesystem {
 	/**
 	 * Lazily initialise and return the WP filesystem, or null if unavailable.
 	 */
-	private function wp_filesystem(): ?object {
+	private function wp_filesystem(): ?\WP_Filesystem_Base {
 		global $wp_filesystem;
 
 		if ( $wp_filesystem instanceof \WP_Filesystem_Base ) {
@@ -103,6 +103,7 @@ final class Filesystem {
 
 		WP_Filesystem();
 
+		// @phpstan-ignore-next-line instanceof.alwaysFalse (WP_Filesystem() mutates the $wp_filesystem global as a side effect that static analysis can't see, so it is not "the same" narrowed value as above).
 		return $wp_filesystem instanceof \WP_Filesystem_Base ? $wp_filesystem : null;
 	}
 }

@@ -67,7 +67,7 @@ final class Container implements ContainerInterface {
 	 * Register the container with itself so it can be injected.
 	 */
 	public function __construct() {
-		$this->instances[ self::class ]            = $this;
+		$this->instances[ self::class ]               = $this;
 		$this->instances[ ContainerInterface::class ] = $this;
 	}
 
@@ -128,9 +128,8 @@ final class Container implements ContainerInterface {
 	 */
 	public function alias( string $alias, string $target ): void {
 		if ( $alias === $target ) {
-			throw new ContainerException(
-				sprintf( 'Container alias "%s" cannot reference itself.', $alias )
-			);
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+			throw new ContainerException( sprintf( 'Container alias "%s" cannot reference itself.', $alias ) );
 		}
 
 		$this->aliases[ $alias ] = $target;
@@ -179,9 +178,8 @@ final class Container implements ContainerInterface {
 
 		// No explicit binding — attempt to autowire a concrete class.
 		if ( ! class_exists( $id ) ) {
-			throw new NotFoundException(
-				sprintf( 'Container has no binding for "%s" and it is not an instantiable class.', $id )
-			);
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+			throw new NotFoundException( sprintf( 'Container has no binding for "%s" and it is not an instantiable class.', $id ) );
 		}
 
 		return $this->guarded( $id, fn () => $this->build( $id, $parameters ) );
@@ -203,26 +201,29 @@ final class Container implements ContainerInterface {
 	/**
 	 * Instantiate a concrete class, autowiring constructor dependencies.
 	 *
-	 * @param string               $concrete   Fully-qualified class name.
+	 * `$concrete` is expected to be a valid class name, but — unlike
+	 * `make()`, which only reaches here after a `class_exists()` guard —
+	 * this method is also reachable directly, so it re-verifies via the
+	 * try/catch below rather than asserting `class-string` and losing that
+	 * safety net (see AI_MEMORY.md M2.5 stabilization notes).
+	 *
+	 * @param string                $concrete   Fully-qualified class name.
 	 * @param array<string, mixed> $parameters Named constructor overrides.
 	 *
 	 * @throws ContainerException When the class cannot be built.
 	 */
 	public function build( string $concrete, array $parameters = array() ): object {
 		try {
+			// @phpstan-ignore-next-line argument.type (defensive: `$concrete` is not statically provable as class-string at every call site; the catch below handles a non-class string).
 			$reflector = new ReflectionClass( $concrete );
 		} catch ( Throwable $e ) {
-			throw new ContainerException(
-				sprintf( 'Container cannot reflect class "%s": %s', $concrete, $e->getMessage() ),
-				0,
-				$e
-			);
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+			throw new ContainerException( sprintf( 'Container cannot reflect class "%s": %s', $concrete, $e->getMessage() ), 0, $e );
 		}
 
 		if ( ! $reflector->isInstantiable() ) {
-			throw new ContainerException(
-				sprintf( 'Class "%s" is not instantiable.', $concrete )
-			);
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+			throw new ContainerException( sprintf( 'Class "%s" is not instantiable.', $concrete ) );
 		}
 
 		$constructor = $reflector->getConstructor();
@@ -270,13 +271,8 @@ final class Container implements ContainerInterface {
 			return null;
 		}
 
-		throw new ContainerException(
-			sprintf(
-				'Cannot resolve parameter "$%s" of "%s"; provide an explicit binding or override.',
-				$name,
-				$context
-			)
-		);
+		// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+		throw new ContainerException( sprintf( 'Cannot resolve parameter "$%s" of "%s"; provide an explicit binding or override.', $name, $context ) );
 	}
 
 	/**
@@ -289,13 +285,10 @@ final class Container implements ContainerInterface {
 	 */
 	private function guarded( string $id, callable $resolver ): mixed {
 		if ( isset( $this->building[ $id ] ) ) {
-			throw new ContainerException(
-				sprintf(
-					'Circular dependency detected while resolving "%s" (chain: %s).',
-					$id,
-					implode( ' -> ', array_keys( $this->building ) ) . ' -> ' . $id
-				)
-			);
+			$chain = implode( ' -> ', array_keys( $this->building ) ) . ' -> ' . $id;
+
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+			throw new ContainerException( sprintf( 'Circular dependency detected while resolving "%s" (chain: %s).', $id, $chain ) );
 		}
 
 		$this->building[ $id ] = true;
@@ -317,9 +310,8 @@ final class Container implements ContainerInterface {
 
 		while ( isset( $this->aliases[ $id ] ) ) {
 			if ( isset( $seen[ $id ] ) ) {
-				throw new ContainerException(
-					sprintf( 'Circular alias chain detected for "%s".', $id )
-				);
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Internal developer-facing message; only ever logged (Core\ErrorHandler), never echoed to a browser.
+				throw new ContainerException( sprintf( 'Circular alias chain detected for "%s".', $id ) );
 			}
 
 			$seen[ $id ] = true;

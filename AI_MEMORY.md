@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-01 (end of M2).
+> **Last updated:** 2026-07-01 (end of M2.5).
 
 ## Hard rules (never violate)
 
@@ -130,6 +130,76 @@
   covers both surfaces — WordPress's inline-edit AJAX handler updates the
   post and fires the same `save_post_kmd_doc` hook as a full save.
 
+- **[D-023] Milestone M2.5 — Foundation Stabilization.** After M2, `composer
+  install` was run for real for the first time (M1's sandbox had no
+  Packagist access), which surfaced two categories of problems, both now
+  fixed:
+  - **`composer lint`/`composer analyse` were silently broken.**
+    `.phpcs.xml`'s `<file>` list and `.phpstan.neon`'s `paths` list both
+    referenced `admin/`, `frontend/`, `blocks/` — directories that don't
+    exist until M3/M5/M6 — and both tools fail outright (not just warn) on a
+    nonexistent path/file entry. Both configs now list only `inc` and
+    `kmd-docs-pro.php`; re-add the other three paths as each directory is
+    created.
+  - **13 real PHPStan level-8 findings + a dozen PHPCS `ExceptionNotEscaped`
+    false positives in M1 code**, never checked before for the same reason.
+    All fixed in M1 files with no behavior change:
+    - `Core\Container`: every `throw new *Exception( sprintf(...) )` site
+      collapsed to a single line with an inline
+      `phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped`
+      (these are internal, developer-facing messages only ever logged via
+      `Core\ErrorHandler`, never echoed to a browser — WPCS's sniff can't
+      tell the difference and flags all `sprintf()` args inside a `throw` as
+      if they might be). The standalone-comment-on-preceding-line form of
+      `phpcs:ignore` only suppresses errors reported on the *comment's own
+      line*, not a wrapped multi-line statement below it — collapse to one
+      line, don't rely on a leading comment for a multi-line `throw`.
+      `build()`'s `new ReflectionClass( $concrete )` is `@phpstan-ignore-next-line`
+      rather than typed `class-string`, because typing it that way made
+      PHPStan mark the surrounding try/catch "dead code" (a `class-string` is
+      asserted to always be a real class, so the defensive catch looked
+      unreachable) — the catch is real defense for callers that can't prove
+      `class-string` statically, so keep `string` and the ignore.
+    - `Core\ErrorHandler`: `error_get_last()`'s stub return shape guarantees
+      `type`/`message`/`file`/`line` always exist when non-null, so the `??`
+      fallbacks on those three keys were dead and removed (the `'' === $file`
+      *value* check stayed — that's a real check, not a null-coalesce).
+    - `Core\Hooks::dispatch()`/`filter()`: `@param non-empty-string $hook` —
+      `do_action()`/`apply_filters()` require it; every real call site passes
+      a literal.
+    - `Core\Lifecycle\Deactivator`: `SCHEDULED_HOOKS` is intentionally empty
+      until a future milestone schedules a cron job; the `foreach` is
+      `@phpstan-ignore-next-line foreach.emptyArray`, not deleted — it's the
+      ready-made teardown for whenever that happens.
+    - `Core\Providers\CoreProvider`/`LoggingProvider` ("Constant ... not
+      found"): PHPStan can't see `define()`s in `kmd-docs-pro.php` because
+      that file can't be a `bootstrapFiles` entry (it `exit`s without
+      `ABSPATH`). New `phpstan-bootstrap.php` at the repo root re-declares
+      the same 8 `KMD_DOCS_PRO_*` constants for static analysis only, wired
+      via `.phpstan.neon`'s `bootstrapFiles`. **Keep it in sync** with the
+      `define()` calls in `kmd-docs-pro.php`.
+    - `Support\Filesystem::wp_filesystem()`: return type changed from
+      `?object` to `?\WP_Filesystem_Base` (fixes "undefined method
+      `get_contents()`" at the call site); the second `instanceof
+      WP_Filesystem_Base` check (after calling `WP_Filesystem()`) is
+      `@phpstan-ignore-next-line instanceof.alwaysFalse` because
+      `WP_Filesystem()`'s side effect of setting the global is invisible to
+      PHPStan, which otherwise assumes the global is still whatever the
+      first `instanceof` check (falsely) narrowed it to.
+    - `Support\Sanitizer::bool()`: `rest_sanitize_boolean()`'s stub has an
+      unresolvable template type when called with `mixed` — a stub
+      precision gap (the real function accepts any scalar), fixed with
+      `@phpstan-ignore-next-line argument.templateType`.
+  - `.phpstan.neon` also gained a project-wide `reportUnmatchedIgnoredErrors:
+    false` because the pre-existing `missingType.generics` ignore matches
+    nothing in this codebase at the currently-installed stub/PHPStan
+    versions, and an unmatched ignore is itself a hard error by default. This
+    trades a little strictness for not breaking the build on stub-version
+    drift; reintroduce per-rule matching if PHPStan's config schema adds a
+    documented way to do this per ignore entry (the naive
+    `reportUnmatchedIgnoredErrors: false` *inside* an `ignoreErrors` item is
+    **not** valid in PHPStan 1.12's schema — it must be global).
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -152,12 +222,13 @@ singular view), `kmd_docs_pro/admin/screens` (list), `kmd_docs_pro/settings/defa
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M2)
+## Folder tree (M2.5)
 
 ```
 kmd-docs-pro/
 ├── kmd-docs-pro.php          # bootstrap (guards, constants, autoload, handoff)
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
+├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2)
 ├── package.json              # Vite/TS/SCSS build tooling (v0.3.0)
 ├── config/
@@ -257,9 +328,15 @@ kmd-docs-pro/
   for unknown entries and enqueues nothing when the manifest is absent, so asset
   wiring is safe before the first `npm run build`.
 - **`composer install` now works** (M2 session had real Packagist access) —
-  `vendor/` and `composer.lock` are real, and `phpcs`/`phpstan` were run for
-  real for the first time. See PROJECT_STATE.md "Known follow-ups" for the
-  pre-existing M1 findings this surfaced; they are NOT regressions from M2.
+  `vendor/` and `composer.lock` are real. `composer lint`/`composer analyse`
+  also now actually run project-wide with zero args (M2.5 fixed both configs
+  referencing not-yet-created `admin/`/`frontend`/`blocks` paths — see D-023).
+  Before adding a directory to those configs, confirm it exists.
+- `phpcs:ignore` as a **standalone comment on the line before** a statement
+  only suppresses errors reported on that comment's own line — for a
+  multi-line `throw`/statement, either collapse it to one line or put the
+  `phpcs:ignore` as a trailing comment on the exact line the error is
+  reported against (see D-023's `Core\Container` fixes).
 - **Never call anything that triggers `wp_update_post()` from inside a
   `save_post_kmd_doc` handler** — it recurses. `DocumentMetaBox::save()`
   writes metadata via `DocumentRepository::save_meta()` /

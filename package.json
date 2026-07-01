@@ -1,6 +1,6 @@
 {
   "name": "kmd-docs-pro",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Build tooling and frontend sources for KMD Docs Pro.",
   "type": "module",

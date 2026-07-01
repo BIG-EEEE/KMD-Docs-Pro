@@ -40,6 +40,7 @@ final class Deactivator {
 	 * Handle deactivation.
 	 */
 	public function deactivate(): void {
+		// @phpstan-ignore-next-line foreach.emptyArray (SCHEDULED_HOOKS is intentionally empty until a later milestone schedules a cron job; this loop is the ready-made teardown for it).
 		foreach ( self::SCHEDULED_HOOKS as $hook ) {
 			wp_clear_scheduled_hook( $hook );
 		}
