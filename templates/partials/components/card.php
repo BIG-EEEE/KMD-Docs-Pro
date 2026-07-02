@@ -1,0 +1,35 @@
+<?php
+/**
+ * A single card (COMPONENT_LIBRARY.md #10).
+ *
+ * @var string $title   Card title.
+ * @var string $icon    Optional dashicon slug.
+ * @var string $url     Optional link target.
+ * @var string $content Sanitized-at-write-time HTML body.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+$kmd_tag       = '' !== $url ? 'a' : 'div';
+$kmd_link_attr = '' !== $url ? ' href="' . esc_url( $url ) . '"' : '';
+?>
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Tag name is one of two hardcoded literals; href is esc_url()'d above. ?>
+<<?php echo $kmd_tag . $kmd_link_attr; ?> class="kmd-card" data-kmd-component="card">
+	<?php if ( '' !== $icon ) : ?>
+		<span class="kmd-card__icon dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
+	<?php endif; ?>
+	<?php if ( '' !== $title ) : ?>
+		<p class="kmd-card__title"><?php echo esc_html( $title ); ?></p>
+	<?php endif; ?>
+	<?php if ( '' !== $content ) : ?>
+		<div class="kmd-card__content">
+			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time; display-time shortcode expansion of already-safe HTML. ?>
+			<?php echo $content; ?>
+		</div>
+	<?php endif; ?>
+	<?php if ( '' !== $url ) : ?>
+		<svg class="kmd-card__arrow" width="16" height="16" aria-hidden="true"><use href="#kmd-icon-arrow-right"></use></svg>
+	<?php endif; ?>
+</<?php echo esc_html( $kmd_tag ); ?>>

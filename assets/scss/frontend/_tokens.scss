@@ -1,0 +1,95 @@
+// Design tokens (UI_DESIGN_SYSTEM.md). Single source of truth for the reader's
+// CSS custom properties — ThemeService only ever injects a per-site *override*
+// on top of what's declared here (the brand accent); it never duplicates this
+// full set in PHP.
+
+:root {
+	// Color — light (default)
+	--kmd-color-bg: #ffffff;
+	--kmd-color-surface: #f7f8fa;
+	--kmd-color-border: #e4e7ec;
+	--kmd-color-text: #1a1d23;
+	--kmd-color-text-muted: #5b6472;
+	--kmd-color-accent: #2f6bff;
+	--kmd-color-accent-hover: #1f4fd1;
+	--kmd-color-accent-contrast: #ffffff;
+	--kmd-color-success: #12a150;
+	--kmd-color-warning: #c77700;
+	--kmd-color-danger: #d92d20;
+	--kmd-color-code-bg: #0f1117;
+	--kmd-color-code-text: #e6e8ec;
+
+	// Typography
+	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+	--kmd-font-code: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;
+	--kmd-fs-xs: 0.75rem;
+	--kmd-fs-sm: 0.875rem;
+	--kmd-fs-base: 1rem;
+	--kmd-fs-md: 1.125rem;
+	--kmd-fs-lg: 1.25rem;
+	--kmd-fs-xl: 1.5rem;
+	--kmd-fs-2xl: 1.875rem;
+	--kmd-fs-3xl: 2.25rem;
+	--kmd-fs-4xl: 3rem;
+
+	// Fluid variants (content headings) — clamp between the static scale above
+	// and a viewport-relative ceiling, per UI_DESIGN_SYSTEM.md "Fluid typography".
+	--kmd-fs-fluid-3xl: clamp(1.75rem, 1.4rem + 1.6vw, var(--kmd-fs-3xl));
+	--kmd-fs-fluid-2xl: clamp(1.5rem, 1.25rem + 1.1vw, var(--kmd-fs-2xl));
+	--kmd-fs-fluid-xl: clamp(1.25rem, 1.1rem + 0.7vw, var(--kmd-fs-xl));
+	--kmd-lh-body: 1.6;
+	--kmd-lh-heading: 1.25;
+	--kmd-fw-body: 400;
+	--kmd-fw-ui: 500;
+	--kmd-fw-heading: 600;
+	--kmd-fw-emphasis: 700;
+
+	// Spacing scale
+	--kmd-space-1: 0.25rem;
+	--kmd-space-2: 0.5rem;
+	--kmd-space-3: 0.75rem;
+	--kmd-space-4: 1rem;
+	--kmd-space-5: 1.5rem;
+	--kmd-space-6: 2rem;
+	--kmd-space-7: 3rem;
+	--kmd-space-8: 4rem;
+
+	// Radius & shadow
+	--kmd-radius-sm: 4px;
+	--kmd-radius-md: 8px;
+	--kmd-radius-lg: 12px;
+	--kmd-radius-full: 999px;
+	--kmd-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
+	--kmd-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
+	--kmd-shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
+
+	// Motion
+	--kmd-duration-micro: 120ms;
+	--kmd-duration-default: 200ms;
+	--kmd-duration-entrance: 320ms;
+	--kmd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+	// Layout
+	--kmd-sidebar-width: 280px;
+	--kmd-content-max-width: 800px;
+	--kmd-toc-width: 240px;
+	--kmd-container-max-width: 1280px;
+	--kmd-topbar-height: 56px;
+
+	// Focus ring
+	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent);
+}
+
+[data-kmd-theme="dark"] {
+	--kmd-color-bg: #0f1117;
+	--kmd-color-surface: #171a21;
+	--kmd-color-border: #262b34;
+	--kmd-color-text: #e6e8ec;
+	--kmd-color-text-muted: #9aa4b2;
+	--kmd-color-accent: #5b8bff;
+	--kmd-color-accent-hover: #7aa2ff;
+	--kmd-color-accent-contrast: #0f1117;
+	--kmd-shadow-sm: 0 1px 2px rgb(0 0 0 / 24%);
+	--kmd-shadow-md: 0 4px 16px rgb(0 0 0 / 32%);
+	--kmd-shadow-lg: 0 16px 40px rgb(0 0 0 / 40%);
+}

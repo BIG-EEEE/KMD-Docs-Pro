@@ -1,6 +1,6 @@
 {
   "name": "kmd-docs-pro",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Build tooling and frontend sources for KMD Docs Pro.",
   "type": "module",
@@ -16,7 +16,11 @@
     "typecheck": "tsc --noEmit",
     "prepare": "husky"
   },
+  "dependencies": {
+    "prismjs": "^1.29.0"
+  },
   "devDependencies": {
+    "@types/prismjs": "^1.26.4",
     "@typescript-eslint/eslint-plugin": "^7.16.0",
     "@typescript-eslint/parser": "^7.16.0",
     "@wordpress/eslint-plugin": "^20.0.0",

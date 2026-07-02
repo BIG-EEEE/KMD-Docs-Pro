@@ -1,0 +1,159 @@
+// Code blocks (COMPONENT_LIBRARY.md #7): toolbar + copy button + line
+// numbers + a Prism.js token theme (light/dark). See
+// `assets/ts/frontend/highlight.ts` — Prism only ever replaces the
+// `<code>` element's inner markup, never the line-number sidebar.
+
+.kmd-code {
+	background: var(--kmd-color-code-bg);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-md);
+	overflow: hidden;
+}
+
+.kmd-code__toolbar {
+	align-items: center;
+	background: color-mix(in srgb, var(--kmd-color-code-bg) 85%, white 15%);
+	border-bottom: 1px solid color-mix(in srgb, var(--kmd-color-code-bg) 70%, white 30%);
+	display: flex;
+	gap: var(--kmd-space-3);
+	padding: var(--kmd-space-2) var(--kmd-space-3);
+}
+
+.kmd-code__label {
+	color: var(--kmd-color-code-text);
+	font-family: var(--kmd-font-code);
+	font-size: var(--kmd-fs-xs);
+}
+
+.kmd-code__lang {
+	color: color-mix(in srgb, var(--kmd-color-code-text) 60%, transparent);
+	font-size: var(--kmd-fs-xs);
+	letter-spacing: 0.04em;
+	margin-right: auto;
+	text-transform: uppercase;
+}
+
+.kmd-code__copy {
+	align-items: center;
+	border-radius: var(--kmd-radius-sm);
+	color: color-mix(in srgb, var(--kmd-color-code-text) 80%, transparent);
+	display: flex;
+	font-size: var(--kmd-fs-xs);
+	gap: var(--kmd-space-1);
+	padding: var(--kmd-space-1) var(--kmd-space-2);
+	transition: background var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+
+	&:hover {
+		background: color-mix(in srgb, var(--kmd-color-code-text) 12%, transparent);
+		color: var(--kmd-color-code-text);
+	}
+
+	&.is-copied {
+		color: var(--kmd-color-success);
+	}
+}
+
+.kmd-code__scroll {
+	display: flex;
+	overflow-x: auto;
+}
+
+.kmd-code__line-numbers {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	padding: var(--kmd-space-3) 0 var(--kmd-space-3) var(--kmd-space-3);
+	user-select: none;
+
+	span {
+		color: color-mix(in srgb, var(--kmd-color-code-text) 35%, transparent);
+		display: block;
+		font-family: var(--kmd-font-code);
+		font-size: 0.8125rem;
+		line-height: 1.6;
+		min-height: 1.6em;
+		text-align: right;
+	}
+}
+
+.kmd-code__pre {
+	flex: 1;
+	margin: 0;
+	overflow: visible;
+	padding: var(--kmd-space-3) var(--kmd-space-4);
+
+	code {
+		color: var(--kmd-color-code-text);
+		display: block;
+		font-family: var(--kmd-font-code);
+		font-size: 0.8125rem;
+		line-height: 1.6;
+		white-space: pre;
+	}
+}
+
+// ---- Prism token theme --------------------------------------------------
+// Prism.js generates its own fixed `.token.*`/`.language-*` class names —
+// they are not ours to rename to the kmd- BEM convention.
+/* stylelint-disable selector-class-pattern, no-duplicate-selectors */
+
+.kmd-code .token.comment,
+.kmd-code .token.prolog,
+.kmd-code .token.doctype,
+.kmd-code .token.cdata {
+	color: #7d8590;
+	font-style: italic;
+}
+
+.kmd-code .token.punctuation {
+	color: #9aa4b2;
+}
+
+.kmd-code .token.property,
+.kmd-code .token.tag,
+.kmd-code .token.constant,
+.kmd-code .token.symbol,
+.kmd-code .token.deleted {
+	color: #ff8383;
+}
+
+.kmd-code .token.boolean,
+.kmd-code .token.number {
+	color: #ffb86c;
+}
+
+.kmd-code .token.selector,
+.kmd-code .token.attr-name,
+.kmd-code .token.string,
+.kmd-code .token.char,
+.kmd-code .token.builtin,
+.kmd-code .token.inserted {
+	color: #7ee787;
+}
+
+.kmd-code .token.operator,
+.kmd-code .token.entity,
+.kmd-code .token.url,
+.kmd-code .language-css .token.string,
+.kmd-code .style .token.string {
+	color: #c9d1d9;
+}
+
+.kmd-code .token.atrule,
+.kmd-code .token.attr-value,
+.kmd-code .token.keyword {
+	color: #ff9edb;
+}
+
+.kmd-code .token.function,
+.kmd-code .token.class-name {
+	color: #79c0ff;
+}
+
+.kmd-code .token.regex,
+.kmd-code .token.important,
+.kmd-code .token.variable {
+	color: #ffa657;
+}
+
+/* stylelint-enable selector-class-pattern, no-duplicate-selectors */

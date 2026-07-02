@@ -19,6 +19,11 @@ That's it for runtime. Everything else is our own code or WordPress core APIs.
 | `phpunit/phpunit` + `yoast/phpunit-polyfills` | testing |
 | `brain/monkey` | unit-test WP function mocking |
 
+## Frontend bundled dependency (compiled into `dist/`, shipped)
+| Package | Why | Notes |
+|---|---|---|
+| `prismjs` | Syntax highlighting for `[kmd_code]`/`[kmd_codegroup]` blocks (M3) | WordPress core has no highlighting capability of its own; self-hosted via the Vite bundle (`assets/ts/frontend/highlight.ts`), never loaded from a CDN. See AI_MEMORY.md D-024. Only the languages actually used by the theme are imported, not the full language set. |
+
 ## Frontend (build-time only, NOT shipped as node_modules)
 | Package | Purpose |
 |---|---|
@@ -30,8 +35,12 @@ That's it for runtime. Everything else is our own code or WordPress core APIs.
 | `stylelint` (+ scss config, order) | CSS lint |
 | `@wordpress/*` (blocks/eslint) | Gutenberg block build |
 | `husky`, `lint-staged`, `commitlint` | git hooks / commit rules |
+| `@types/prismjs` | type declarations for `prismjs` (dev-only, not shipped) |
 
-Only compiled output in `dist/` is shipped — never `node_modules/`.
+Only compiled output in `dist/` is shipped — never `node_modules/`. `prismjs`
+is a `package.json` `dependencies` entry (not `devDependencies`) because its
+code is imported into and compiled as part of the shipped `dist/js/frontend.*.js`
+bundle, unlike the build-time-only tools above.
 
 ## Policy
 - New runtime deps require a decision entry in AI_MEMORY.md (Decisions Log) with justification.

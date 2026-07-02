@@ -1,0 +1,114 @@
+<?php
+/**
+ * Documentation home / archive: top-level sections, popular docs, recently
+ * updated docs — and a beautiful empty state when no documents exist yet.
+ *
+ * @var list<array{document: \KMD\DocsPro\Models\Document, children: array<mixed>}> $tree             Document tree.
+ * @var list<\KMD\DocsPro\Models\Document>                                          $popular          Popular/featured documents.
+ * @var list<\KMD\DocsPro\Models\Document>                                          $recently_updated Recently updated documents.
+ * @var string                                                                       $site_name        Site/brand name.
+ * @var string                                                                       $icon_sprite      Inline SVG sprite markup.
+ * @var string                                                                       $theme_bootstrap_script FOUC-prevention inline script.
+ * @var string                                                                       $theme_inline_style     `:root` custom-property overrides.
+ * @var string                                                                       $topbar_html      Rendered top bar.
+ * @var string                                                                       $sidebar_html     Rendered sidebar.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?> data-kmd-theme="light">
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title><?php echo esc_html( $site_name ); ?></title>
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script()/inline_style() build static, non-user-interpolated JS/CSS. ?>
+<script><?php echo $theme_bootstrap_script; ?></script>
+<?php if ( '' !== $theme_inline_style ) : ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::inline_style() escapes each value with esc_html() while building the string. ?>
+	<style id="kmd-docs-pro-theme-overrides"><?php echo $theme_inline_style; ?></style>
+<?php endif; ?>
+<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'kmd-reader' ); ?>>
+<?php wp_body_open(); ?>
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inlined from the plugin's own bundled assets/icons/sprite.svg, never user input. ?>
+<?php echo $icon_sprite; ?>
+<a class="kmd-skip-link" href="#kmd-main"><?php esc_html_e( 'Skip to content', 'kmd-docs-pro' ); ?></a>
+
+<div class="kmd-shell">
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/sidebar.php; already fully escaped there. ?>
+	<?php echo $sidebar_html; ?>
+
+	<div class="kmd-shell__content">
+		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/topbar.php; already fully escaped there. ?>
+		<?php echo $topbar_html; ?>
+
+		<main class="kmd-main" id="kmd-main">
+			<div class="kmd-main__inner kmd-main__inner--wide">
+				<header class="kmd-home__hero">
+					<h1 class="kmd-home__title"><?php echo esc_html( $site_name ); ?></h1>
+					<p class="kmd-home__subtitle"><?php esc_html_e( 'Everything you need to get the most out of the product.', 'kmd-docs-pro' ); ?></p>
+				</header>
+
+				<?php if ( array() === $tree ) : ?>
+					<div class="kmd-empty-state" data-kmd-component="empty-state">
+						<svg width="48" height="48" aria-hidden="true"><use href="#kmd-icon-book"></use></svg>
+						<p class="kmd-empty-state__title"><?php esc_html_e( 'No documentation yet', 'kmd-docs-pro' ); ?></p>
+						<p class="kmd-empty-state__body"><?php esc_html_e( 'Once documents are published, they will appear here as browsable sections.', 'kmd-docs-pro' ); ?></p>
+					</div>
+				<?php else : ?>
+					<section class="kmd-home__section" aria-label="<?php esc_attr_e( 'Sections', 'kmd-docs-pro' ); ?>">
+						<div class="kmd-cardgrid kmd-cardgrid--cols-3">
+							<?php foreach ( $tree as $kmd_node ) : ?>
+								<?php $kmd_doc = $kmd_node['document']; ?>
+								<a class="kmd-card" href="<?php echo esc_url( (string) get_permalink( $kmd_doc->id() ) ); ?>">
+									<?php if ( '' !== $kmd_doc->icon() ) : ?>
+										<span class="kmd-card__icon dashicons <?php echo esc_attr( $kmd_doc->icon() ); ?>" aria-hidden="true"></span>
+									<?php endif; ?>
+									<p class="kmd-card__title"><?php echo esc_html( $kmd_doc->title() ); ?></p>
+									<?php if ( '' !== $kmd_doc->excerpt() ) : ?>
+										<div class="kmd-card__content"><?php echo esc_html( $kmd_doc->excerpt() ); ?></div>
+									<?php endif; ?>
+									<svg class="kmd-card__arrow" width="16" height="16" aria-hidden="true"><use href="#kmd-icon-arrow-right"></use></svg>
+								</a>
+							<?php endforeach; ?>
+						</div>
+					</section>
+
+					<?php if ( array() !== $popular ) : ?>
+						<section class="kmd-home__section" aria-label="<?php esc_attr_e( 'Popular', 'kmd-docs-pro' ); ?>">
+							<h2 class="kmd-home__section-title"><?php esc_html_e( 'Popular', 'kmd-docs-pro' ); ?></h2>
+							<ul class="kmd-home__list">
+								<?php foreach ( $popular as $kmd_doc ) : ?>
+									<li><a href="<?php echo esc_url( (string) get_permalink( $kmd_doc->id() ) ); ?>"><?php echo esc_html( $kmd_doc->title() ); ?></a></li>
+								<?php endforeach; ?>
+							</ul>
+						</section>
+					<?php endif; ?>
+
+					<?php if ( array() !== $recently_updated ) : ?>
+						<section class="kmd-home__section" aria-label="<?php esc_attr_e( 'Recently updated', 'kmd-docs-pro' ); ?>">
+							<h2 class="kmd-home__section-title"><?php esc_html_e( 'Recently updated', 'kmd-docs-pro' ); ?></h2>
+							<ul class="kmd-home__list">
+								<?php foreach ( $recently_updated as $kmd_doc ) : ?>
+									<li><a href="<?php echo esc_url( (string) get_permalink( $kmd_doc->id() ) ); ?>"><?php echo esc_html( $kmd_doc->title() ); ?></a></li>
+								<?php endforeach; ?>
+							</ul>
+						</section>
+					<?php endif; ?>
+				<?php endif; ?>
+			</div>
+		</main>
+	</div>
+</div>
+
+<button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
+	<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-arrow-up"></use></svg>
+</button>
+
+<?php wp_footer(); ?>
+</body>
+</html>

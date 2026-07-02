@@ -1,0 +1,150 @@
+// Base reset + typography, scoped to the reader body class so nothing here
+// ever leaks into the rest of a WordPress-themed site.
+// Note: "Inter"/"JetBrains Mono" are the first choice in --kmd-font-ui/-code
+// (UI_DESIGN_SYSTEM.md), falling back to the system font stack. No font
+// files are bundled yet (KNOWN_LIMITATIONS.md) — no @font-face is declared,
+// so browsers cleanly fall through to system-ui instead of requesting a
+// font that doesn't exist.
+
+// The reader owns the entire document (templates/single-kmd-doc.php renders
+// a full <html>, not a fragment inside the active theme), so it's safe to set
+// this on `html` directly.
+html:has(.kmd-reader) {
+	scroll-behavior: smooth;
+}
+
+.kmd-reader {
+	background: var(--kmd-color-bg);
+	color: var(--kmd-color-text);
+	font-family: var(--kmd-font-ui);
+	font-size: var(--kmd-fs-base);
+	-webkit-font-smoothing: antialiased;
+	font-weight: var(--kmd-fw-body);
+	line-height: var(--kmd-lh-body);
+	margin: 0;
+	text-rendering: optimizelegibility;
+	transition: background-color var(--kmd-duration-default) var(--kmd-ease), color var(--kmd-duration-default) var(--kmd-ease);
+}
+
+.kmd-reader,
+.kmd-reader *,
+.kmd-reader *::before,
+.kmd-reader *::after {
+	box-sizing: border-box;
+}
+
+.kmd-reader img,
+.kmd-reader svg,
+.kmd-reader video {
+	height: auto;
+	max-width: 100%;
+}
+
+.kmd-reader a {
+	color: var(--kmd-color-accent);
+	text-decoration: none;
+
+	&:hover {
+		color: var(--kmd-color-accent-hover);
+	}
+}
+
+.kmd-reader button {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+}
+
+.kmd-reader :focus-visible {
+	border-radius: var(--kmd-radius-sm);
+	box-shadow: var(--kmd-focus-ring);
+	outline: none;
+}
+
+.kmd-visually-hidden {
+	border: 0;
+	clip: rect(0, 0, 0, 0);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	white-space: nowrap;
+	width: 1px;
+}
+
+.kmd-skip-link {
+	background: var(--kmd-color-accent);
+	border-radius: var(--kmd-radius-md);
+	color: var(--kmd-color-accent-contrast);
+	left: var(--kmd-space-4);
+	padding: var(--kmd-space-2) var(--kmd-space-4);
+	position: absolute;
+	top: -100%;
+	transition: top var(--kmd-duration-micro) var(--kmd-ease);
+	z-index: 100;
+
+	&:focus {
+		top: var(--kmd-space-4);
+	}
+}
+
+.kmd-back-to-top {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-full);
+	bottom: var(--kmd-space-5);
+	box-shadow: var(--kmd-shadow-md);
+	display: flex;
+	height: 44px;
+	justify-content: center;
+	opacity: 0;
+	pointer-events: none;
+	position: fixed;
+	right: var(--kmd-space-5);
+	transform: translateY(8px);
+	transition: opacity var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
+	width: 44px;
+	z-index: 40;
+
+	&.is-visible {
+		opacity: 1;
+		pointer-events: auto;
+		transform: translateY(0);
+	}
+
+	&:hover {
+		border-color: var(--kmd-color-accent);
+		color: var(--kmd-color-accent);
+	}
+}
+
+.kmd-reading-progress {
+	background: transparent;
+	height: 3px;
+	left: 0;
+	position: fixed;
+	top: 0;
+	width: 100%;
+	z-index: 50;
+
+	&__bar {
+		background: var(--kmd-color-accent);
+		height: 100%;
+		transition: width 80ms linear;
+		width: 0%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kmd-reader,
+	.kmd-reader * {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+}

@@ -1,0 +1,52 @@
+// Documentation home / archive page.
+
+.kmd-home__hero {
+	margin: 0 auto var(--kmd-space-7);
+	max-width: 720px;
+	text-align: center;
+}
+
+.kmd-home__title {
+	font-size: var(--kmd-fs-fluid-3xl);
+	font-weight: var(--kmd-fw-heading);
+	letter-spacing: -0.02em;
+	margin: 0 0 var(--kmd-space-3);
+}
+
+.kmd-home__subtitle {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-lg);
+	margin: 0;
+}
+
+.kmd-home__section {
+	margin: 0 auto var(--kmd-space-7);
+	max-width: var(--kmd-content-max-width);
+}
+
+.kmd-home__section-title {
+	font-size: var(--kmd-fs-lg);
+	font-weight: var(--kmd-fw-heading);
+	margin: 0 0 var(--kmd-space-4);
+}
+
+.kmd-home__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--kmd-space-1);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+
+	a {
+		border-radius: var(--kmd-radius-md);
+		color: var(--kmd-color-text);
+		display: block;
+		padding: var(--kmd-space-2) var(--kmd-space-3);
+
+		&:hover {
+			background: var(--kmd-color-surface);
+			color: var(--kmd-color-accent);
+		}
+	}
+}

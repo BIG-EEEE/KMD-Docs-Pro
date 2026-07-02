@@ -1,0 +1,122 @@
+/**
+ * Sidebar navigation: collapsible sections + the mobile drawer.
+ *
+ * One markup tree serves both the desktop column and the mobile drawer
+ * (see templates/partials/sidebar.php); this module only toggles classes,
+ * `aria-expanded`, and `hidden`, plus a focus trap while the drawer is open.
+ */
+
+import { qs, qsa } from './dom';
+
+const OPEN_CLASS = 'kmd-sidebar-is-open';
+
+export function initSidebar(): void {
+	const shell = qs<HTMLDivElement>( '.kmd-shell' );
+	const sidebar = qs<HTMLElement>( '.kmd-sidebar' );
+	const toggle = qs<HTMLButtonElement>( '[data-kmd-sidebar-toggle]' );
+	const closeButton = qs<HTMLButtonElement>( '[data-kmd-sidebar-close]' );
+	const overlay = qs<HTMLElement>( '[data-kmd-sidebar-overlay]' );
+
+	if ( null === shell || null === sidebar || null === toggle ) {
+		return;
+	}
+
+	const open = (): void => {
+		shell.classList.add( OPEN_CLASS );
+		toggle.setAttribute( 'aria-expanded', 'true' );
+		overlay?.removeAttribute( 'hidden' );
+		const firstLink = qs<HTMLElement>( '.kmd-sidebar__link, .kmd-sidebar__close', sidebar );
+		firstLink?.focus();
+	};
+
+	const close = (): void => {
+		shell.classList.remove( OPEN_CLASS );
+		toggle.setAttribute( 'aria-expanded', 'false' );
+		overlay?.setAttribute( 'hidden', '' );
+		toggle.focus();
+	};
+
+	toggle.addEventListener( 'click', () => {
+		if ( shell.classList.contains( OPEN_CLASS ) ) {
+			close();
+		} else {
+			open();
+		}
+	} );
+
+	closeButton?.addEventListener( 'click', close );
+	overlay?.addEventListener( 'click', close );
+
+	document.addEventListener( 'keydown', ( event: KeyboardEvent ) => {
+		if ( 'Escape' === event.key && shell.classList.contains( OPEN_CLASS ) ) {
+			close();
+			return;
+		}
+
+		if ( 'Tab' === event.key && shell.classList.contains( OPEN_CLASS ) ) {
+			trapFocus( event, sidebar );
+		}
+	} );
+
+	initCollapsibleGroups( sidebar );
+}
+
+/**
+ * Keep Tab/Shift+Tab focus cycling within the sidebar while the drawer is open.
+ */
+function trapFocus( event: KeyboardEvent, container: HTMLElement ): void {
+	const focusable = qsa<HTMLElement>(
+		'a[href], button:not([disabled])',
+		container
+	).filter( ( el ) => el.offsetParent !== null );
+
+	if ( 0 === focusable.length ) {
+		return;
+	}
+
+	const first = focusable[ 0 ];
+	const last = focusable[ focusable.length - 1 ];
+
+	if ( undefined === first || undefined === last ) {
+		return;
+	}
+
+	if ( event.shiftKey && document.activeElement === first ) {
+		event.preventDefault();
+		last.focus();
+	} else if ( ! event.shiftKey && document.activeElement === last ) {
+		event.preventDefault();
+		first.focus();
+	}
+}
+
+/**
+ * Wire each parent item's toggle button to expand/collapse its children.
+ */
+function initCollapsibleGroups( sidebar: HTMLElement ): void {
+	qsa<HTMLButtonElement>( '.kmd-sidebar__toggle', sidebar ).forEach( ( button ) => {
+		button.addEventListener( 'click', () => {
+			const controlsId = button.getAttribute( 'aria-controls' );
+
+			if ( null === controlsId ) {
+				return;
+			}
+
+			const group = document.getElementById( controlsId );
+
+			if ( null === group ) {
+				return;
+			}
+
+			const expanded = 'true' === button.getAttribute( 'aria-expanded' );
+
+			button.setAttribute( 'aria-expanded', expanded ? 'false' : 'true' );
+
+			if ( expanded ) {
+				group.setAttribute( 'hidden', '' );
+			} else {
+				group.removeAttribute( 'hidden' );
+			}
+		} );
+	} );
+}

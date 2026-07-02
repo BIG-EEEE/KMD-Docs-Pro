@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-01 (end of M2.5).
+> **Last updated:** 2026-07-02 (end of M3).
 
 ## Hard rules (never violate)
 
@@ -200,6 +200,90 @@
     `reportUnmatchedIgnoredErrors: false` *inside* an `ignoreErrors` item is
     **not** valid in PHPStan 1.12's schema — it must be global).
 
+- **[D-024] Milestone M3 — Premium Reader Frontend.** Key calls made while
+  turning the M2 data layer into a real reader experience:
+  - **Content components are shortcodes, not Gutenberg blocks.** ROADMAP.md
+    places the Blocks/Editor milestone at M5; M3 needed a working authoring
+    surface for callouts/tabs/cards/etc. *now*, on the classic editor, without
+    building throwaway block scaffolding that M5 would replace wholesale.
+    `Services\ShortcodeService` registers 21 tags; each delegates to an
+    overridable `templates/partials/components/*.php` partial, so M5's
+    blocks can render through the exact same partials rather than
+    duplicating markup. The one residual limitation — `wpautop()` inserting
+    `<p>`/`<br>` into `[kmd_code]` content — is handled by
+    `ShortcodeService::unwrap_code()` and documented in
+    KNOWN_LIMITATIONS.md; it disappears entirely once M5's Gutenberg code
+    block bypasses `wpautop()` altogether.
+  - **Rendering takes over via `template_redirect` + `exit`, not
+    `template_include`.** ARCHITECTURE.md §8-9 originally implied a
+    `template_include` filter returning a plugin template file for WordPress
+    to load normally (which would still run through the active theme's
+    `get_header()`/`get_footer()`). The brief was explicit that a documentation
+    reader should not look like a themed WordPress page at all — "when
+    someone opens the documentation they should forget they are on a
+    WordPress website." `Core\Providers\RenderingProvider` instead hooks
+    `template_redirect`, and for a `kmd_doc` singular/archive request, echoes
+    a complete self-contained `<!DOCTYPE html>` document and calls `exit`,
+    short-circuiting the rest of WordPress's template hierarchy entirely.
+    `wp_head()`/`wp_body_open()`/`wp_footer()` are still called at the
+    correct points inside that document so plugins that hook them (analytics,
+    SEO meta, admin bar) keep working — only the *theme's* header/footer
+    chrome is bypassed, not core's own action contract.
+  - **One `templates/` directory at the plugin root, not the
+    `frontend/views` + `frontend/partials` split an earlier draft sketched.**
+    `Core\TemplateLoader` resolves `templates/{name}.php` with theme-override
+    support at `get_stylesheet_directory()/kmd-docs-pro/{name}.php` — a
+    single, flat, well-known override path is simpler for theme authors than
+    two parallel directories, and nothing in M1-M2 already depended on the
+    two-directory split (it was directory-tree documentation only, never
+    implemented code). ARCHITECTURE.md §9 is updated to match; a `templates`
+    entry was added to both `.phpcs.xml` and `.phpstan.neon` (the first of
+    the M2.5-reserved `admin`/`frontend`/`blocks` paths to actually exist).
+  - **Heading anchors + Table of Contents share one `DOMDocument` pass**
+    (`Services\HeadingProcessor`) rather than two separate regex/string
+    passes over the same content, so a document's headings are walked
+    exactly once per render regardless of how many features consume the
+    result.
+  - **Prism.js, self-hosted via the Vite/npm bundle, is the one new
+    frontend dependency this milestone** (`package.json` `dependencies`, not
+    `devDependencies` — it ships in the built bundle). WordPress core has no
+    syntax-highlighting capability of its own and DEPENDENCIES.md's policy
+    is "prefer core APIs, justify anything else" — highlighting is
+    explicitly in the M3 brief's component list and there is no core API to
+    lean on. See DEPENDENCIES.md.
+  - **`RenderingProvider` boots between `DocumentationProvider` and
+    `SettingsProvider`** in `Core\Plugin::PROVIDERS` — it must run before
+    `SettingsProvider` because it extends the `kmd_docs_pro/settings/defaults`
+    and `/settings/schema` filters with a new `brand_color` key, and that
+    extension has to be in place before `SettingsProvider::boot()` seeds/
+    registers the settings option. This is the same "boot order matters for
+    filter-extension timing" pattern as D-018, applied to a filter instead of
+    the `Migrator`.
+  - **PHPStan/PHPCS gotchas fixed in M3 code, for reference by future
+    template/DOM work:**
+    - Native `DOMElement`/`DOMNode` properties (`$textContent`, `$nodeName`,
+      `$childNodes`, `$ownerDocument`) trip
+      `WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase`
+      even though they can't be renamed (they're PHP's own DOM API) — a
+      targeted trailing `phpcs:ignore` comment on each usage is correct;
+      there is no project-wide fix for this since the sniff has no way to
+      exempt a specific class's properties.
+    - PHPStan's flow analysis treats `continue;` inside alternative-syntax
+      (`if: ... endif:`) control structures nested in a `foreach:` loop as
+      possibly-unreachable in some template contexts — prefer filtering an
+      array with `array_filter()`/`array_values()` *before* the loop over
+      `continue`-ing inside it (see `templates/partials/topbar.php`).
+    - `phpstan-wordpress` reads an `@param list<array{...}> $x` docblock
+      immediately above an `apply_filters()` call and types the filter's
+      return value accordingly, which then makes a defensive `isset()` check
+      against that same shape look statically redundant
+      (`isset.offset` — "offset always exists and is not nullable"). The
+      docblock documents the filter's *contract* for callback authors, not a
+      runtime guarantee for a filter no code here controls; keep the
+      defensive check and add a scoped `@phpstan-ignore-next-line isset.offset`
+      immediately above it, with a comment explaining why — don't remove
+      either the docblock or the check.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -207,11 +291,21 @@ Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
 `/assets/enqueue_frontend`, `/document/registered_cpt`,
 `/document/saved` (doc_id, Document|null), `/version/created` (doc_id, DocVersion|null).
 Filters: `kmd_docs_pro/is_reader_context` (bool — now true on a `kmd_doc`
-singular view), `kmd_docs_pro/admin/screens` (list), `kmd_docs_pro/settings/defaults`
-(array), `kmd_docs_pro/settings/schema` (key=>type), `kmd_docs_pro/document/tree`
+singular view AND the archive, since M3), `kmd_docs_pro/admin/screens` (list),
+`kmd_docs_pro/settings/defaults` (array, now includes `brand_color` since M3),
+`kmd_docs_pro/settings/schema` (key=>type), `kmd_docs_pro/document/tree`
 (nested tree array), `kmd_docs_pro/document/breadcrumb` (list<Document>, doc_id),
 `kmd_docs_pro/rest/permission/{route}` (bool, WP_REST_Request — route keys are
-`{resource}.{action}`, e.g. `documents.create`).
+`{resource}.{action}`, e.g. `documents.create`). **New in M3**:
+`kmd_docs_pro/template/locate` (string $path, string $name — `TemplateLoader`),
+`kmd_docs_pro/view_model/{name}` (array, before render — `RenderingService`),
+`kmd_docs_pro/render/{name}` (string $html, after render — `RenderingService`;
+both were documented in HOOKS_REFERENCE.md since M1 but only wired up now),
+`kmd_docs_pro/theme/tokens` (array — `ThemeService`), `kmd_docs_pro/header/links`
+(list<array{label:string,url:string}> — `templates/partials/topbar.php`),
+`kmd_docs_pro/document/popular` (list<Document> — `DocumentViewFactory`, an
+analytics-integration seam; the default implementation just filters on the
+`featured` flag).
 
 ## Container cheat-sheet
 
@@ -222,7 +316,7 @@ singular view), `kmd_docs_pro/admin/screens` (list), `kmd_docs_pro/settings/defa
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M2.5)
+## Folder tree (M3)
 
 ```
 kmd-docs-pro/
@@ -230,10 +324,22 @@ kmd-docs-pro/
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2)
-├── package.json              # Vite/TS/SCSS build tooling (v0.3.0)
+├── package.json              # Vite/TS/SCSS build tooling (v0.4.0)
+├── vite.config.js            # frontend/frontend-style entries only (admin/editor arrive with M5/M6)
 ├── config/
 │   └── app.php               # app config (name, slug, asset entries, rest ns)
 ├── logs/                     # runtime logs (ships with .gitkeep only)
+├── templates/                 # M3 — theme-overridable at get_stylesheet_directory()/kmd-docs-pro/{name}.php
+│   ├── single-kmd-doc.php     # full <!DOCTYPE html> document, not get_header()/get_footer()
+│   ├── archive-kmd-doc.php    # docs home/archive, real empty state
+│   └── partials/
+│       ├── sidebar.php, topbar.php, toc-rail.php, breadcrumb.php,
+│       │   prev-next.php, search-modal.php
+│       └── components/        # 21 partials backing ShortcodeService's 21 shortcode tags
+├── assets/
+│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite
+│   ├── scss/frontend/         # M3 — tokens, base, layout, sidebar, topbar, prose, components, code, search-modal, home
+│   └── ts/frontend/           # M3 — dom, sidebar, theme, toc, search, tabs, copy, tables, video, highlight, main
 └── inc/
     ├── Core/
     │   ├── Plugin.php                 # composition root + lifecycle
@@ -244,6 +350,7 @@ kmd-docs-pro/
     │   ├── Hooks.php                  # action/filter wrapper (event bus)
     │   ├── Logger.php                 # PSR-3-style JSON logger
     │   ├── ErrorHandler.php           # plugin-scoped fatal handler
+    │   ├── TemplateLoader.php         # M3 — theme-override template resolution
     │   ├── Contracts/
     │   │   ├── ServiceProvider.php    # register()/boot()
     │   │   └── Bootable.php           # register_hooks() — first real users: inc/Admin/*
@@ -258,7 +365,8 @@ kmd-docs-pro/
     │   │   ├── FrontendProvider.php   # reader enqueue policy + is_reader_context (now live)
     │   │   ├── AdminProvider.php      # admin enqueue policy
     │   │   ├── RestProvider.php       # REST namespace + route seam
-    │   │   └── HealthProvider.php     # diagnostics + Site Health
+    │   │   ├── HealthProvider.php     # diagnostics + Site Health
+    │   │   └── RenderingProvider.php  # M3 — binds rendering services, template_redirect takeover, brand_color settings extension
     │   └── Lifecycle/
     │       ├── Installer.php          # idempotent install
     │       ├── Activator.php          # activation hook
@@ -308,7 +416,12 @@ kmd-docs-pro/
     │   ├── HierarchyManager.php       # M2 — cached tree, breadcrumbs, prev/next
     │   ├── DocumentService.php        # M2 — sanitized document CRUD orchestration
     │   ├── CategoryService.php        # M2 — sanitized category CRUD orchestration
-    │   └── VersionManager.php         # M2 — snapshot-only version foundation
+    │   ├── VersionManager.php         # M2 — snapshot-only version foundation
+    │   ├── RenderingService.php       # M3 — view-model/render/output filter pipeline
+    │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script
+    │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
+    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time
+    │   └── ShortcodeService.php       # M3 — registers 21 content-component shortcode tags
     ├── Support/
     │   ├── Paths.php                  # filesystem paths (traversal-safe)
     │   ├── Urls.php                   # URL builder
@@ -362,3 +475,25 @@ kmd-docs-pro/
   `php-stubs/wordpress-stubs` precision gaps (non-falsy-string route
   namespaces, permission-callback return types) — extend those existing
   scoped ignores for new controllers rather than adding ad hoc workarounds.
+- **Rendering takes over via `template_redirect` + `exit`, not
+  `template_include`** — `RenderingProvider` echoes a complete, self-contained
+  `<!DOCTYPE html>` document for `kmd_doc` singular/archive requests. Anything
+  added later that also wants to hook `template_redirect` for reader requests
+  must fire *before* this callback or it will never run.
+- `TemplateLoader::evaluate()` is a static method using `extract()` inside its
+  own function scope purely to give the included template file local
+  variables named after the view-model keys — this is the ONE place in the
+  codebase `extract()` is allowed (`WordPress.PHP.DontExtract` is suppressed
+  there with a justifying comment). Don't add a second `extract()` call
+  anywhere else; route new template-local-variable needs through the same
+  loader.
+- `templates/*` files are excluded from `.phpcs.xml`'s `PrefixAllGlobals`
+  scope (their scratch variables run in `TemplateLoader::evaluate()`'s
+  function scope, not real global scope) — this exclusion does NOT apply to
+  `inc/Helpers/functions.php`, which is still real global scope and still
+  checked.
+- See D-024 above for the three recurring PHPStan/PHPCS gotchas found while
+  writing DOM-processing and template code this milestone (native DOM
+  property names, `continue` inside alternative-syntax loops, and
+  `isset()`-vs-documented-filter-shape false positives) — the same patterns
+  will recur in any future template or DOM work.

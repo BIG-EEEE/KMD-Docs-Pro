@@ -48,7 +48,7 @@ final class SettingsProvider extends AbstractServiceProvider {
 					self::OPTION,
 					array(
 						'type'              => 'object',
-						'default'          => $options->get( 'settings', $this->defaults() ),
+						'default'           => $options->get( 'settings', $this->defaults() ),
 						'sanitize_callback' => array( $this, 'sanitize' ),
 						'show_in_rest'      => false,
 					)

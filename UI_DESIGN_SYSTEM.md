@@ -3,6 +3,11 @@
 Authoritative design tokens and rules. SCSS in `assets/scss/` must derive from these. Original design —
 inspired by best-in-class docs tools, copied from none.
 
+**Implemented in M3** (`assets/scss/frontend/_tokens.scss` is the single
+source of truth — every token below is declared there as a CSS custom
+property; nothing in this document should drift from that file). Deltas from
+the original spec, made during implementation, are called out inline below.
+
 ## Design Principles
 - **Content first.** Chrome recedes; the doc is the hero.
 - **Calm density.** Generous whitespace, restrained color, one accent.
@@ -40,12 +45,17 @@ Defined once in `assets/scss/_tokens.scss` and exposed as CSS custom properties 
 | `--kmd-color-accent-hover` | `#7aa2ff` |
 
 Brand accent is overridable via the Settings Engine (`kmd_docs_pro_settings.brand_color`), which
-rewrites `--kmd-color-accent` at `:root`.
+rewrites `--kmd-color-accent` at `:root` (`Services\ThemeService::inline_style()`).
+
+An `--kmd-color-accent-contrast` token was added during implementation
+(`#ffffff` light / `#0f1117` dark) for text/icons drawn on top of an accent-
+colored surface (e.g. a filled button) — the original token list didn't
+account for accent-on-accent contrast.
 
 ## Typography
 - **UI/body:** `Inter`, then `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
 - **Code:** `"JetBrains Mono"`, then `ui-monospace, SFMono-Regular, Menlo, monospace`.
-- Fonts self-hosted in `assets/fonts/` (no third-party font CDN by default).
+- Fonts self-hosted in `assets/fonts/` (no third-party font CDN by default). **Not yet shipped** — `--kmd-font-ui`/`--kmd-font-code` list `inter`/`"JetBrains Mono"` first but no `.woff2` files exist yet, so the system-ui/monospace fallback is what actually renders until brand fonts are chosen and added (see KNOWN_LIMITATIONS.md).
 
 ### Type scale (rem)
 | Token | Size |
@@ -62,16 +72,24 @@ rewrites `--kmd-color-accent` at `:root`.
 
 Line-height: 1.6 body, 1.25 headings. Weights: 400 body, 500 UI, 600 headings, 700 emphasis.
 
+**Fluid typography** (added during implementation, not in the original static
+scale): `--kmd-fs-fluid-3xl/-2xl/-xl` use `clamp()` between a mobile floor and
+the corresponding static-scale ceiling, for content headings that need to
+shrink gracefully on narrow viewports without a media-query breakpoint per
+step.
+
 ## Spacing scale (rem)
 `--kmd-space-1` 0.25 · `-2` 0.5 · `-3` 0.75 · `-4` 1 · `-5` 1.5 · `-6` 2 · `-7` 3 · `-8` 4.
 
 ## Radius & Shadow
 - Radius: `--kmd-radius-sm` 4px · `-md` 8px · `-lg` 12px · `-full` 999px.
-- Shadow: `--kmd-shadow-sm` `0 1px 2px rgba(16,24,40,.06)` · `-md` `0 4px 12px rgba(16,24,40,.08)` · `-lg` `0 12px 32px rgba(16,24,40,.12)`.
+- Shadow: `--kmd-shadow-sm` `0 1px 2px rgba(16,24,40,.06)` · `-md` `0 4px 12px rgba(16,24,40,.08)` · `-lg` `0 12px 32px rgba(16,24,40,.12)`. Dark theme uses higher-opacity black shadows (`_tokens.scss`) since a light-derived shadow reads as invisible on a dark surface.
 
 ## Layout
-- Reader grid: fixed sidebar (280px) · fluid content (max 800px) · on-page TOC (240px), collapsing to a single column < 960px; sidebar becomes a drawer < 720px.
-- Container max-width 1280px, centered.
+- Reader grid: fixed sidebar (`--kmd-sidebar-width` 280px) · fluid content (`--kmd-content-max-width` max 800px) · on-page TOC (`--kmd-toc-width` 240px).
+- **Breakpoints (as implemented):** the TOC rail collapses into a `<details>` disclosure below the content, in normal document flow, at `≤1199px` (a tablet-width value — reading a fixed 240px TOC rail stops being comfortable once the content column itself has to shrink to fit). The sidebar becomes an off-canvas drawer at `≤959px`, not the originally-sketched 720px — 959px aligns the sidebar collapse with the same breakpoint tier as the TOC-rail-to-content-flow change, giving one consistent "tablet and below" tier instead of three separate breakpoints.
+- Container max-width 1280px (`--kmd-container-max-width`), centered.
+- `--kmd-topbar-height` (56px) is a token because the sticky TOC rail's `top`/`max-height` are computed relative to it.
 
 ## Motion
 - Durations: micro 120ms, default 200ms, entrance 320ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`.

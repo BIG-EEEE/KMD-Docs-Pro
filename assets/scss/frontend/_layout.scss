@@ -1,0 +1,206 @@
+// Three-column responsive shell (LAYOUT requirements): sidebar · content ·
+// on-page TOC on desktop, collapsing to a single column with a sidebar
+// drawer below 960px (UI_DESIGN_SYSTEM.md "Layout").
+
+.kmd-shell {
+	align-items: stretch;
+	display: flex;
+	min-height: 100vh;
+}
+
+// ---- Sidebar --------------------------------------------------------------
+
+.kmd-sidebar {
+	background: var(--kmd-color-bg);
+	border-right: 1px solid var(--kmd-color-border);
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	gap: var(--kmd-space-4);
+	height: 100vh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--kmd-space-4);
+	position: sticky;
+	top: 0;
+	width: var(--kmd-sidebar-width);
+	z-index: 30;
+}
+
+.kmd-sidebar__close {
+	display: none;
+}
+
+.kmd-sidebar-overlay {
+	display: none;
+}
+
+@media (width <= 959px) {
+	.kmd-sidebar {
+		box-shadow: var(--kmd-shadow-lg);
+		inset: 0 25% 0 0;
+		max-width: 360px;
+		position: fixed;
+		transform: translateX(-100%);
+		transition: transform var(--kmd-duration-entrance) var(--kmd-ease);
+		visibility: hidden;
+		width: auto;
+	}
+
+	.kmd-shell.kmd-sidebar-is-open .kmd-sidebar {
+		transform: translateX(0);
+		visibility: visible;
+	}
+
+	.kmd-sidebar__close {
+		align-items: center;
+		display: inline-flex;
+		justify-content: center;
+		margin-left: auto;
+	}
+
+	.kmd-sidebar-overlay {
+		background: rgb(15 17 23 / 40%);
+		display: block;
+		inset: 0;
+		opacity: 0;
+		pointer-events: none;
+		position: fixed;
+		transition: opacity var(--kmd-duration-default) var(--kmd-ease);
+		z-index: 29;
+	}
+
+	.kmd-shell.kmd-sidebar-is-open .kmd-sidebar-overlay {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+@media (width >= 960px) {
+	.kmd-topbar__menu {
+		display: none;
+	}
+}
+
+// ---- Content grid (topbar + main + toc-rail) ------------------------------
+
+.kmd-shell__content {
+	display: grid;
+	flex: 1;
+	grid-template-columns: minmax(0, 1fr) var(--kmd-toc-width);
+	grid-template-rows: auto 1fr;
+	min-width: 0;
+}
+
+.kmd-topbar {
+	align-items: center;
+	backdrop-filter: blur(6px);
+	background: color-mix(in srgb, var(--kmd-color-bg) 92%, transparent);
+	border-bottom: 1px solid var(--kmd-color-border);
+	display: flex;
+	gap: var(--kmd-space-3);
+	grid-column: 1 / -1;
+	grid-row: 1;
+	height: var(--kmd-topbar-height);
+	padding: 0 var(--kmd-space-6);
+	position: sticky;
+	top: 0;
+	z-index: 20;
+}
+
+.kmd-main {
+	display: flex;
+	grid-column: 1;
+	grid-row: 2;
+	justify-content: center;
+	min-width: 0;
+}
+
+.kmd-main__inner {
+	max-width: var(--kmd-content-max-width);
+	padding: var(--kmd-space-7) var(--kmd-space-6) var(--kmd-space-8);
+	width: 100%;
+
+	&--wide {
+		max-width: 100%;
+	}
+}
+
+.kmd-toc-rail {
+	align-self: start;
+	display: flex;
+	flex-direction: column;
+	gap: var(--kmd-space-5);
+	grid-column: 2;
+	grid-row: 2;
+	max-height: calc(100vh - var(--kmd-topbar-height));
+	overflow-y: auto;
+	padding: var(--kmd-space-6) var(--kmd-space-5) var(--kmd-space-6) 0;
+	position: sticky;
+	top: var(--kmd-topbar-height);
+}
+
+.kmd-toc-collapse {
+	summary {
+		cursor: default;
+		list-style: none;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+	}
+
+	&__summary svg {
+		display: none;
+	}
+}
+
+@media (width <= 1199px) {
+	.kmd-shell__content {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.kmd-toc-rail {
+		grid-column: 1;
+		grid-row: 3;
+		margin: 0 auto;
+		max-height: none;
+		max-width: var(--kmd-content-max-width);
+		padding: 0 var(--kmd-space-6) var(--kmd-space-7);
+		position: static;
+		width: 100%;
+	}
+
+	.kmd-toc-collapse {
+		border: 1px solid var(--kmd-color-border);
+		border-radius: var(--kmd-radius-md);
+		padding: var(--kmd-space-3) var(--kmd-space-4);
+
+		summary {
+			align-items: center;
+			cursor: pointer;
+			display: flex;
+			font-weight: var(--kmd-fw-ui);
+			justify-content: space-between;
+		}
+
+		&__summary svg {
+			display: block;
+			transition: transform var(--kmd-duration-micro) var(--kmd-ease);
+		}
+
+		&[open] &__summary svg {
+			transform: rotate(180deg);
+		}
+	}
+}
+
+@media (width <= 767px) {
+	.kmd-main__inner {
+		padding: var(--kmd-space-5) var(--kmd-space-4) var(--kmd-space-6);
+	}
+
+	.kmd-topbar {
+		padding: 0 var(--kmd-space-4);
+	}
+}

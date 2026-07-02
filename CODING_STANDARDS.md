@@ -26,7 +26,12 @@ Binding rules for all code. Enforced by PHPCS, PHPStan, ESLint, Stylelint, and C
 
 ## SCSS / CSS
 - Use design tokens (CSS custom properties / SCSS vars) — no hard-coded hex/space values.
-- Class names match `^kmd-[a-z0-9-]+$`; BEM structure; max nesting depth 3.
+- BEM structure per COMPONENT_LIBRARY.md's Conventions section (`kmd-<block>`,
+  `kmd-<block>__<element>`, `kmd-<block>--<modifier>`, combinable as
+  `kmd-<block>__<element>--<modifier>`); enforced by `.stylelintrc`'s
+  `selector-class-pattern`. JS-toggled state uses the separate `is-*`/`has-*`
+  convention (e.g. `is-active`, `is-open`) instead of a BEM modifier, since
+  state is orthogonal to a component's own variants. Max nesting depth 3.
 - Mobile-first media queries; logical properties where practical.
 - Respect `prefers-reduced-motion` and `prefers-color-scheme`.
 

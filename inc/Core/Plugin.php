@@ -21,6 +21,7 @@ use KMD\DocsPro\Core\Providers\DocumentationProvider;
 use KMD\DocsPro\Core\Providers\FrontendProvider;
 use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
+use KMD\DocsPro\Core\Providers\RenderingProvider;
 use KMD\DocsPro\Core\Providers\RestProvider;
 use KMD\DocsPro\Core\Providers\SettingsProvider;
 use KMD\DocsPro\Support\Paths;
@@ -45,8 +46,10 @@ final class Plugin {
 	 * Order matters for the boot phase: logging first (so every later provider
 	 * can log); DatabaseProvider next so its migrations are registered with
 	 * the Migrator before CoreProvider's boot triggers the in-place upgrade
-	 * check (AI_MEMORY.md D-018); then the remaining core/feature/context
-	 * providers.
+	 * check (AI_MEMORY.md D-018); RenderingProvider before SettingsProvider so
+	 * its `brand_color` addition to the `kmd_docs_pro/settings/*` filters is
+	 * in place before SettingsProvider seeds/registers the option (AI_MEMORY.md
+	 * M3 notes); then the remaining core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
@@ -55,6 +58,7 @@ final class Plugin {
 		DatabaseProvider::class,
 		CoreProvider::class,
 		DocumentationProvider::class,
+		RenderingProvider::class,
 		SettingsProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,

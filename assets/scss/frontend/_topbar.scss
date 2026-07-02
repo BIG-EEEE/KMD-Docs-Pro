@@ -1,0 +1,56 @@
+// Top utility bar: mobile nav toggle, optional links, theme toggle
+// (COMPONENT_LIBRARY.md #14).
+
+.kmd-topbar__menu {
+	align-items: center;
+	border-radius: var(--kmd-radius-md);
+	color: var(--kmd-color-text-muted);
+	display: flex;
+	height: 36px;
+	justify-content: center;
+	width: 36px;
+
+	&:hover {
+		background: var(--kmd-color-surface);
+		color: var(--kmd-color-text);
+	}
+}
+
+.kmd-topbar__link {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-sm);
+
+	&:hover {
+		color: var(--kmd-color-text);
+	}
+}
+
+.kmd-theme-toggle {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-full);
+	display: flex;
+	padding: 2px;
+}
+
+.kmd-theme-toggle__option {
+	align-items: center;
+	border-radius: var(--kmd-radius-full);
+	color: var(--kmd-color-text-muted);
+	display: flex;
+	height: 28px;
+	justify-content: center;
+	transition: background var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	width: 28px;
+
+	&:hover {
+		color: var(--kmd-color-text);
+	}
+
+	&[aria-pressed="true"] {
+		background: var(--kmd-color-bg);
+		box-shadow: var(--kmd-shadow-sm);
+		color: var(--kmd-color-accent);
+	}
+}

@@ -3,10 +3,11 @@ parameters:
     phpVersion: 80200
     paths:
         # admin/, frontend/, and blocks/ are not created yet (they arrive with
-        # M3/M5/M6 per ROADMAP.md); listing a non-existent path makes `phpstan
+        # M5/M6 per ROADMAP.md); listing a non-existent path makes `phpstan
         # analyse` (and therefore `composer analyse`) fail outright, so they
         # are added here only once each directory exists.
         - inc
+        - templates
         - kmd-docs-pro.php
     excludePaths:
         - vendor/*

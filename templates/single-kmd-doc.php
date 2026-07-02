@@ -1,0 +1,102 @@
+<?php
+/**
+ * Full reader page for a single document.
+ *
+ * A complete, self-contained HTML document (not `get_header()`/`get_footer()`)
+ * so the reader feels like dedicated software rather than a page inside the
+ * active theme (see AI_MEMORY.md M3 notes) — `wp_head()`/`wp_body_open()`/
+ * `wp_footer()` still fire for plugin compatibility (SEO meta, analytics),
+ * but no theme template part is included.
+ *
+ * @var \KMD\DocsPro\Models\Document $document             Current document.
+ * @var string                       $content_html         Processed article HTML.
+ * @var string                       $site_name            Site/brand name.
+ * @var string                       $icon_sprite           Inline SVG sprite markup.
+ * @var string                       $theme_bootstrap_script FOUC-prevention inline script.
+ * @var string                       $theme_inline_style    `:root` custom-property overrides.
+ * @var string                       $topbar_html           Rendered top bar.
+ * @var string                       $sidebar_html          Rendered sidebar.
+ * @var string                       $breadcrumb_html       Rendered breadcrumb.
+ * @var string                       $toc_rail_html         Rendered right rail.
+ * @var string                       $prev_next_html        Rendered prev/next pager.
+ * @var string                       $search_modal_html     Rendered search modal.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+$kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_words( wp_strip_all_tags( $document->content() ), 30 );
+?>
+<!DOCTYPE html>
+<html <?php language_attributes(); ?> data-kmd-theme="light">
+<head>
+<meta charset="<?php bloginfo( 'charset' ); ?>" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title><?php echo esc_html( $document->title() . ' — ' . $site_name ); ?></title>
+<meta name="description" content="<?php echo esc_attr( $kmd_description ); ?>" />
+<link rel="canonical" href="<?php echo esc_url( (string) get_permalink( $document->id() ) ); ?>" />
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script()/inline_style() build static, non-user-interpolated JS/CSS. ?>
+<script><?php echo $theme_bootstrap_script; ?></script>
+<?php if ( '' !== $theme_inline_style ) : ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::inline_style() escapes each value with esc_html() while building the string. ?>
+	<style id="kmd-docs-pro-theme-overrides"><?php echo $theme_inline_style; ?></style>
+<?php endif; ?>
+<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'kmd-reader' ); ?>>
+<?php wp_body_open(); ?>
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inlined from the plugin's own bundled assets/icons/sprite.svg (Support\Filesystem), never user input. ?>
+<?php echo $icon_sprite; ?>
+<a class="kmd-skip-link" href="#kmd-main"><?php esc_html_e( 'Skip to content', 'kmd-docs-pro' ); ?></a>
+<div class="kmd-reading-progress" data-kmd-component="reading-progress" aria-hidden="true">
+	<div class="kmd-reading-progress__bar"></div>
+</div>
+
+<div class="kmd-shell">
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/sidebar.php; already fully escaped there. ?>
+	<?php echo $sidebar_html; ?>
+
+	<div class="kmd-shell__content">
+		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/topbar.php; already fully escaped there. ?>
+		<?php echo $topbar_html; ?>
+
+		<main class="kmd-main" id="kmd-main">
+			<div class="kmd-main__inner">
+				<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/breadcrumb.php; already fully escaped there. ?>
+				<?php echo $breadcrumb_html; ?>
+
+				<article class="kmd-doc" data-kmd-component="doc">
+					<header class="kmd-doc__header">
+						<h1 class="kmd-doc__title"><?php echo esc_html( $document->title() ); ?></h1>
+						<?php if ( '' !== $document->excerpt() ) : ?>
+							<p class="kmd-doc__excerpt"><?php echo esc_html( $document->excerpt() ); ?></p>
+						<?php endif; ?>
+					</header>
+
+					<div class="kmd-doc__body kmd-prose">
+						<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time (DocumentService); heading anchors injected by HeadingProcessor operate on that already-safe DOM. ?>
+						<?php echo $content_html; ?>
+					</div>
+
+					<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/prev-next.php; already fully escaped there. ?>
+					<?php echo $prev_next_html; ?>
+				</article>
+			</div>
+		</main>
+
+		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/toc-rail.php; already fully escaped there. ?>
+		<?php echo $toc_rail_html; ?>
+	</div>
+</div>
+
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/search-modal.php; already fully escaped there. ?>
+<?php echo $search_modal_html; ?>
+
+<button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
+	<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-arrow-up"></use></svg>
+</button>
+
+<?php wp_footer(); ?>
+</body>
+</html>

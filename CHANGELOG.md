@@ -8,6 +8,109 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.4.0] — 2026-07-02
+
+**Milestone M3 — Premium Reader Frontend.** The documentation engine now has a
+face: a complete, production-ready reader experience rendered as a
+self-contained document (not a themed WordPress page), with a three-column
+responsive layout, a full content-component library, light/dark theming, and
+accessibility/performance built in from the start. No search engine yet (UI
+foundation only — indexing is M4).
+
+### Added
+
+- **Rendering pipeline**: `Core\TemplateLoader` (theme-override resolution:
+  `get_stylesheet_directory()/kmd-docs-pro/{name}.php` first, plugin
+  `templates/{name}.php` fallback), `Services\RenderingService`
+  (view-model/render/output filter pipeline — wires the
+  `kmd_docs_pro/view_model/{name}` and `kmd_docs_pro/render/{name}` filters
+  documented since M1 but never previously connected to anything),
+  `Services\ThemeService` (brand-color override, CSS custom property token
+  output, synchronous FOUC-prevention bootstrap script), and the new
+  `Core\Providers\RenderingProvider` that wires all of it plus a
+  `template_redirect` takeover so a `kmd_doc` singular or archive request
+  renders a complete `<!DOCTYPE html>` document — `wp_head()`/
+  `wp_body_open()`/`wp_footer()` still fire for plugin/theme compatibility,
+  but there is no `get_header()`/`get_footer()` theme chrome, so the reader
+  does not look like a WordPress page.
+- **Content processing**: `Services\HeadingProcessor`, a single-pass
+  `DOMDocument` transform that assigns every `h2`-`h6` a stable, deduplicated
+  `id`, injects an anchor-link control, and returns a flat outline — the
+  shared source of truth for both in-content anchor links and the auto-built,
+  scroll-spy Table of Contents, so headings are parsed exactly once per
+  render.
+- **View assembly**: `Services\DocumentViewFactory` builds the per-document
+  view-model (cached per document + modified-time via the existing `Cache`
+  service) plus `popular()`/`recently_updated()` document lists for the
+  navigation foundation.
+- **20 content components**, authored as shortcodes (not Gutenberg blocks —
+  those arrive with M5; see AI_MEMORY.md D-024) via the new
+  `Services\ShortcodeService` and backed by 21 overridable
+  `templates/partials/components/*.php` partials: callout, cards/card,
+  tabs/tab, code group/code (with copy button + Prism syntax highlighting),
+  accordion/accordion item (native `<details>`, no JS required for full
+  keyboard/ARIA support), steps, timeline/timeline item, keyboard-shortcut
+  (`kbd`), badge, API endpoint block, download card, video embed
+  (click-to-load facade — no third-party network request until the user
+  clicks), image gallery/gallery item, and link preview.
+- **Reader layout templates**: `templates/single-kmd-doc.php` and
+  `templates/archive-kmd-doc.php` (with a real empty state, not a placeholder),
+  plus partials for the sidebar (collapsible unlimited-depth doc tree, search
+  entry, version-selector foundation), top bar (mobile nav toggle, theme
+  toggle, filterable integrator links), on-page TOC rail (scroll-spy, reading
+  progress, back-to-top, reading time, last-updated, version/difficulty
+  badges), breadcrumb (with `BreadcrumbList` JSON-LD structured data),
+  prev/next document pager, and a search modal UI foundation (Ctrl+K
+  shortcut, recent-searches foundation — no search engine wired yet).
+- **Design system implementation**: 10 SCSS partials under
+  `assets/scss/frontend/` implementing every UI_DESIGN_SYSTEM.md token
+  (light + `[data-kmd-theme="dark"]`) and every COMPONENT_LIBRARY.md
+  component, and a self-authored inline SVG icon sprite
+  (`assets/icons/sprite.svg` — no icon font, no third-party icon set).
+- **Frontend behavior**: 10 TypeScript modules under `assets/ts/frontend/`
+  covering the mobile sidebar drawer with focus trap, theme toggle
+  (light/dark/system, persisted, respects OS), TOC scroll-spy + reading
+  progress + back-to-top, search modal shell, progressive-enhancement ARIA
+  tabs (server renders plain stacked sections; JS builds the tablist at
+  runtime), copy-to-clipboard buttons, responsive table wrapping, video-embed
+  click-to-load, and Prism-based syntax highlighting.
+- **New runtime-adjacent build dependency**: `prismjs` (+ `@types/prismjs`
+  dev dependency) for self-hosted syntax highlighting — see AI_MEMORY.md
+  D-024 and DEPENDENCIES.md for the justification (WordPress core has no
+  highlighting capability of its own).
+
+### Changed
+
+- `Core\Plugin::PROVIDERS` now includes `RenderingProvider`, ordered between
+  `DocumentationProvider` and `SettingsProvider` (it must boot before
+  `SettingsProvider` so the new `brand_color` settings key is registered
+  before settings are seeded — see AI_MEMORY.md D-024).
+- `kmd_docs_pro/settings/defaults` and `/settings/schema` gained a
+  `brand_color` key, feeding `ThemeService`'s accent-color override.
+- `kmd_docs_pro/is_reader_context` now also returns true on the `kmd_doc`
+  archive, not just the singular view.
+
+### Developer
+
+- `KMD_DOCS_PRO_VERSION` bumped to `0.4.0`; `package.json` follows.
+  `KMD_DOCS_PRO_DB_VERSION` is unchanged at `2` — this milestone made no
+  schema changes.
+- `.phpcs.xml` and `.phpstan.neon` both gained a `templates` path/file entry
+  (the first of the M3/M5/M6-reserved paths noted in M2.5 to actually be
+  created); `.phpcs.xml`'s `PrefixAllGlobals` rule gained a scoped
+  `templates/*` exclude-pattern (template-local scratch variables run inside
+  `TemplateLoader::evaluate()`'s function scope via `extract()`, not true
+  global scope).
+- `vite.config.js` fixed to only build the `frontend`/`frontend-style`
+  entries that actually exist (stale `admin`/`editor` entries from an earlier
+  draft would have broken the build the moment they were reached) and pinned
+  `manifest: 'manifest.json'` (Vite 5 otherwise defaults to
+  `dist/.vite/manifest.json`, which `AssetService` does not look for).
+- `.stylelintrc`'s `selector-class-pattern` fixed to actually allow BEM
+  `__element`/`--modifier` syntax plus `is-*`/`has-*` JS-toggled state
+  classes (the pattern shipped from M1 only matched flat `kmd-foo-bar`
+  names).
+
 ## [0.3.1] — 2026-07-01
 
 **Milestone M2.5 — Foundation Stabilization.** No behavior changes; this

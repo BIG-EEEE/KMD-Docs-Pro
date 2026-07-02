@@ -2,11 +2,12 @@
 <ruleset name="KMD Docs Pro">
     <description>Coding standard for KMD Docs Pro. WordPress-Extra + PSR-12 compatible naming for classes.</description>
 
-    <!-- ./admin, ./frontend, and ./blocks are not created yet (M3/M5/M6 per
+    <!-- ./admin, ./frontend, and ./blocks are not created yet (M5/M6 per
          ROADMAP.md); a <file> entry for a non-existent path makes `phpcs`
          (and therefore `composer lint`) fail outright, so they are added
          here only once each directory exists. -->
     <file>./inc</file>
+    <file>./templates</file>
     <file>./kmd-docs-pro.php</file>
 
     <exclude-pattern>*/vendor/*</exclude-pattern>
@@ -34,6 +35,12 @@
                 <element value="KMD\DocsPro"/>
             </property>
         </properties>
+        <!-- templates/ files are never included at true global scope: TemplateLoader::evaluate()
+             always includes them inside its own function scope (see inc/Core/TemplateLoader.php),
+             so their local scratch variables are not "globals" in the sense this sniff targets
+             (that's inc/Helpers/functions.php, loaded via Composer's `files` autoload into real
+             global scope, which this sniff continues to check). -->
+        <exclude-pattern>*/templates/*</exclude-pattern>
     </rule>
     <rule ref="WordPress.WP.Capabilities">
         <properties>
