@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-02 (end of M4).
+> **Last updated:** 2026-07-02 (end of M5).
 
 ## Hard rules (never violate)
 
@@ -31,7 +31,7 @@
   the register phase. Lifecycle callbacks (activate/uninstall) use it WITHOUT
   booting, so they never attach runtime hooks.
 - **Constants are the source of truth** for version/paths, defined in the
-  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.5.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
+  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.6.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
   `KMD_DOCS_PRO_MIN_PHP` (`8.2`), `KMD_DOCS_PRO_MIN_WP` (`6.4`),
   `KMD_DOCS_PRO_FILE|DIR|URL|BASENAME`. Providers read these directly.
 
@@ -396,6 +396,124 @@
       `WP_REST_Controller`'s own methods; a controller's custom-named routes
       do not get that inference for free.
 
+- **[D-026] Milestone M5 — Premium Gutenberg Experience & Native
+  Documentation Blocks.** Key calls made building a reusable block framework
+  and 12 native blocks on top of the M3 shortcode-rendered content
+  components:
+  - **Scope: 12 of 20 blocks, built to full production quality, not 20
+    superficially.** The brief itself asked for this tradeoff ("quality over
+    quantity... implement fewer blocks exceptionally well"). The 12 chosen
+    cover every architectural pattern the framework needs to prove out: a
+    static leaf block (Badge, Divider), `RichText`/`PlainText` inline
+    editing (Callout's title, Code's textarea), `InnerBlocks` parent/child
+    composition with restricted nesting (Accordion/Accordion Item,
+    Tabs/Tab), unrestricted-but-composable `InnerBlocks` (Card, Card Grid,
+    Code Group, API Endpoint), and reuse of the M3 Prism syntax
+    highlighting (Code Block). Steps, Timeline, Keyboard Shortcut, Download
+    Card, File Attachment, Button, Link Preview, Responsive Table, Video
+    Embed, and Image Gallery remain shortcode-only, tracked in
+    KNOWN_LIMITATIONS.md — the framework makes each a three-step addition
+    whenever picked up.
+  - **Every block is dynamic (no stored `save()` markup) and renders through
+    the exact same `templates/partials/components/*.php` partial its
+    shortcode equivalent already uses.** `register_block_type()` is called
+    with `render_callback` only. This is the single decision that makes the
+    "don't regress the M3 reader frontend" requirement trivially true: a
+    block is just a second `post_content` syntax that produces the same PHP
+    output, not a parallel rendering path that could drift out of sync.
+  - **`Blocks\Contracts\Block` + `AbstractBlock`** reduce "add a block" to
+    three steps: a `blocks/{slug}/block.json`, a `{Name}Block extends
+    AbstractBlock` class (only `render()` and a `protected const SLUG` are
+    block-specific — `name()`/`metadata_path()` are inherited), and one line
+    in `BlocksProvider::BLOCKS`. `BlockRegistry`/`PatternRegistry` hold
+    "what's registered" as plain domain objects, mirroring the
+    `Database\Migrator` split of "what exists" vs. "when it runs"
+    (`BlocksProvider`).
+  - **`block.json`'s `"parent"` field vs. `useInnerBlocksProps()`'s
+    `allowedBlocks` option solve two different restriction problems.**
+    `"parent"` (used only on Accordion Item and Tab) restricts a block's
+    *global* insertability — it only ever makes sense nested inside its
+    specific container. `allowedBlocks` (JS-side, passed to the *parent*
+    block's `useInnerBlocksProps()` call) restricts what a specific
+    InnerBlocks *area* accepts, without restricting the child block's own
+    global insertability. Card and Code deliberately have neither kind of
+    restriction — both are meaningful standalone as well as nested inside
+    Card Grid / Code Group.
+  - **The Code block's `code` attribute is never sanitized with
+    `sanitize_text_field()`/`sanitize_textarea_field()`.** Both strip HTML
+    tags, which would corrupt real code samples containing `<`/`>`. It's
+    stored and passed through as-is, escaped only at output
+    (`esc_html()`) — exactly matching the shortcode path's existing
+    `ShortcodeService::unwrap_code()` behavior. A block attribute is
+    editor-authored content behind `edit_post`, not untrusted user input, so
+    this is the correct trust boundary, not a gap.
+  - **`@wordpress/*` packages are externalized against WordPress core's own
+    `window.wp.*` runtime globals, never bundled.** `vite.config.js`'s
+    `wordpressExternals()` Rollup plugin intercepts each bare `@wordpress/*`
+    specifier and returns a virtual module reading the matching global
+    property. **Must be registered with `enforce: 'pre'`** — without it,
+    Vite's own built-in resolver wins the resolution race first and bundles
+    the real ~10,000-module packages (confirmed empirically: dropping
+    `enforce: 'pre'` produced a 1.7MB `editor.js`; adding it back produced
+    8.39KB). `BlocksProvider::register_assets()` declares the matching
+    `wp-*` handles as the editor bundle's script dependencies so WordPress
+    enqueues the real packages first.
+  - **Two `@wordpress/*` packages ship no bundled TypeScript types**
+    (`@wordpress/blocks`, `@wordpress/block-editor`, verified by inspecting
+    their `package.json`s directly — no `types`/`.d.ts` field). Fixed with a
+    self-authored, usage-scoped ambient declaration file
+    (`assets/ts/editor/shared/wordpress-shims.d.ts`) rather than an
+    unverified `@types/wordpress__*` package. **A `.d.ts` file must contain
+    NO top-level `import`/`export` statement**, or its `declare module '...'`
+    blocks stop being recognized as fresh ambient declarations and TS7016
+    ("could not find a declaration file") comes back — use inline
+    `import('module').Type` references instead of a top-level type import.
+  - **No JSX/TSX — every block's `edit()`/`save()` is written with
+    `@wordpress/element`'s `createElement()` directly.** Avoids adding a JSX
+    toolchain to a Vite setup that isn't `@wordpress/scripts`-based.
+    `createElement` is literally React's own `createElement` re-exported
+    (confirmed by reading `@wordpress/element`'s own type declarations), so
+    `edit()`/`save()` functions must return `ReactNode`, not `unknown`.
+  - **`Blocks\BlockCommentBuilder`** (self-closing/paired block-comment
+    serialization, i.e. producing `<!-- wp:name {attrs} -->content<!--
+    /wp:name -->`) is shared by `Services\ShortcodeMigrator` (shortcode →
+    block conversion) and `Blocks\DocumentationPatterns` (patterns built
+    from scratch) — extracted rather than duplicated a third time (hard
+    rule #3).
+  - **The migration tool is opt-in, one-directional, and per document.** A
+    row action on the Documents list, not an automatic bulk conversion or a
+    block→shortcode reverse path — existing shortcode content keeps working
+    unchanged unless an editor explicitly requests conversion for that one
+    document. `ShortcodeMigrator::TAG_MAP` (11 tags) is the single source of
+    truth for what's convertible; an unlisted tag (e.g. `kmd_steps`) is
+    never even matched by the conversion regex (`get_shortcode_regex()` is
+    scoped to exactly `TAG_MAP`'s keys), so it round-trips untouched with no
+    special-casing needed.
+  - **The 8 documentation patterns are built entirely from the 12 new blocks
+    plus WordPress core blocks** (heading, paragraph, list, list-item,
+    table) — no bespoke pattern-only markup. `DocumentationPatterns`'s
+    private `heading()`/`paragraph()`/`list_block()`/`table()` helpers
+    reproduce core blocks' own save-time HTML shape (e.g. `core/list`'s
+    `<ul class="wp-block-list">` wrapping its `core/list-item` children's
+    block comments) closely enough for the block parser, which only tracks
+    comment boundaries, not HTML tag balance, so exact core-markup fidelity
+    beyond that isn't required.
+  - **PHPCS/PHPStan/tooling gotchas found this milestone:**
+    - `scss/comment-no-empty` (stylelint) still flags a bare `//` separator
+      comment line on its own — same class of gotcha as M3/D-024; merge
+      adjacent comment lines into one continuous paragraph instead.
+    - ESLint's `import/order` sorts `@wordpress/block-editor` before
+      `@wordpress/blocks` alphabetically and disallows blank lines within an
+      import group — `npm run lint:js:fix` auto-fixes both.
+    - `@typescript-eslint/no-unused-vars` flags underscore-prefixed unused
+      parameters (e.g. `_props` in an attribute-less block's `edit()`) unless
+      `argsIgnorePattern: "^_"` is explicitly configured — it wasn't set
+      before this milestone, so add it once any code intentionally uses the
+      `_name` convention for an unused parameter.
+    - PHPStan's default memory limit is no longer sufficient for a clean
+      project-wide run now that `inc/Blocks` adds 12 more classes —
+      `composer.json`'s `analyse` script now passes `--memory-limit=1G`.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -427,7 +545,10 @@ HOOKS_REFERENCE.md since M1 but only wired up now, same pattern as M3's
 rendering filters). Action: `kmd_docs_pro/search/reindexed` (int $indexed,
 int $rows, float $duration — fires after `SearchIndexer::reindex_all()`
 completes, not previously documented since reindexing itself didn't exist
-before M4).
+before M4). **New in M5**: `kmd_docs_pro/blocks/register` (filters
+`Blocks\BlockRegistry` after every built-in block is added — call `->add()`
+to register more), `kmd_docs_pro/blocks/register_patterns` (filters
+`Blocks\PatternRegistry` after every built-in pattern is added).
 
 ## Container cheat-sheet
 
@@ -438,30 +559,42 @@ before M4).
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M4)
+## Folder tree (M5)
 
 ```
 kmd-docs-pro/
 ├── kmd-docs-pro.php          # bootstrap (guards, constants, autoload, handoff)
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
-├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2)
-├── package.json              # Vite/TS/SCSS build tooling (v0.5.0)
-├── vite.config.js            # frontend/frontend-style entries only (admin/editor arrive with M5/M6)
+├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2; M5: analyse script passes --memory-limit=1G)
+├── package.json              # Vite/TS/SCSS build tooling (v0.6.0) — M5: +@wordpress/{blocks,block-editor,components,element,i18n} devDeps
+├── vite.config.js            # M5: +editor/editor-style entries; wordpressExternals() Rollup plugin (enforce: 'pre') externalizes @wordpress/* against window.wp.*
+├── .phpcs.xml / .phpstan.neon      # M5: +./blocks (phpcs only — inc/Blocks is already covered by phpstan's `inc` path)
 ├── config/
-│   └── app.php               # app config (name, slug, asset entries, rest ns)
+│   └── app.php               # app config (name, slug, asset entries incl. M5 editor/editor_style, rest ns)
 ├── logs/                     # runtime logs (ships with .gitkeep only)
+├── blocks/                   # M5 — one subdir per block, block.json only (apiVersion 3, category "kmd-docs-pro")
+│   ├── callout/, badge/, divider/, card/, card-grid/,
+│   ├── accordion/, accordion-item/, tabs/, tab/,
+│   └── code/, code-group/, api-endpoint/
 ├── templates/                 # M3 — theme-overridable at get_stylesheet_directory()/kmd-docs-pro/{name}.php
 │   ├── single-kmd-doc.php     # full <!DOCTYPE html> document, not get_header()/get_footer()
 │   ├── archive-kmd-doc.php    # docs home/archive, real empty state
 │   └── partials/
 │       ├── sidebar.php, topbar.php, toc-rail.php, breadcrumb.php,
 │       │   prev-next.php, search-modal.php
-│       └── components/        # 21 partials backing ShortcodeService's 21 shortcode tags
+│       └── components/        # 22 partials — 21 from M3 + divider.php (M5); every M5 block renders through one of these, same as its shortcode
 ├── assets/
-│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite
-│   ├── scss/frontend/         # tokens, base, layout, sidebar, topbar, prose, components, code, search-modal (M4: result cards, spinner, group labels), home
-│   └── ts/frontend/           # dom (M4: +trapFocus), sidebar, theme, toc, search (M4: real REST wiring), tabs, copy, tables, video, highlight, main
+│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M5: +lightbulb (tip callout), +plus
+│   ├── scss/
+│   │   ├── frontend/           # tokens, base, layout, sidebar, topbar, prose, components (M5: +divider), code (M5: +line-highlight overlay, +wrap), search-modal, home
+│   │   └── editor/              # M5 — editor-canvas-only chrome (RichText/PlainText placeholders, inline-edit affordances); component styling itself reuses the frontend `style` handle, not duplicated here
+│   └── ts/
+│       ├── frontend/            # dom, sidebar, theme, toc, search, tabs, copy, tables, video, highlight, main
+│       └── editor/               # M5 — no-JSX (createElement), one folder per block
+│           ├── main.ts            # imports all 12 block modules for side effects
+│           ├── shared/             # types.ts (EditProps<A>), innerBlocks.ts (saveInnerBlocks()), wordpress-shims.d.ts (ambient @wordpress/{blocks,block-editor} types — no top-level import/export, see D-026)
+│           └── {callout,badge,divider,card,card-grid,accordion,accordion-item,tabs,tab,code,code-group,api-endpoint}/index.ts
 └── inc/
     ├── Core/
     │   ├── Plugin.php                 # composition root + lifecycle
@@ -489,7 +622,8 @@ kmd-docs-pro/
     │   │   ├── RestProvider.php       # REST namespace + route seam
     │   │   ├── HealthProvider.php     # diagnostics + Site Health
     │   │   ├── RenderingProvider.php  # M3 — binds rendering services, template_redirect takeover, brand_color settings extension
-    │   │   └── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
+    │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
+    │   │   └── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
     │   └── Lifecycle/
     │       ├── Installer.php          # idempotent install
     │       ├── Activator.php          # activation hook
@@ -520,7 +654,16 @@ kmd-docs-pro/
     ├── Admin/                         # M2 — first Bootable consumers
     │   ├── DocumentColumns.php        # columns/sort/filter/bulk actions/quick-edit UI
     │   ├── DocumentMetaBox.php        # meta box UI + the sole save_post_kmd_doc handler — M4: +keywords/aliases fields
-    │   └── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
+    │   ├── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
+    │   └── ShortcodeMigrationTool.php # M5 — per-document "Convert Shortcodes to Blocks" row action, admin-post.php handler
+    ├── Blocks/                        # M5 — Gutenberg block framework (ARCHITECTURE.md §7a)
+    │   ├── Contracts/Block.php        # name()/metadata_path()/render()
+    │   ├── AbstractBlock.php          # base class — protected const SLUG is the only per-block override needed for name()/metadata_path()
+    │   ├── BlockRegistry.php          # holds registered blocks, calls register_block_type() on init
+    │   ├── PatternRegistry.php        # holds registered pattern categories + patterns, calls register_block_pattern[_category]() on init
+    │   ├── BlockCommentBuilder.php    # self_closing()/paired() block-comment serialization — shared by ShortcodeMigrator and DocumentationPatterns
+    │   ├── DocumentationPatterns.php  # builds the 8 starter patterns from the 12 blocks below + WP core blocks
+    │   └── {Callout,Badge,Divider,Card,CardGrid,Accordion,AccordionItem,Tabs,Tab,Code,CodeGroup,ApiEndpoint}Block.php
     ├── Exceptions/
     │   ├── PluginException.php
     │   ├── ContainerException.php
@@ -531,12 +674,12 @@ kmd-docs-pro/
     │   └── MigrationInterface.php
     ├── Security/
     │   ├── Capabilities.php           # custom caps + role grants (full granular set since M2)
-    │   └── Nonces.php                 # namespaced nonces
+    │   └── Nonces.php                 # namespaced nonces — M5: +url() (wp_nonce_url() wrapper, used by ShortcodeMigrationTool's row action)
     ├── Services/
     │   ├── Options.php                # prefixed options
     │   ├── Cache.php                  # object cache wrapper
     │   ├── Transients.php             # transient wrapper
-    │   ├── AssetService.php           # Vite manifest → enqueue
+    │   ├── AssetService.php           # Vite manifest → enqueue — M5: +register_entry()/register_style() (register without enqueuing, for block.json handle references)
     │   ├── Health.php                 # health registry
     │   ├── SlugManager.php            # M2 — unique slugs via WP core collision detection
     │   ├── UrlManager.php             # M2 — permalink/edit/REST links
@@ -548,14 +691,15 @@ kmd-docs-pro/
     │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
     │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time
-    │   ├── ShortcodeService.php       # M3 — registers 21 content-component shortcode tags
+    │   ├── ShortcodeService.php       # M3 — registers 21 shortcode tags — M5: +kmd_divider, +tip callout type, +code numbers/highlight/wrap atts
     │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer (the ONLY writer of kmd_docs_search_index)
     │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads, snippet highlighting, recent searches
-    │   └── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
+    │   ├── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
+    │   └── ShortcodeMigrator.php      # M5 — converts the 11 TAG_MAP shortcode tags to block-comment form, recursively; unlisted tags round-trip untouched
     ├── Support/
-    │   ├── Paths.php                  # filesystem paths (traversal-safe)
+    │   ├── Paths.php                  # filesystem paths (traversal-safe) — M5: +blocks() for block.json lookup
     │   ├── Urls.php                   # URL builder
-    │   ├── Sanitizer.php              # input sanitization
+    │   ├── Sanitizer.php              # input sanitization — M5: +line_range() (parses "1,3-5,9" into a sorted/deduped list<int>)
     │   ├── Request.php                # superglobal access
     │   ├── Response.php               # REST/JSON responses
     │   └── Filesystem.php             # WP_Filesystem wrapper

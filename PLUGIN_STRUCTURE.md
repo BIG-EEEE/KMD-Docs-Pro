@@ -6,7 +6,7 @@ Canonical directory tree with the responsibility of each folder. `*` = created a
 kmd-docs-pro/
 ├── kmd-docs-pro.php          # Bootstrap: guards, constants, autoload, boot (added in M1)
 ├── uninstall.php             # Data teardown gated by setting (M1)
-├── readme.txt                # WordPress.org readme (M12)
+├── readme.txt                # WordPress.org readme (created early, ahead of M12; kept current every release since M4)
 │
 ├── admin/                    # Admin-only presentation
 │   ├── views/                #   Full admin screens (PHP templates)

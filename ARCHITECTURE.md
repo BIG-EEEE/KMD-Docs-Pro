@@ -39,42 +39,48 @@ Each provider implements `Core\Contracts\ServiceProvider` with `register(Contain
 
 Providers, current status:
 `LoggingProvider`, `DatabaseProvider`, `CoreProvider`, `DocumentationProvider`,
-`SearchProvider`, `RenderingProvider`, `SettingsProvider`, `AssetProvider`,
-`FrontendProvider`, `AdminProvider`, `RestProvider`, `HealthProvider` — all
-real (M1 + M2 + M3 + M4). `DatabaseProvider` owns the `kmd_doc` post
-type/taxonomies/tables/migrations/repositories; `DocumentationProvider` owns
-the document/category service layer, admin list-screen wiring, and REST
-controller registration; `RenderingProvider` (M3) owns the
-`template_redirect` reader takeover, the rendering/theme/heading-processing/
-view-factory/shortcode services, and extends the settings schema with
-`brand_color`; `SearchProvider` (M4) owns the search indexer/service/
-controller, keeps the inverted index in sync with every document
+`SearchProvider`, `RenderingProvider`, `BlocksProvider`, `SettingsProvider`,
+`AssetProvider`, `FrontendProvider`, `AdminProvider`, `RestProvider`,
+`HealthProvider` — all real (M1 + M2 + M3 + M4 + M5). `DatabaseProvider` owns
+the `kmd_doc` post type/taxonomies/tables/migrations/repositories;
+`DocumentationProvider` owns the document/category service layer, admin
+list-screen wiring, and REST controller registration; `RenderingProvider`
+(M3) owns the `template_redirect` reader takeover, the rendering/theme/
+heading-processing/view-factory/shortcode services, and extends the settings
+schema with `brand_color`; `SearchProvider` (M4) owns the search indexer/
+service/controller, keeps the inverted index in sync with every document
 save/trash/delete, registers the `/search/*` REST routes, and wires the demo
-content admin tool. Still planned: `MediaProvider`, `VersionProvider` (a full
-engine beyond the M2 snapshot foundation), `BlocksProvider`, `I18nProvider`.
-(`ThemeProvider` from an earlier draft is superseded — theming is
-`Services\ThemeService`, bound and booted by `RenderingProvider`, not a
-separate provider; there is no product need for the two to be split.)
+content admin tool. `BlocksProvider` (M5) owns the Gutenberg block framework
+— see §7a. Still planned: `MediaProvider`, `VersionProvider` (a full engine
+beyond the M2 snapshot foundation), `I18nProvider`. (`ThemeProvider` from an
+earlier draft is superseded — theming is `Services\ThemeService`, bound and
+booted by `RenderingProvider`, not a separate provider; there is no product
+need for the two to be split.)
 
-Boot order matters for two pairs: `DatabaseProvider` boots before
+Boot order matters for three pairs: `DatabaseProvider` boots before
 `CoreProvider` so its migrations are registered with the `Migrator` before
 `CoreProvider`'s boot triggers the in-place upgrade check (AI_MEMORY D-018);
 `RenderingProvider` boots before `SettingsProvider` so its `brand_color`
 extension to `kmd_docs_pro/settings/defaults`/`/schema` is in place before
-settings are seeded (AI_MEMORY D-024). `SearchProvider` boots after
-`DocumentationProvider` (it indexes that layer's data) but this is not a
-hard ordering constraint — its `boot()` only registers hooks for later
-lifecycle events, so registering it anywhere after `DocumentationProvider`
-would work equally well. Registration order never matters (every provider
-registers before any boots).
+settings are seeded (AI_MEMORY D-024); `BlocksProvider`'s own `boot()`
+registers its editor/style asset handles at `init` priority 5, one priority
+tick before it registers block types at `init` priority 10, since
+`register_block_type()`'s `editorScript`/`style`/`editorStyle` string-handle
+references only take effect for handles that already exist (AI_MEMORY
+D-026). `SearchProvider` boots after `DocumentationProvider` (it indexes
+that layer's data) but this is not a hard ordering constraint — its `boot()`
+only registers hooks for later lifecycle events, so registering it anywhere
+after `DocumentationProvider` would work equally well. Registration order
+never matters (every provider registers before any boots).
 
 ## 6. Layered Responsibilities
 | Layer | Directory | Responsibility |
 |---|---|---|
 | Bootstrap | root `kmd-docs-pro.php` | Guards, constants, handoff |
 | Core | `inc/Core` | Plugin, Container, Providers, lifecycle, contracts |
-| Admin | `inc/Admin` | List-screen columns/sorting/filtering/bulk actions, meta boxes (thin, `Bootable`) |
+| Admin | `inc/Admin` | List-screen columns/sorting/filtering/bulk actions, meta boxes, shortcode migration tool (thin, `Bootable`) |
 | REST | `inc/Rest` | `WP_REST_Controller` subclasses (+ shared `AbstractController`), schema, permissions |
+| Blocks | `inc/Blocks` | Gutenberg block framework — contracts, `AbstractBlock`, concrete blocks, `BlockRegistry`, `PatternRegistry`, `BlockCommentBuilder`, `DocumentationPatterns` (M5) |
 | Services | `inc/Services` | Business logic / "engines" |
 | Repositories | `inc/Repositories` | All persistence (CPT/taxonomy via WP APIs; custom tables via `$wpdb->prepare()`) |
 | Models | `inc/Models` | Typed value objects / entities (`Document`, `DocCategory`, `DocVersion`) |
@@ -93,13 +99,82 @@ draft of this table were never built; admin request handling lives in
 - **Rendering Pipeline** (`RenderingService` + `TemplateLoader`, M3 — implemented) — resolves a template (theme override → plugin default), builds a view-model, renders, runs through content filters, returns HTML. Never echoes directly from services; returns strings. `Core\Providers\RenderingProvider` is the only caller that echoes, via its `template_redirect` hook.
 - **Content Processing** (`HeadingProcessor`, M3 — implemented) — single-pass `DOMDocument` transform: assigns stable deduplicated `id`s to `h2`-`h6`, injects anchor-link controls, returns a flat outline consumed as both in-content anchors and the on-page Table of Contents.
 - **View Assembly** (`DocumentViewFactory`, M3 — implemented) — builds the cached per-document view-model (keyed by post ID + modified time via `Services\Cache`) and the `popular()`/`recently_updated()` navigation lists.
-- **Content Components** (`ShortcodeService`, M3 — implemented) — registers 21 shortcode tags backing the 20 named content components in COMPONENT_LIBRARY.md; each delegates to an overridable `templates/partials/components/*.php` partial. Gutenberg blocks (M5) will render through the same partials rather than duplicating markup (AI_MEMORY D-024).
+- **Content Components** (`ShortcodeService`, M3 — implemented) — registers 21 shortcode tags backing the 20 named content components in COMPONENT_LIBRARY.md; each delegates to an overridable `templates/partials/components/*.php` partial. Gutenberg blocks (M5, §7a) render through the exact same partials rather than duplicating markup (AI_MEMORY D-026).
 - **Search Engine** (`SearchIndexer` + `SearchService` + `SearchIndexRepository`, M4 — implemented) — write/read split mirroring `DocumentService`/`DocumentRepository`: `SearchIndexer` tokenizes and writes the inverted index (one row per `doc_id`/`term`/`field`, weighted title > alias > heading > keyword > excerpt > category/tag > slug > body), kept in sync incrementally by `SearchProvider` on every document save/trash/delete, with a batched full-reindex path; `SearchService` only ever reads it, returning ranked, visibility-filtered `SearchHit[]` with escaped-and-highlighted snippets, a prefix-expansion partial-match fallback, and 60-second result caching. The M3 search modal (`templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`) now calls the real `GET /search` endpoint.
 - **Settings Engine** (`SettingsService`) — typed settings registry with schema, validation, defaults; single option `kmd_docs_pro_settings`. Gained a `brand_color` key in M3, extended by `RenderingProvider` (must boot before `SettingsProvider`, AI_MEMORY D-024).
 - **Media Engine** (`MediaService`, planned) — handles doc images/attachments, responsive sizes, and safe embeds. M3's content components (image gallery, video embed) render inline media directly; a dedicated media-management engine is still M7 scope.
 - **Theme Engine** (`ThemeService`, M3 — implemented) — resolves brand-color override → CSS custom properties (`kmd_docs_pro/theme/tokens` filter); light/dark/system persisted client-side (`assets/ts/frontend/theme.ts`) with a synchronous FOUC-prevention bootstrap script (`ThemeService::bootstrap_script()`).
 - **Version Engine** (`VersionService` + `DocVersionRepository`, M7 — planned beyond the M2 snapshot foundation) — snapshots doc revisions, exposes a version switcher, diffs.
 - **Asset Pipeline** (`AssetService`) — reads `dist/manifest.json`, enqueues hashed JS/CSS with correct dependencies and `defer`/`type=module`.
+
+## 7a. Block Framework (M5 — implemented)
+
+**Contract.** `Blocks\Contracts\Block` defines `name()`, `metadata_path()`,
+`render(array $attributes, string $content, WP_Block $block): string`.
+`Blocks\AbstractBlock` implements `name()`/`metadata_path()` from a single
+`protected const SLUG` each concrete block declares, so adding a block is:
+(1) a `blocks/{slug}/block.json`, (2) a `Blocks\{Name}Block` class extending
+`AbstractBlock` whose `render()` calls
+`RenderingService::render_component()`, (3) one line in
+`BlocksProvider::BLOCKS`. Nothing else changes.
+
+**Every block is dynamic** — no `save()` markup is stored in `post_content`
+beyond the block comment and its attributes; `register_block_type()` is
+called with a `render_callback` only. This means every block renders through
+the *exact same* `templates/partials/components/*.php` partial its M3
+shortcode equivalent already uses — the reader frontend cannot regress,
+because blocks are just a second way to produce the same PHP-rendered
+markup (AI_MEMORY D-026).
+
+**Registries.** `Blocks\BlockRegistry` and `Blocks\PatternRegistry` are
+plain domain objects (not hook-aware) holding "what's registered" separate
+from `BlocksProvider`'s "when it's registered" — the same split
+`Database\Migrator` already established. `kmd_docs_pro/blocks/register` and
+`kmd_docs_pro/blocks/register_patterns` let an integration add its own
+blocks/patterns without touching `BlocksProvider`.
+
+**InnerBlocks composition.** Container blocks (Card, Card Grid, Accordion,
+Accordion Item, Tabs, Tab, Code Group, API Endpoint) use
+`useInnerBlocksProps()`/`InnerBlocks.Content` for nested content.
+`block.json`'s `"parent"` field restricts a child block's *global*
+insertability (used only for Accordion Item → Accordion and Tab → Tabs,
+since those genuinely only make sense nested); `allowedBlocks` passed to
+`useInnerBlocksProps()` restricts what a *specific* InnerBlocks area
+accepts (JS-side only). Card and Code deliberately have no parent
+restriction — both are meaningful standalone as well as nested.
+
+**Editor build.** `assets/ts/editor/` registers all 12 blocks via
+`@wordpress/blocks`' `registerBlockType()`, written with
+`@wordpress/element`'s `createElement()` (no JSX toolchain). `vite.config.js`
+externalizes every `@wordpress/*` import against the `window.wp.*` runtime
+globals WordPress itself provides — see BUILD_PIPELINE.md — so the shipped
+editor bundle is ~8KB, not a multi-megabyte bundled copy of WordPress's own
+packages.
+
+**Migration.** `Services\ShortcodeMigrator` converts the 11 shortcode tags
+that have a block equivalent into their block-comment form
+(`Blocks\BlockCommentBuilder`, shared with `DocumentationPatterns` below),
+recursively, leaving any shortcode without a block equivalent untouched.
+`Admin\ShortcodeMigrationTool` exposes it as a per-document "Convert
+Shortcodes to Blocks" row action on the Documents list — opt-in,
+one-directional, nothing is converted automatically.
+
+**Patterns.** `Blocks\DocumentationPatterns` builds 8 named starter patterns
+(Getting Started, Installation Guide, API Reference, FAQ, Tutorial, Release
+Notes, Troubleshooting, Changelog) entirely from the 12 registered blocks
+plus WordPress core blocks (heading, paragraph, list, table), serialized
+with the same `BlockCommentBuilder` the migrator uses, registered under the
+"KMD Docs Pro" pattern category.
+
+**Scope.** 12 of the 20 named content components from the M5 brief ship as
+production-quality blocks (Callout, Badge, Divider, Card, Card Grid,
+Accordion + Accordion Item, Tabs + Tab, Code Block, Code Group, API
+Endpoint); the remaining components (Steps, Timeline, Keyboard Shortcut,
+Download Card, File Attachment, Button, Link Preview, Responsive Table,
+Video Embed, Image Gallery) stay shortcode-only for now — a deliberate
+"quality over quantity" scope call, not an oversight (AI_MEMORY D-026,
+KNOWN_LIMITATIONS.md). The framework above makes adding each of them a
+three-step, same-shape change.
 
 ## 8. Rendering Pipeline (detail)
 
@@ -146,8 +221,9 @@ correct points inside that document, so plugins/themes hooking those actions
 
 ## 11. Asset Pipeline
 - Vite builds `assets/ts/**` and `assets/scss/**` → `dist/` with `dist/manifest.json` (pinned via `vite.config.js`'s `manifest` option — Vite 5 otherwise defaults to `dist/.vite/manifest.json`).
-- `AssetService` maps logical handles → hashed files. Only `frontend`/`frontend-style` exist as of M3; `admin`/`editor` entries arrive with M5/M6 and must not be added to `vite.config.js` before those source directories exist (a nonexistent entry point fails the build outright).
+- `AssetService` maps logical handles → hashed files. Four entries exist as of M5: `frontend`/`frontend-style` (M3, reader) and `editor`/`editor-style` (M5, block editor). `admin` (M6) is still planned and must not be added to `vite.config.js` before its source directory exists (a nonexistent entry point fails the build outright).
 - Scripts enqueued as ES modules; styles enqueued with theme tokens injected inline as `:root` custom properties by `ThemeService::inline_style()`.
+- The editor entry (`assets/ts/editor/main.ts`) imports `@wordpress/*` packages, but `vite.config.js`'s `wordpressExternals()` Rollup plugin intercepts every such import at `enforce: 'pre'` and rewrites it to read from `window.wp.*` at runtime instead of bundling the real npm packages — WordPress core already ships and enqueues those packages as `wp-*` script handles, which `AssetService::register_entry()` declares as the editor bundle's dependencies. See BUILD_PIPELINE.md for the mechanism and AI_MEMORY D-026 for why `enforce: 'pre'` is required (without it, Vite's own resolver wins the race and bundles ~10,000 real modules instead of ~50 stub ones).
 
 ## 12. Caching
 - Object cache (`wp_cache_*`) for hot reads (doc tree, settings, rendered fragments) with group `kmd_docs_pro`.

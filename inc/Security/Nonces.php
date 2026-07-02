@@ -62,6 +62,21 @@ final class Nonces {
 	}
 
 	/**
+	 * Append a nonce query argument to a URL — for GET-triggered admin
+	 * actions (e.g. a list-screen row action link), the URL counterpart to
+	 * {@see self::field()}'s hidden form field. Uses WordPress's standard
+	 * `_wpnonce` query arg name so {@see self::check_admin()}'s default
+	 * `check_admin_referer()` field convention still applies without the
+	 * caller needing to pass a non-default `$field`.
+	 *
+	 * @param string $url    URL to append the nonce to.
+	 * @param string $action Bare action name.
+	 */
+	public function url( string $url, string $action ): string {
+		return wp_nonce_url( $url, $this->namespaced( $action ) );
+	}
+
+	/**
 	 * Prefix a bare action name into the plugin namespace.
 	 *
 	 * @param string $action Bare action name.

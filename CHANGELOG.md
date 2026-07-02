@@ -8,6 +8,79 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.6.0] — 2026-07-02
+
+**Milestone M5 — Premium Gutenberg Experience & Native Documentation
+Blocks.** A dedicated block framework, plus 12 of the 20 M3 content
+components rebuilt as native, production-quality Gutenberg blocks — a
+deliberate "quality over quantity" scope call (see AI_MEMORY.md D-026):
+fewer blocks done exceptionally well, and a reusable framework so the
+remaining ones are a straightforward follow-up rather than a rewrite. Every
+block is dynamic and renders through the exact same
+`templates/partials/components/*.php` partial its M3 shortcode equivalent
+already uses, so nothing about the M3 reader frontend changes or regresses.
+
+### Added
+
+- **Block framework** (`inc/Blocks/`): a `Contracts\Block` interface +
+  `AbstractBlock` base class reduce adding a block to three steps
+  (`block.json`, a `{Name}Block` class, one line in `BlocksProvider`);
+  `BlockRegistry`/`PatternRegistry` hold "what's registered" separately from
+  `Core\Providers\BlocksProvider`'s "when," the same split `Database\Migrator`
+  already established. New `kmd_docs_pro/blocks/register` and
+  `kmd_docs_pro/blocks/register_patterns` filters let integrations add their
+  own blocks/patterns.
+- **12 native blocks** in a new "KMD Docs Pro" inserter category: Callout
+  (6 variants including a new `tip` type), Badge, Divider (new — solid/
+  dashed/dotted, 3 spacing sizes), Card, Card Grid (2/3/4 columns), Accordion
+  + Accordion Item (native `<details>`, zero JS), Tabs + Tab, Code Block,
+  Code Group, and API Endpoint. Full inspector controls
+  (`InspectorControls` + `@wordpress/components`), `RichText`/`PlainText`
+  inline editing, `InnerBlocks` composition where relevant (with
+  `allowedBlocks` scoping and `block.json`'s `"parent"` field restricting
+  Accordion Item/Tab to their container), and dark mode + responsive
+  behavior inherited for free since every block's `style` handle is the
+  same one the frontend uses, loaded automatically into the editor canvas
+  iframe by WordPress core.
+- **Code Block enhancements** (both the block and `[kmd_code]` shortcode):
+  line numbers (default on), highlighted-line ranges (`"1,3-5"`, rendered as
+  a CSS-only sibling overlay rather than a fragile line-height-dependent
+  Prism plugin), and a wrap toggle.
+- **Shortcode-to-block migration tool**: a per-document "Convert Shortcodes
+  to Blocks" row action on the Documents list (`Admin\ShortcodeMigrationTool`,
+  `Services\ShortcodeMigrator`) converts the 11 shortcode tags with a block
+  equivalent into their block-comment form, recursively and
+  attribute-preserving; any shortcode without a block equivalent yet (e.g.
+  `[kmd_steps]`) is left completely untouched. Opt-in and one-directional —
+  nothing converts automatically.
+- **8 starter block patterns** (`Blocks\DocumentationPatterns`, registered
+  under the "KMD Docs Pro" pattern category): Getting Started, Installation
+  Guide, API Reference, FAQ, Tutorial, Release Notes, Troubleshooting,
+  Changelog — built entirely from the 12 new blocks plus WordPress core
+  blocks (heading, paragraph, list, table), sharing the same
+  `Blocks\BlockCommentBuilder` serialization the migrator uses.
+- **Editor asset pipeline**: a new `editor`/`editor-style` Vite entry pair.
+  `vite.config.js` externalizes every `@wordpress/*` import against the
+  `window.wp.*` runtime globals WordPress core already provides, keeping the
+  editor bundle at ~8.4KB instead of bundling WordPress's own packages a
+  second time. Self-authored ambient TypeScript declarations
+  (`assets/ts/editor/shared/wordpress-shims.d.ts`) cover the two
+  `@wordpress/*` packages that ship no bundled types.
+
+### Developer
+
+- `KMD_DOCS_PRO_VERSION` bumped to `0.6.0`; `package.json` follows.
+  `KMD_DOCS_PRO_DB_VERSION` is unchanged at `2` — no schema changes this
+  milestone.
+- `Core\Plugin::PROVIDERS` gained `BlocksProvider`, registered between
+  `RenderingProvider` and `SettingsProvider`.
+- New devDependencies: `@wordpress/blocks`, `@wordpress/block-editor`,
+  `@wordpress/components`, `@wordpress/element`, `@wordpress/i18n` (all
+  build-time only — externalized at runtime, never shipped in the bundle).
+- `.phpcs.xml` gained `<file>./blocks</file>`; `.phpstan.neon`'s `paths`
+  already covered `inc` project-wide, so `inc/Blocks` needed no separate
+  entry.
+
 ## [0.5.0] — 2026-07-02
 
 **Milestone M4 — Intelligent Search Engine + Demo Content Importer.** The

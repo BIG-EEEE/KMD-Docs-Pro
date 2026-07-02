@@ -2,7 +2,41 @@
 
 Honest, living list of constraints and deferred scope. Update as decisions are made.
 
-## Current (end of M4)
+## Current (end of M5)
+- **10 of the 20 M3 content components have no block equivalent yet.** Steps,
+  Timeline, Keyboard Shortcut, Download Card, File Attachment, Button, Link
+  Preview, Responsive Table, Video Embed, and Image Gallery remain
+  shortcode-only (`[kmd_steps]`, `[kmd_video]`, etc.) — still fully
+  functional, just not authorable through the block inserter. This is a
+  deliberate "quality over quantity" scope call for M5 (AI_MEMORY.md D-026),
+  not an oversight: 12 blocks were built to full production quality
+  (inspector controls, dark mode, accessibility, InnerBlocks composition)
+  rather than spreading the same effort across all 20 superficially. The
+  block framework (`Blocks\AbstractBlock`, ARCHITECTURE.md §7a) makes adding
+  each of the remaining 10 a three-step, same-shape change whenever a future
+  milestone picks this up. `Services\ShortcodeMigrator::convertible_tags()`
+  only lists the 11 shortcode tags with a real block equivalent — an
+  unlisted tag (e.g. `[kmd_steps]`) is never matched by the migration regex,
+  so it's left completely untouched rather than partially/incorrectly
+  converted.
+- **The shortcode→block migration is one-directional and opt-in.**
+  `Admin\ShortcodeMigrationTool`'s row action converts a document's
+  convertible shortcodes to blocks; there is no reverse "convert blocks back
+  to shortcodes" tool, and nothing runs the conversion automatically —
+  existing shortcode content keeps working unchanged unless an editor
+  explicitly clicks "Convert Shortcodes to Blocks" on that document.
+- **No live WordPress/browser verification of the block editor.** Like M3/M4,
+  M5 was verified via `php -l`, `phpcs`/`phpstan` (zero errors),
+  `npm run lint:js`/`lint:css`/`typecheck`/`build` (zero errors, confirmed
+  `~8KB` editor bundle via unminified bundle-content inspection to verify
+  `@wordpress/*` externalization actually worked), and a hand-built
+  standalone PHP harness that exercises `DocumentationPatterns` +
+  `BlockCommentBuilder` and checks every pattern's block-comment nesting is
+  balanced and every attribute blob is valid JSON. There was no WordPress +
+  MySQL runtime available to actually open the block editor, insert a block,
+  or click through a pattern in the inserter. Treat the editor experience as
+  statically-verified, not manually tested, until someone loads the plugin
+  in a real WordPress install.
 - **Search has no true fuzzy/edit-distance typo tolerance.** `Services\SearchService` falls back to
   prefix-expansion matching (`LIKE 'prefix%'` against indexed terms) when an exact-term search returns too
   few hits — the "foundation for fuzzy matching" ROADMAP.md M4 asked for, not a complete Levenshtein/trigram
@@ -17,12 +51,12 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
   plugin targets today (including the M4 demo importer's ~130 documents), but a site with 10k+ documents
   should have this moved to a batched WP-Cron/Action Scheduler job before running a full reindex, to avoid a
   long-running admin request. Tracked as a scale follow-up, not solved speculatively now.
-- **Content components are shortcodes, not Gutenberg blocks.** All 20 M3 content components (`[kmd_callout]`,
-  `[kmd_tabs]`, etc.) are classic-editor shortcodes — see AI_MEMORY.md D-024 for why this milestone didn't
-  build throwaway block scaffolding ahead of M5. One residual edge case: `wpautop()` inserts `<p>`/`<br>` into
-  raw text sitting inside `[kmd_code]` before the shortcode handler runs; `ShortcodeService::unwrap_code()`
-  strips it back out, but hand-written whitespace-sensitive code containing blank lines can still be affected
-  in the classic editor. Fully resolved once the M5 Gutenberg code block bypasses `wpautop()` entirely.
+- **`wpautop()` can still mangle whitespace-sensitive shortcode-authored code.** `wpautop()` inserts `<p>`/
+  `<br>` into raw text sitting inside `[kmd_code]` before the shortcode handler runs;
+  `ShortcodeService::unwrap_code()` strips it back out, but hand-written whitespace-sensitive code containing
+  blank lines can still be affected in the classic editor. Fully resolved for content authored through the
+  M5 Code Block, which never goes through `wpautop()` at all (block attributes bypass classic-editor content
+  filters entirely).
 - **No self-hosted webfonts yet.** `UI_DESIGN_SYSTEM.md`'s type tokens name Inter/JetBrains Mono first, but no
   `.woff2` files exist in `assets/fonts/` yet, so the reader currently renders in the `system-ui`/monospace
   fallback stack. Add font files whenever brand fonts are chosen; no code change needed beyond that.

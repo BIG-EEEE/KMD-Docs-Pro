@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/accordion-item",
+	"title": "Accordion Item",
+	"category": "kmd-docs-pro",
+	"icon": "arrow-down-alt2",
+	"description": "A single expandable section inside an Accordion.",
+	"keywords": [ "section", "panel" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"title": { "type": "string", "default": "" },
+		"open": { "type": "boolean", "default": false }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"parent": [ "kmd-docs-pro/accordion" ],
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

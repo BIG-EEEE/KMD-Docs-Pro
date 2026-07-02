@@ -14,6 +14,6 @@
 declare(strict_types=1);
 ?>
 <div class="kmd-accordion" data-kmd-component="accordion">
-	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pre-rendered by ShortcodeService::render_accordion_item(), a trusted internal renderer. ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pre-rendered by ShortcodeService::render_accordion_item() or WordPress core's own InnerBlocks rendering (block path) — both trusted internal renderers. ?>
 	<?php echo $content; ?>
 </div>

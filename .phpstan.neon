@@ -2,10 +2,13 @@ parameters:
     level: 8
     phpVersion: 80200
     paths:
-        # admin/, frontend/, and blocks/ are not created yet (they arrive with
-        # M5/M6 per ROADMAP.md); listing a non-existent path makes `phpstan
-        # analyse` (and therefore `composer analyse`) fail outright, so they
-        # are added here only once each directory exists.
+        # `inc` covers `inc/Blocks` (M5) automatically — no separate entry
+        # needed. Root-level `blocks/` (block.json metadata, no PHP) and
+        # `admin/`/`frontend/` (M6) don't need a paths entry either: the
+        # former has nothing for PHPStan to analyse, the latter don't exist
+        # yet — listing a non-existent path makes `phpstan analyse` (and
+        # therefore `composer analyse`) fail outright, so add them only once
+        # each directory exists.
         - inc
         - templates
         - kmd-docs-pro.php

@@ -8,6 +8,16 @@ source of truth — every token below is declared there as a CSS custom
 property; nothing in this document should drift from that file). Deltas from
 the original spec, made during implementation, are called out inline below.
 
+**M5 note:** the Gutenberg block editor introduces no new design tokens.
+Every block's `block.json` `style` handle points at the same
+`kmd-docs-pro-frontend-style` bundle the reader uses, and WordPress core
+loads a block's `style` handle into the editor canvas iframe automatically
+— so blocks render pixel-identical to the reader for free, dark mode
+included. `assets/scss/editor/index.scss` is intentionally minimal: only
+editing-surface-specific affordances (RichText/PlainText placeholder
+legibility, inline-edit field spacing) that have no reason to exist on the
+frontend.
+
 ## Design Principles
 - **Content first.** Chrome recedes; the doc is the hero.
 - **Calm density.** Generous whitespace, restrained color, one accent.

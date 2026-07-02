@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/code",
+	"title": "Code Block",
+	"category": "kmd-docs-pro",
+	"icon": "editor-code",
+	"description": "A syntax-highlighted code sample with a copy button, optional filename, line numbers, highlighted lines, and a wrap toggle.",
+	"keywords": [ "syntax", "highlight", "snippet", "programming" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"lang": { "type": "string", "default": "text" },
+		"label": { "type": "string", "default": "" },
+		"code": { "type": "string", "default": "" },
+		"showLineNumbers": { "type": "boolean", "default": true },
+		"highlightLines": { "type": "string", "default": "" },
+		"wrap": { "type": "boolean", "default": false }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

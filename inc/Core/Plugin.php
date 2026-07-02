@@ -15,6 +15,7 @@ use KMD\DocsPro\Core\Lifecycle\Deactivator;
 use KMD\DocsPro\Core\Lifecycle\Uninstaller;
 use KMD\DocsPro\Core\Providers\AdminProvider;
 use KMD\DocsPro\Core\Providers\AssetProvider;
+use KMD\DocsPro\Core\Providers\BlocksProvider;
 use KMD\DocsPro\Core\Providers\CoreProvider;
 use KMD\DocsPro\Core\Providers\DatabaseProvider;
 use KMD\DocsPro\Core\Providers\DocumentationProvider;
@@ -52,7 +53,10 @@ final class Plugin {
 	 * in place before SettingsProvider seeds/registers the option (AI_MEMORY.md
 	 * M3 notes); SearchProvider after DocumentationProvider since it indexes
 	 * that layer's data (no hard ordering constraint beyond that — its own
-	 * boot() only registers hooks for later lifecycle events); then the
+	 * boot() only registers hooks for later lifecycle events); BlocksProvider
+	 * has no ordering constraint at all (every block resolves
+	 * `Services\RenderingService` lazily, at render time, long after every
+	 * provider has both registered and booted — AI_MEMORY.md D-026); then the
 	 * remaining core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
@@ -64,6 +68,7 @@ final class Plugin {
 		DocumentationProvider::class,
 		SearchProvider::class,
 		RenderingProvider::class,
+		BlocksProvider::class,
 		SettingsProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,

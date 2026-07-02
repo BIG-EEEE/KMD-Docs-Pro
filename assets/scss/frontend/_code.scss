@@ -56,6 +56,32 @@
 .kmd-code__scroll {
 	display: flex;
 	overflow-x: auto;
+	position: relative;
+}
+
+// A full-width background layer sitting behind the line-number gutter and
+// code text (z-index 0 vs. 1 below) — one empty span per line, exactly like
+// the line-number gutter, so it stays pixel-aligned without any JavaScript
+// or dependency on Prism's own (line-height-fragile) line-highlight plugin.
+.kmd-code__highlight {
+	display: flex;
+	flex-direction: column;
+	inset: 0;
+	padding-top: var(--kmd-space-3);
+	pointer-events: none;
+	position: absolute;
+	z-index: 0;
+}
+
+.kmd-code__highlight-line {
+	display: block;
+	line-height: 1.6;
+	min-height: 1.6em;
+
+	&.is-highlighted {
+		background: color-mix(in srgb, var(--kmd-color-accent) 14%, transparent);
+		border-left: 2px solid var(--kmd-color-accent);
+	}
 }
 
 .kmd-code__line-numbers {
@@ -63,7 +89,9 @@
 	flex-direction: column;
 	flex-shrink: 0;
 	padding: var(--kmd-space-3) 0 var(--kmd-space-3) var(--kmd-space-3);
+	position: relative;
 	user-select: none;
+	z-index: 1;
 
 	span {
 		color: color-mix(in srgb, var(--kmd-color-code-text) 35%, transparent);
@@ -81,6 +109,8 @@
 	margin: 0;
 	overflow: visible;
 	padding: var(--kmd-space-3) var(--kmd-space-4);
+	position: relative;
+	z-index: 1;
 
 	code {
 		color: var(--kmd-color-code-text);
@@ -89,6 +119,21 @@
 		font-size: 0.8125rem;
 		line-height: 1.6;
 		white-space: pre;
+	}
+}
+
+// Wrap toggle (M5, editor-configured attribute — see AI_MEMORY.md D-026):
+// long lines wrap onto multiple visual lines instead of horizontally
+// scrolling. The line-number/highlight gutters stay 1:1 with *logical*
+// lines either way, since only the `<code>` text itself wraps.
+.kmd-code[data-kmd-code-wrap="true"] {
+	.kmd-code__scroll {
+		overflow-x: visible;
+	}
+
+	.kmd-code__pre code {
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
 	}
 }
 

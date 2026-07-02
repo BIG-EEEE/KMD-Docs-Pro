@@ -2,9 +2,11 @@
 /**
  * Callout / admonition component (COMPONENT_LIBRARY.md #6).
  *
- * @var string $type    info|success|warning|danger|note.
+ * @var string $type    info|success|warning|danger|note|tip.
  * @var string $title   Optional title.
- * @var string $content Sanitized-at-write-time HTML body.
+ * @var string $content Sanitized-at-write-time HTML body (shortcode path) or
+ *                       already-rendered inner-block HTML (block path) — both
+ *                       are safe to echo unescaped, see the inline ignore below.
  *
  * @package KMD\DocsPro
  */
@@ -17,6 +19,7 @@ $kmd_icon_map = array(
 	'warning' => 'alert-triangle',
 	'danger'  => 'alert-octagon',
 	'note'    => 'note',
+	'tip'     => 'lightbulb',
 );
 $kmd_icon     = $kmd_icon_map[ $type ] ?? 'info';
 ?>
@@ -27,7 +30,7 @@ $kmd_icon     = $kmd_icon_map[ $type ] ?? 'info';
 			<p class="kmd-callout__title"><?php echo esc_html( $title ); ?></p>
 		<?php endif; ?>
 		<div class="kmd-callout__content">
-			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time (DocumentService::sanitize_common()); this is display-time shortcode expansion of that already-safe HTML, matching core's the_content() output policy. ?>
+			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shortcode path: wp_kses_post-sanitized at write time (DocumentService::sanitize_common()); display-time shortcode expansion of that already-safe HTML, matching core's the_content() output policy. Block path: already-rendered inner-block HTML from WordPress core's own block-rendering pipeline. ?>
 			<?php echo $content; ?>
 		</div>
 	</div>

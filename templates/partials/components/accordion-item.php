@@ -18,7 +18,7 @@ declare(strict_types=1);
 		<svg class="kmd-accordion__chevron" width="18" height="18" aria-hidden="true"><use href="#kmd-icon-chevron-down"></use></svg>
 	</summary>
 	<div class="kmd-accordion__content">
-		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time; display-time shortcode expansion of already-safe HTML. ?>
+		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shortcode path: wp_kses_post-sanitized at write time; display-time expansion of already-safe HTML. Block path: already-rendered inner-block HTML from WordPress core's own block-rendering pipeline. ?>
 		<?php echo $content; ?>
 	</div>
 </details>

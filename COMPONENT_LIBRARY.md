@@ -3,12 +3,15 @@
 Catalog of UI components. Each is defined here (markup contract, states, a11y) before it is built in SCSS/TS.
 Class names follow `kmd-` BEM. No component ships without keyboard support and AA contrast.
 
-**Status key:** ✅ implemented (M3) · ⬜ planned. Implemented components are
-backed by a `templates/partials/*.php` (chrome) or
-`templates/partials/components/*.php` (content component, registered as a
-shortcode via `Services\ShortcodeService` — see AI_MEMORY.md D-024) plus
-matching SCSS under `assets/scss/frontend/` and, where interactive, TS under
-`assets/ts/frontend/`.
+**Status key:** ✅ implemented (M3) · 🧱 also a native block (M5) · ⬜
+planned. Implemented components are backed by a `templates/partials/*.php`
+(chrome) or `templates/partials/components/*.php` (content component,
+registered as a shortcode via `Services\ShortcodeService` — see
+AI_MEMORY.md D-024) plus matching SCSS under `assets/scss/frontend/` and,
+where interactive, TS under `assets/ts/frontend/`. A 🧱 component is
+registered a *second* time as a Gutenberg block
+(`Blocks\{Name}Block` — see ARCHITECTURE.md §7a) that renders through the
+exact same partial — the shortcode keeps working unchanged either way.
 
 ## Conventions
 - Block: `kmd-<component>`; Element: `kmd-<component>__<part>`; Modifier: `kmd-<component>--<variant>`.
@@ -88,29 +91,35 @@ completeness since it's part of the M4 deliverable.
 Each registered as a shortcode tag by `Services\ShortcodeService` and backed
 by a `templates/partials/components/*.php` partial.
 
-### 12. Callout / Admonition — `kmd-callout` ✅ — `[kmd_callout]`
-Variants `--info | --success | --warning | --danger`. Icon + title + body.
+### 12. Callout / Admonition — `kmd-callout` ✅🧱 — `[kmd_callout]` / Callout block
+Variants `--info | --success | --warning | --danger | --note | --tip` (`tip` added M5). Icon + title (RichText-editable in the block) + body (InnerBlocks).
 - A11y: `role="note"`; danger/warning may use `role="alert"` only when contextually urgent.
+- Block: `Blocks\CalloutBlock`, `blocks/callout/block.json`.
 
-### 13. Code Block — `kmd-code` ✅ — `[kmd_code]`
-Prism-highlighted syntax container + copy button + optional filename/lang label.
+### 13. Code Block — `kmd-code` ✅🧱 — `[kmd_code]` / Code Block
+Prism-highlighted syntax container + copy button + optional filename/lang label. M5 adds line numbers (default on), highlighted-line ranges (`highlight="1,3-5"`, rendered as a CSS-only sibling overlay — no fragile Prism line-height JS plugin), and a wrap toggle, on both the shortcode and the block.
 - Copy button: `aria-label="Copy code"`, live-region confirmation "Copied".
 - `assets/ts/frontend/highlight.ts` (Prism) + `copy.ts`.
+- Block: `Blocks\CodeBlock`, `blocks/code/block.json`. The `code` attribute is intentionally *not* run through `sanitize_textarea_field()` (would strip `<`/`>` out of real code samples) — escaped at output only, same as the shortcode path.
 
-### 14. Code Group (Tabs) — `kmd-codegroup` ✅ — `[kmd_codegroup]` / `[kmd_code]`
+### 14. Code Group (Tabs) — `kmd-codegroup` ✅🧱 — `[kmd_codegroup]` / `[kmd_code]` / Code Group block
 Tabbed multiple code samples. Server renders plain stacked sections
 (readable without JS); `tabs.ts` builds the ARIA tablist at runtime
 (progressive enhancement).
 - A11y: WAI-ARIA Tabs pattern (`role="tablist/tab/tabpanel"`, arrow-key nav).
+- Block: `Blocks\CodeGroupBlock` (InnerBlocks, JS-restricted to Code blocks), `blocks/code-group/block.json`.
 
-### 15. Tabs — `kmd-tabs` ✅ — `[kmd_tabs]` / `[kmd_tab]`
+### 15. Tabs — `kmd-tabs` ✅🧱 — `[kmd_tabs]` / `[kmd_tab]` / Tabs + Tab blocks
 Generic (non-code) version of the same tabs pattern as #14.
+- Block: `Blocks\TabsBlock` (InnerBlocks, JS-restricted to Tab blocks) + `Blocks\TabBlock` (`"parent": ["kmd-docs-pro/tabs"]` — only insertable inside a Tabs block).
 
-### 16. Accordion — `kmd-accordion` ✅ — `[kmd_accordion]` / `[kmd_accordion_item]`
+### 16. Accordion — `kmd-accordion` ✅🧱 — `[kmd_accordion]` / `[kmd_accordion_item]` / Accordion + Accordion Item blocks
 Built on native `<details>`/`<summary>` — full keyboard/ARIA support with zero JS.
+- Block: `Blocks\AccordionBlock` (InnerBlocks, JS-restricted to Accordion Item blocks) + `Blocks\AccordionItemBlock` (`open` toggle attribute, `"parent": ["kmd-docs-pro/accordion"]`).
 
-### 17. Card Grid — `kmd-cardgrid` / Card — `kmd-card` ✅ — `[kmd_cards]` / `[kmd_card]`
+### 17. Card Grid — `kmd-cardgrid` / Card — `kmd-card` ✅🧱 — `[kmd_cards]` / `[kmd_card]` / Card Grid + Card blocks
 Linkable cards (icon, title, description).
+- Block: `Blocks\CardGridBlock` (`columns` 2/3/4, InnerBlocks) + `Blocks\CardBlock` (`title`/`icon`/`url` attributes + InnerBlocks description). Card has no `"parent"` restriction — it's meaningful standalone as well as inside a grid.
 
 ### 18. Steps — `kmd-steps` ✅ — `[kmd_steps]` / `[kmd_step]`
 Numbered vertical process list; each step a titled block.
@@ -121,11 +130,17 @@ Vertical timeline of dated/titled entries (changelog-style content).
 ### 20. Keyboard Shortcut — `kmd-kbd` ✅ — `[kmd_kbd]`
 Styled `<kbd>` for keyboard-combo documentation.
 
-### 21. Badge — `kmd-badge` ✅ — `[kmd_badge]`
-Small inline status/label chip (variants mirror callout severities).
+### 21. Badge — `kmd-badge` ✅🧱 — `[kmd_badge]` / Badge block
+Small inline status/label chip (variants mirror callout severities, plus `new`/`beta`/`deprecated`).
+- Block: `Blocks\BadgeBlock` (leaf block, `label` via `PlainText`).
 
-### 22. API Endpoint Block — `kmd-api` ✅ — `[kmd_api]`
+### 21a. Divider — `kmd-divider` ✅🧱 — `[kmd_divider]` / Divider block (M5)
+Styled `<hr>` to separate sections. Variants `--solid | --dashed | --dotted`; spacing `--sm | --md | --lg`.
+- Block: `Blocks\DividerBlock` (leaf block, `style`/`spacing` attributes).
+
+### 22. API Endpoint Block — `kmd-api` ✅🧱 — `[kmd_api]` / API Endpoint block
 Method + path + description block for REST/API documentation.
+- Block: `Blocks\ApiEndpointBlock` (`method`/`path`/`auth` attributes + unrestricted InnerBlocks — compose the body from Code Group, a table, and paragraphs rather than dedicated sub-fields; a deliberate design choice, not a gap).
 
 ### 23. Download Card — `kmd-download` ✅ — `[kmd_download]`
 File download affordance with name/size/type.
@@ -141,8 +156,22 @@ Responsive image grid.
 ### 26. Link Preview — `kmd-link-preview` ✅ — `[kmd_link_preview]`
 Card-style rich link with title/description/favicon.
 
-### 27. Editor Blocks (Gutenberg) ⬜
-`Callout`, `CodeGroup`, `Card`, `Steps`, `TOC` — mirror the frontend components; server-render through the same `templates/partials/components/*.php` partials the shortcodes already use, rather than duplicating markup. M5 scope.
+### 27. Editor Blocks (Gutenberg) ✅ (M5 — 12 of 20 blocks, see ARCHITECTURE.md §7a)
+"KMD Docs Pro" inserter category. 12 blocks shipped to production quality —
+Callout, Badge, Divider, Card, Card Grid, Accordion, Accordion Item, Tabs,
+Tab, Code Block, Code Group, API Endpoint (each marked 🧱 above) — every one
+dynamic (`render_callback` only), server-rendering through the exact same
+partial its shortcode uses. Full inspector controls (`InspectorControls` +
+`@wordpress/components`), `RichText`/`PlainText` inline editing, dark mode
+and responsive behavior inherited for free from the shared `style` handle
+(loaded into both the editor canvas iframe and the frontend). Steps,
+Timeline, Keyboard Shortcut, Download Card, File Attachment, Button, Link
+Preview, Responsive Table, Video Embed, and Image Gallery remain
+shortcode-only for now — a scoped "quality over quantity" call
+(KNOWN_LIMITATIONS.md), not an oversight; the framework makes each a
+straightforward follow-up.
+- A shortcode-to-block migration tool (`Admin\ShortcodeMigrationTool`) converts existing content, opt-in, per document.
+- 8 starter block patterns (`Blocks\DocumentationPatterns`): Getting Started, Installation Guide, API Reference, FAQ, Tutorial, Release Notes, Troubleshooting, Changelog.
 
 ## Component States Matrix
 Each interactive component defines: default, hover, focus-visible, active, disabled, loading, error.

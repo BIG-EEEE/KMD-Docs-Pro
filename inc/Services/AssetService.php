@@ -72,7 +72,8 @@ final class AssetService {
 	}
 
 	/**
-	 * Enqueue a manifest entry: its script (as a module) and any sibling CSS.
+	 * Register (see {@see self::register_entry()}) and immediately enqueue a
+	 * manifest entry: its script (as a module) and any sibling CSS.
 	 *
 	 * @param string       $handle       Base handle; the style handle is `{handle}-style`.
 	 * @param string       $entry        Manifest source key, e.g. `assets/ts/frontend/main.ts`.
@@ -81,35 +82,25 @@ final class AssetService {
 	 * @return bool Whether the entry resolved and was enqueued.
 	 */
 	public function enqueue_entry( string $handle, string $entry, array $script_deps = array(), array $style_deps = array() ): bool {
-		$chunk = $this->chunk( $entry );
+		return $this->resolve_entry( $handle, $entry, $script_deps, $style_deps, true );
+	}
 
-		if ( null === $chunk ) {
-			return false;
-		}
-
-		$file = isset( $chunk['file'] ) && is_string( $chunk['file'] ) ? $chunk['file'] : '';
-		if ( '' === $file ) {
-			return false;
-		}
-
-		// A pure-style entry (SCSS input) resolves directly to a .css file.
-		if ( str_ends_with( $file, '.css' ) ) {
-			$this->enqueue_style_file( $handle . '-style', $file, $style_deps );
-
-			return true;
-		}
-
-		wp_enqueue_script( $handle, $this->urls->dist( $file ), $script_deps, $this->version, true );
-		$this->module_handles[ $handle ] = true;
-
-		$css = isset( $chunk['css'] ) && is_array( $chunk['css'] ) ? $chunk['css'] : array();
-		foreach ( $css as $index => $css_file ) {
-			if ( is_string( $css_file ) ) {
-				$this->enqueue_style_file( $handle . '-style-' . $index, $css_file, $style_deps );
-			}
-		}
-
-		return true;
+	/**
+	 * Register a manifest entry's script (as a module) and any sibling CSS
+	 * WITHOUT enqueuing it — for handles a block's `block.json` references
+	 * by name (`editorScript`/`style`/`editorStyle`), which WordPress core
+	 * enqueues itself, only on requests that actually render that block
+	 * (`WP_Block_Type_Registry`'s own asset-attachment mechanism), never
+	 * unconditionally on every page.
+	 *
+	 * @param string       $handle       Base handle; the style handle is `{handle}-style`.
+	 * @param string       $entry        Manifest source key, e.g. `assets/ts/editor/main.ts`.
+	 * @param list<string> $script_deps  Script dependencies.
+	 * @param list<string> $style_deps   Style dependencies.
+	 * @return bool Whether the entry resolved and was registered.
+	 */
+	public function register_entry( string $handle, string $entry, array $script_deps = array(), array $style_deps = array() ): bool {
+		return $this->resolve_entry( $handle, $entry, $script_deps, $style_deps, false );
 	}
 
 	/**
@@ -120,15 +111,19 @@ final class AssetService {
 	 * @param list<string> $deps   Style dependencies.
 	 */
 	public function enqueue_style( string $handle, string $entry, array $deps = array() ): bool {
-		$chunk = $this->chunk( $entry );
+		return $this->resolve_style( $handle, $entry, $deps, true );
+	}
 
-		if ( null === $chunk || ! isset( $chunk['file'] ) || ! is_string( $chunk['file'] ) ) {
-			return false;
-		}
-
-		$this->enqueue_style_file( $handle, $chunk['file'], $deps );
-
-		return true;
+	/**
+	 * Register a stylesheet-only manifest entry without enqueuing it — see
+	 * {@see self::register_entry()} for why block styles use this.
+	 *
+	 * @param string       $handle Style handle.
+	 * @param string       $entry  Manifest source key (an SCSS input).
+	 * @param list<string> $deps   Style dependencies.
+	 */
+	public function register_style( string $handle, string $entry, array $deps = array() ): bool {
+		return $this->resolve_style( $handle, $entry, $deps, false );
 	}
 
 	/**
@@ -174,14 +169,89 @@ final class AssetService {
 	}
 
 	/**
-	 * Enqueue a resolved CSS file by relative dist path.
+	 * Shared resolution path for {@see self::enqueue_entry()} and
+	 * {@see self::register_entry()} — both look up the same manifest chunk
+	 * and only differ in whether the final `wp_*_script()`/`wp_*_style()`
+	 * call enqueues or merely registers.
 	 *
-	 * @param string       $handle Style handle.
-	 * @param string       $file   Relative path inside `dist/`.
-	 * @param list<string> $deps   Style dependencies.
+	 * @param string       $handle      Base handle; the style handle is `{handle}-style`.
+	 * @param string       $entry       Manifest source key.
+	 * @param list<string> $script_deps Script dependencies.
+	 * @param list<string> $style_deps  Style dependencies.
+	 * @param bool         $enqueue     Whether to enqueue (true) or only register (false).
 	 */
-	private function enqueue_style_file( string $handle, string $file, array $deps ): void {
-		wp_enqueue_style( $handle, $this->urls->dist( $file ), $deps, $this->version );
+	private function resolve_entry( string $handle, string $entry, array $script_deps, array $style_deps, bool $enqueue ): bool {
+		$chunk = $this->chunk( $entry );
+
+		if ( null === $chunk ) {
+			return false;
+		}
+
+		$file = isset( $chunk['file'] ) && is_string( $chunk['file'] ) ? $chunk['file'] : '';
+		if ( '' === $file ) {
+			return false;
+		}
+
+		// A pure-style entry (SCSS input) resolves directly to a .css file.
+		if ( str_ends_with( $file, '.css' ) ) {
+			$this->resolve_style_file( $handle . '-style', $file, $style_deps, $enqueue );
+
+			return true;
+		}
+
+		if ( $enqueue ) {
+			wp_enqueue_script( $handle, $this->urls->dist( $file ), $script_deps, $this->version, true );
+		} else {
+			wp_register_script( $handle, $this->urls->dist( $file ), $script_deps, $this->version, true );
+		}
+
+		$this->module_handles[ $handle ] = true;
+
+		$css = isset( $chunk['css'] ) && is_array( $chunk['css'] ) ? $chunk['css'] : array();
+		foreach ( $css as $index => $css_file ) {
+			if ( is_string( $css_file ) ) {
+				$this->resolve_style_file( $handle . '-style-' . $index, $css_file, $style_deps, $enqueue );
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Shared resolution path for {@see self::enqueue_style()} and
+	 * {@see self::register_style()}.
+	 *
+	 * @param string       $handle  Style handle.
+	 * @param string       $entry   Manifest source key (an SCSS input).
+	 * @param list<string> $deps    Style dependencies.
+	 * @param bool         $enqueue Whether to enqueue (true) or only register (false).
+	 */
+	private function resolve_style( string $handle, string $entry, array $deps, bool $enqueue ): bool {
+		$chunk = $this->chunk( $entry );
+
+		if ( null === $chunk || ! isset( $chunk['file'] ) || ! is_string( $chunk['file'] ) ) {
+			return false;
+		}
+
+		$this->resolve_style_file( $handle, $chunk['file'], $deps, $enqueue );
+
+		return true;
+	}
+
+	/**
+	 * Register, and optionally enqueue, a resolved CSS file by relative dist path.
+	 *
+	 * @param string       $handle  Style handle.
+	 * @param string       $file    Relative path inside `dist/`.
+	 * @param list<string> $deps    Style dependencies.
+	 * @param bool         $enqueue Whether to enqueue (true) or only register (false).
+	 */
+	private function resolve_style_file( string $handle, string $file, array $deps, bool $enqueue ): void {
+		if ( $enqueue ) {
+			wp_enqueue_style( $handle, $this->urls->dist( $file ), $deps, $this->version );
+		} else {
+			wp_register_style( $handle, $this->urls->dist( $file ), $deps, $this->version );
+		}
 	}
 
 	/**

@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/tab",
+	"title": "Tab",
+	"category": "kmd-docs-pro",
+	"icon": "admin-page",
+	"description": "A single tab panel inside a Tabs block.",
+	"keywords": [ "panel" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"title": { "type": "string", "default": "" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"parent": [ "kmd-docs-pro/tabs" ],
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

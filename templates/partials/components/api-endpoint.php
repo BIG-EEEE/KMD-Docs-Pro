@@ -26,7 +26,7 @@ declare(strict_types=1);
 	</div>
 	<?php if ( '' !== $content ) : ?>
 		<div class="kmd-api__content">
-			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time; display-time shortcode expansion of already-safe HTML. ?>
+			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shortcode path: wp_kses_post-sanitized at write time; display-time expansion of already-safe HTML. Block path: already-rendered inner-block HTML from WordPress core's own block-rendering pipeline. ?>
 			<?php echo $content; ?>
 		</div>
 	<?php endif; ?>

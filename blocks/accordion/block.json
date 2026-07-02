@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/accordion",
+	"title": "Accordion",
+	"category": "kmd-docs-pro",
+	"icon": "list-view",
+	"description": "A set of expandable sections, built on native disclosure elements — zero JavaScript required.",
+	"keywords": [ "expandable", "collapse", "faq", "details" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

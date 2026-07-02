@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/api-endpoint",
+	"title": "API Endpoint",
+	"category": "kmd-docs-pro",
+	"icon": "rest-api",
+	"description": "A REST/API method + path block. Compose the body from other blocks — Code Group for request/response examples, a table for parameters, paragraphs for headers and status codes.",
+	"keywords": [ "rest", "endpoint", "http", "reference" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"method": { "type": "string", "default": "GET" },
+		"path": { "type": "string", "default": "" },
+		"auth": { "type": "string", "default": "" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

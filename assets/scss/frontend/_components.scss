@@ -66,6 +66,14 @@
 			color: var(--kmd-color-text-muted);
 		}
 	}
+
+	&--tip {
+		border-left-color: var(--kmd-color-accent);
+
+		.kmd-callout__icon {
+			color: var(--kmd-color-accent);
+		}
+	}
 }
 
 // ---- Cards -------------------------------------------------------------
@@ -883,5 +891,32 @@ a.kmd-card:hover {
 	&__body {
 		margin: 0;
 		max-width: 40ch;
+	}
+}
+
+// ---- Divider (M5) ----------------------------------------------------
+
+.kmd-divider {
+	border: 0;
+	border-top: 1px solid var(--kmd-color-border);
+
+	&--dashed {
+		border-top-style: dashed;
+	}
+
+	&--dotted {
+		border-top-style: dotted;
+	}
+
+	&--sm {
+		margin: var(--kmd-space-4) 0;
+	}
+
+	&--md {
+		margin: var(--kmd-space-6) 0;
+	}
+
+	&--lg {
+		margin: var(--kmd-space-8) 0;
 	}
 }

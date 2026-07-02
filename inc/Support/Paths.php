@@ -76,6 +76,13 @@ final class Paths {
 	}
 
 	/**
+	 * Absolute path to the Gutenberg block-metadata directory (M5).
+	 */
+	public function blocks( string ...$segments ): string {
+		return $this->join( 'blocks', ...$segments );
+	}
+
+	/**
 	 * Absolute path to the languages directory.
 	 */
 	public function languages( string ...$segments ): string {

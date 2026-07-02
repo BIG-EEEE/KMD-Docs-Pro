@@ -22,6 +22,6 @@
       "@scss/*": ["assets/scss/*"]
     }
   },
-  "include": ["assets/ts/**/*.ts"],
+  "include": ["assets/ts/**/*.ts", "assets/ts/**/*.d.ts"],
   "exclude": ["node_modules", "dist", "build", "vendor"]
 }

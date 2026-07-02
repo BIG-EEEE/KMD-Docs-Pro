@@ -17,6 +17,6 @@
 declare(strict_types=1);
 ?>
 <div class="kmd-tabs" id="<?php echo esc_attr( $group_id ); ?>" data-kmd-component="tabs">
-	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pre-rendered by ShortcodeService::render_tab(), a trusted internal renderer. ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pre-rendered by ShortcodeService::render_tab() or WordPress core's own InnerBlocks rendering (block path) — both trusted internal renderers. ?>
 	<?php echo $content; ?>
 </div>

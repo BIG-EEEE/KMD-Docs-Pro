@@ -25,7 +25,7 @@ $kmd_link_attr = '' !== $url ? ' href="' . esc_url( $url ) . '"' : '';
 	<?php endif; ?>
 	<?php if ( '' !== $content ) : ?>
 		<div class="kmd-card__content">
-			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time; display-time shortcode expansion of already-safe HTML. ?>
+			<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shortcode path: wp_kses_post-sanitized at write time; display-time expansion of already-safe HTML. Block path: already-rendered inner-block HTML from WordPress core's own block-rendering pipeline. ?>
 			<?php echo $content; ?>
 		</div>
 	<?php endif; ?>

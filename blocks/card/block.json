@@ -1,0 +1,23 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/card",
+	"title": "Card",
+	"category": "kmd-docs-pro",
+	"icon": "id-alt",
+	"description": "A linkable card with an optional icon, title, and description. Usable standalone or inside a Card Grid.",
+	"keywords": [ "tile", "link", "feature" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"title": { "type": "string", "default": "" },
+		"icon": { "type": "string", "default": "" },
+		"url": { "type": "string", "default": "" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

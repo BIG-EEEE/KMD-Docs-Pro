@@ -26,6 +26,7 @@ return array(
 			'editor'         => 'assets/ts/editor/main.ts',
 			'frontend_style' => 'assets/scss/frontend/index.scss',
 			'admin_style'    => 'assets/scss/admin/index.scss',
+			'editor_style'   => 'assets/scss/editor/index.scss',
 		),
 	),
 

@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/divider",
+	"title": "Divider",
+	"category": "kmd-docs-pro",
+	"icon": "minus",
+	"description": "A styled horizontal rule to separate sections.",
+	"keywords": [ "hr", "separator", "line", "rule" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"style": { "type": "string", "default": "solid" },
+		"spacing": { "type": "string", "default": "md" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

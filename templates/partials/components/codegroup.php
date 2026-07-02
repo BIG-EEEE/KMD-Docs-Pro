@@ -15,6 +15,6 @@
 declare(strict_types=1);
 ?>
 <div class="kmd-codegroup" id="<?php echo esc_attr( $group_id ); ?>" data-kmd-component="codegroup">
-	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pre-rendered by ShortcodeService::render_code(), a trusted internal renderer. ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Pre-rendered by ShortcodeService::render_code() or WordPress core's own InnerBlocks rendering (block path) — both trusted internal renderers. ?>
 	<?php echo $content; ?>
 </div>

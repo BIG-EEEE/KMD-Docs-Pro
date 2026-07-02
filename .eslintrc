@@ -19,6 +19,7 @@
     "no-console": ["warn", { "allow": ["warn", "error"] }],
     "@typescript-eslint/no-explicit-any": "warn",
     "@typescript-eslint/explicit-function-return-type": "off",
+    "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
     "import/order": ["error", { "newlines-between": "always", "alphabetize": { "order": "asc" } }]
   },
   "ignorePatterns": ["dist/", "build/", "vendor/", "node_modules/", "*.min.js"]

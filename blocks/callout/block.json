@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/callout",
+	"title": "Callout",
+	"category": "kmd-docs-pro",
+	"icon": "megaphone",
+	"description": "An info, success, warning, danger, note, or tip admonition with an optional title.",
+	"keywords": [ "admonition", "note", "alert", "tip", "warning" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"type": { "type": "string", "default": "info" },
+		"title": { "type": "string", "default": "" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

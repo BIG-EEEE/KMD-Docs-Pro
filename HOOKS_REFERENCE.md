@@ -47,3 +47,9 @@ Types: **A** = action, **F** = filter.
 | `kmd_docs_pro/assets/enqueue_frontend` | A | — |
 | `kmd_docs_pro/rest/register_routes` | A | `WP_REST_Server $server` |
 | `kmd_docs_pro/rest/permission/{route}` | F | `bool $allowed, WP_REST_Request $req` |
+
+## Blocks (M5)
+| Hook | Type | Args |
+|---|---|---|
+| `kmd_docs_pro/blocks/register` | F | `Blocks\BlockRegistry $registry` — runs after every built-in block has been added; call `$registry->add()` to register additional {@see Blocks\Contracts\Block} instances |
+| `kmd_docs_pro/blocks/register_patterns` | F | `Blocks\PatternRegistry $registry` — runs after every built-in pattern has been added; call `$registry->add_category()`/`$registry->add()` to register additional patterns |

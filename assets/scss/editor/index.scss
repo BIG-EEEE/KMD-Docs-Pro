@@ -1,0 +1,42 @@
+// Editor-canvas-only chrome (M5, ROADMAP.md). NOT loaded on the frontend.
+// Component layout/color styling itself is NOT duplicated here — every
+// block's `block.json` references the exact same `kmd-docs-pro-frontend-style`
+// handle the reader uses (`style`, not `editorStyle`), and WordPress core
+// automatically loads a block's `style` handle into the block-editor's
+// canvas iframe as well as the frontend, so `.kmd-callout`, `.kmd-card`,
+// `.kmd-code`, etc. already render pixel-identical to the reader inside the
+// editor for free. This file only contains adjustments specific to the
+// EDITING experience itself: inline-editable field affordances and the
+// `PlainText` code textarea, which frontend CSS has no reason to know about.
+
+.kmd-tab__title-editor {
+	font-weight: var(--kmd-fw-ui);
+	margin: 0 0 var(--kmd-space-2);
+}
+
+.kmd-code__editor-textarea {
+	background: transparent;
+	border: 0;
+	color: var(--kmd-color-code-text);
+	font-family: var(--kmd-font-code);
+	font-size: 0.8125rem;
+	line-height: 1.6;
+	min-height: 4em;
+	outline: none;
+	padding: var(--kmd-space-3) var(--kmd-space-4);
+	resize: vertical;
+	width: 100%;
+}
+
+// RichText/PlainText placeholders (`.kmd-callout__title`, `.kmd-tab__title-editor`,
+// `.kmd-code__editor-textarea`, the Badge label) need a visible empty-state
+// hint — `::before` a native placeholder attribute can't target a
+// contenteditable element, so `@wordpress/block-editor`'s RichText/PlainText
+// components render their own `data-rich-text-placeholder`/`placeholder`
+// attribute-driven pseudo-element instead; this just makes sure it's legible
+// against both light and dark-surface component backgrounds.
+[data-rich-text-placeholder]::before,
+.kmd-code__editor-textarea::placeholder {
+	color: var(--kmd-color-text-muted);
+	opacity: 1;
+}

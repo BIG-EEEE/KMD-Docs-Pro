@@ -75,6 +75,7 @@ final class ShortcodeService implements Bootable {
 		add_shortcode( 'kmd_gallery', array( $this, 'render_gallery' ) );
 		add_shortcode( 'kmd_gallery_item', array( $this, 'render_gallery_item' ) );
 		add_shortcode( 'kmd_link_preview', array( $this, 'render_link_preview' ) );
+		add_shortcode( 'kmd_divider', array( $this, 'render_divider' ) );
 
 		add_filter(
 			'no_texturize_shortcodes',
@@ -98,7 +99,7 @@ final class ShortcodeService implements Bootable {
 			'kmd_callout'
 		);
 
-		$type = in_array( $args['type'], array( 'info', 'success', 'warning', 'danger', 'note' ), true ) ? $args['type'] : 'info';
+		$type = in_array( $args['type'], array( 'info', 'success', 'warning', 'danger', 'note', 'tip' ), true ) ? $args['type'] : 'info';
 
 		return $this->renderer->render_component(
 			'callout',
@@ -211,8 +212,11 @@ final class ShortcodeService implements Bootable {
 	public function render_code( $atts, ?string $content = null ): string {
 		$args = shortcode_atts(
 			array(
-				'lang'  => 'text',
-				'label' => '',
+				'lang'      => 'text',
+				'label'     => '',
+				'numbers'   => 'true',
+				'highlight' => '',
+				'wrap'      => 'false',
 			),
 			(array) $atts,
 			'kmd_code'
@@ -221,10 +225,13 @@ final class ShortcodeService implements Bootable {
 		return $this->renderer->render_component(
 			'code',
 			array(
-				'code_id' => 'kmd-code-' . wp_unique_id(),
-				'lang'    => sanitize_key( $args['lang'] ),
-				'label'   => $this->sanitizer->text( $args['label'] ),
-				'code'    => $this->unwrap_code( (string) $content ),
+				'code_id'           => 'kmd-code-' . wp_unique_id(),
+				'lang'              => sanitize_key( $args['lang'] ),
+				'label'             => $this->sanitizer->text( $args['label'] ),
+				'code'              => $this->unwrap_code( (string) $content ),
+				'show_line_numbers' => rest_sanitize_boolean( $args['numbers'] ),
+				'highlight_lines'   => $this->sanitizer->line_range( $args['highlight'] ),
+				'wrap'              => rest_sanitize_boolean( $args['wrap'] ),
 			)
 		);
 	}
@@ -548,6 +555,31 @@ final class ShortcodeService implements Bootable {
 				'title'       => $this->sanitizer->text( $args['title'] ),
 				'description' => $this->sanitizer->text( $args['description'] ),
 				'site'        => $this->sanitizer->text( '' !== $args['site'] ? $args['site'] : wp_parse_url( $url, PHP_URL_HOST ) ),
+			)
+		);
+	}
+
+	/**
+	 * `[kmd_divider style="solid" spacing="md"]` (M5 — shares the Divider
+	 * block's partial, see `inc/Blocks/DividerBlock.php`).
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_divider( $atts ): string {
+		$args = shortcode_atts(
+			array(
+				'style'   => 'solid',
+				'spacing' => 'md',
+			),
+			(array) $atts,
+			'kmd_divider'
+		);
+
+		return $this->renderer->render_component(
+			'divider',
+			array(
+				'style'   => $this->sanitizer->key( $args['style'] ),
+				'spacing' => $this->sanitizer->key( $args['spacing'] ),
 			)
 		);
 	}

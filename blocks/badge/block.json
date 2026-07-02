@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/badge",
+	"title": "Badge",
+	"category": "kmd-docs-pro",
+	"icon": "tag",
+	"description": "A small inline status or label chip.",
+	"keywords": [ "tag", "label", "status", "pill" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"type": { "type": "string", "default": "default" },
+		"label": { "type": "string", "default": "" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

@@ -104,6 +104,50 @@ final class Sanitizer {
 	}
 
 	/**
+	 * Sanitize a comma-separated line-range string (e.g. `"1,3-5,9"`) into a
+	 * deduplicated, sorted list of positive 1-indexed line numbers — the
+	 * "highlighted lines" input shared by `[kmd_code]` and the Code block
+	 * (M5). Malformed segments (non-numeric, a reversed range, zero/negative)
+	 * are silently dropped rather than erroring, since this only ever
+	 * controls a cosmetic highlight, never a security-sensitive value.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return list<int>
+	 */
+	public function line_range( mixed $value ): array {
+		$raw = $this->stringify( $value );
+
+		if ( '' === trim( $raw ) ) {
+			return array();
+		}
+
+		$lines = array();
+
+		foreach ( explode( ',', $raw ) as $segment ) {
+			$segment = trim( $segment );
+
+			if ( preg_match( '/^(\d+)-(\d+)$/', $segment, $range_match ) ) {
+				$start = (int) $range_match[1];
+				$end   = (int) $range_match[2];
+
+				if ( $start > 0 && $end >= $start && ( $end - $start ) < 1000 ) {
+					$lines = array_merge( $lines, range( $start, $end ) );
+				}
+
+				continue;
+			}
+
+			if ( preg_match( '/^\d+$/', $segment ) && (int) $segment > 0 ) {
+				$lines[] = (int) $segment;
+			}
+		}
+
+		sort( $lines );
+
+		return array_values( array_unique( $lines ) );
+	}
+
+	/**
 	 * Coerce any value to a string safely.
 	 *
 	 * @param mixed $value Raw value.
