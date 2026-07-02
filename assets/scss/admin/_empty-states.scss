@@ -1,0 +1,30 @@
+// Empty states (Dashboard widgets with no data yet) and skeleton loaders
+// (used while an admin-post.php action's result is pending — "loading
+// states, skeletons" per the M6 brief's UI requirements).
+
+.kmd-empty-state {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-sm);
+}
+
+.kmd-empty-state--inline {
+	margin: var(--kmd-space-2) 0 0;
+}
+
+.kmd-skeleton {
+	animation: kmd-skeleton-pulse 1.4s var(--kmd-ease) infinite;
+	background: var(--kmd-color-surface);
+	border-radius: var(--kmd-radius-sm);
+	display: block;
+}
+
+@keyframes kmd-skeleton-pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+
+	50% {
+		opacity: 0.5;
+	}
+}

@@ -13,6 +13,11 @@
 	--kmd-color-accent: #2f6bff;
 	--kmd-color-accent-hover: #1f4fd1;
 	--kmd-color-accent-contrast: #ffffff;
+
+	// Secondary accent (Branding "Secondary accent color" setting, M6) — falls
+	// back to the primary accent when no override is configured, so this
+	// token is a no-op change for every site that hasn't set one.
+	--kmd-color-accent-secondary: var(--kmd-color-accent);
 	--kmd-color-success: #12a150;
 	--kmd-color-warning: #c77700;
 	--kmd-color-danger: #d92d20;
@@ -92,4 +97,37 @@
 	--kmd-shadow-sm: 0 1px 2px rgb(0 0 0 / 24%);
 	--kmd-shadow-md: 0 4px 16px rgb(0 0 0 / 32%);
 	--kmd-shadow-lg: 0 16px 40px rgb(0 0 0 / 40%);
+}
+
+// Appearance "Spacing density" setting (M6) — scales the two space tokens
+// components actually use for internal padding/gaps; layout-level tokens
+// (--kmd-space-6/-7/-8, used for section-level rhythm) are left alone so
+// the reader's overall grid doesn't reflow, only its component-level density.
+[data-kmd-density="compact"] {
+	--kmd-space-3: 0.5rem;
+	--kmd-space-4: 0.75rem;
+	--kmd-space-5: 1rem;
+}
+
+[data-kmd-density="spacious"] {
+	--kmd-space-3: 1rem;
+	--kmd-space-4: 1.375rem;
+	--kmd-space-5: 2rem;
+}
+
+// Reader "Article text size" setting (M6) — scales prose body text only;
+// UI chrome (sidebar, topbar, TOC labels) intentionally keeps its own size.
+[data-kmd-font-scale="small"] .kmd-prose {
+	--kmd-fs-base: 0.9375rem;
+}
+
+[data-kmd-font-scale="large"] .kmd-prose {
+	--kmd-fs-base: 1.125rem;
+}
+
+// Branding "Typography" setting (M6) — "System" skips requesting the
+// (not yet self-hosted, see KNOWN_LIMITATIONS.md) brand webfont entirely.
+[data-kmd-typography="system"] {
+	--kmd-font-ui: system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+	--kmd-font-code: ui-monospace, sfmono-regular, menlo, monospace;
 }

@@ -45,9 +45,12 @@ final class ShortcodeService implements Bootable {
 
 	private Sanitizer $sanitizer;
 
-	public function __construct( RenderingService $renderer, Sanitizer $sanitizer ) {
+	private SettingsService $settings;
+
+	public function __construct( RenderingService $renderer, Sanitizer $sanitizer, SettingsService $settings ) {
 		$this->renderer  = $renderer;
 		$this->sanitizer = $sanitizer;
+		$this->settings  = $settings;
 	}
 
 	/**
@@ -212,11 +215,11 @@ final class ShortcodeService implements Bootable {
 	public function render_code( $atts, ?string $content = null ): string {
 		$args = shortcode_atts(
 			array(
-				'lang'      => 'text',
+				'lang'      => (string) $this->settings->get( 'default_code_language', 'text' ),
 				'label'     => '',
-				'numbers'   => 'true',
+				'numbers'   => (bool) $this->settings->get( 'code_line_numbers_default', true ) ? 'true' : 'false',
 				'highlight' => '',
-				'wrap'      => 'false',
+				'wrap'      => (bool) $this->settings->get( 'code_wrap_default', false ) ? 'true' : 'false',
 			),
 			(array) $atts,
 			'kmd_code'
@@ -456,9 +459,10 @@ final class ShortcodeService implements Bootable {
 		return $this->renderer->render_component(
 			'video',
 			array(
-				'url'      => $url,
-				'title'    => $this->sanitizer->text( $args['title'] ),
-				'provider' => $this->video_provider( $url ),
+				'url'            => $url,
+				'title'          => $this->sanitizer->text( $args['title'] ),
+				'provider'       => $this->video_provider( $url ),
+				'autoplay_muted' => (bool) $this->settings->get( 'video_autoplay_muted', false ),
 			)
 		);
 	}
@@ -486,7 +490,13 @@ final class ShortcodeService implements Bootable {
 	 * @param array<string, mixed>|string $atts Shortcode attributes.
 	 */
 	public function render_gallery( $atts, ?string $content = null ): string {
-		return $this->renderer->render_component( 'gallery', array( 'content' => do_shortcode( (string) $content ) ) );
+		return $this->renderer->render_component(
+			'gallery',
+			array(
+				'content'     => do_shortcode( (string) $content ),
+				'max_columns' => max( 2, min( 6, $this->sanitizer->int( $this->settings->get( 'max_gallery_columns', 4 ) ) ) ),
+			)
+		);
 	}
 
 	/**
@@ -517,6 +527,7 @@ final class ShortcodeService implements Bootable {
 				'src'     => $src,
 				'alt'     => $this->sanitizer->text( $args['alt'] ),
 				'caption' => $this->sanitizer->text( $args['caption'] ),
+				'lazy'    => (bool) $this->settings->get( 'lazy_load_images', true ),
 			)
 		);
 	}

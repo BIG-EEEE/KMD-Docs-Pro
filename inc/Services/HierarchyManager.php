@@ -29,18 +29,38 @@ final class HierarchyManager {
 
 	private Cache $cache;
 
-	public function __construct( DocumentRepository $repository, Cache $cache ) {
+	private Options $options;
+
+	public function __construct( DocumentRepository $repository, Cache $cache, Options $options ) {
 		$this->repository = $repository;
 		$this->cache      = $cache;
+		$this->options    = $options;
 	}
 
 	/**
-	 * The full, cached document tree.
+	 * The full document tree, cached unless the Performance "Cache the
+	 * document tree" setting has been turned off (a debugging escape hatch).
+	 *
+	 * Reads the raw stored option directly via {@see Options} rather than
+	 * through {@see SettingsService} — that engine's registry transitively
+	 * depends on {@see \KMD\DocsPro\Admin\ImportExportTool}, which depends
+	 * on {@see DocumentService}, which depends back on this class; going
+	 * through `SettingsService` here would be a circular constructor
+	 * dependency the container's cycle guard would reject at resolution
+	 * time. `Options` has no dependencies of its own, so it is always a
+	 * safe leaf to read a single flag from (same pattern
+	 * {@see ThemeService::brand_color()} already used since M3).
 	 *
 	 * @return list<array{document: Document, children: array<mixed>}>
 	 */
 	public function tree(): array {
-		$tree = $this->cache->remember( self::CACHE_KEY, fn (): array => $this->repository->tree() );
+		$stored  = $this->options->get( 'settings', array() );
+		$enabled = ! is_array( $stored ) || ! array_key_exists( 'hierarchy_cache_enabled', $stored )
+			|| (bool) $stored['hierarchy_cache_enabled'];
+
+		$tree = $enabled
+			? $this->cache->remember( self::CACHE_KEY, fn (): array => $this->repository->tree() )
+			: $this->repository->tree();
 
 		/**
 		 * Filters the resolved document tree.

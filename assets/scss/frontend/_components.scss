@@ -159,9 +159,9 @@ a.kmd-card:hover {
 	padding: 0.15em 0.6em;
 
 	&--new {
-		background: color-mix(in srgb, var(--kmd-color-accent) 12%, transparent);
+		background: color-mix(in srgb, var(--kmd-color-accent-secondary) 12%, transparent);
 		border-color: transparent;
-		color: var(--kmd-color-accent);
+		color: var(--kmd-color-accent-secondary);
 	}
 
 	&--beta {

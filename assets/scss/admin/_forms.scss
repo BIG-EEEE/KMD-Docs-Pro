@@ -1,0 +1,83 @@
+// Generic settings field renderer output (Admin\SettingsPage::render_field())
+// — one `.kmd-field` block per declared `SettingsSection` field.
+
+.kmd-field {
+	margin-bottom: var(--kmd-space-5);
+	max-width: 560px;
+}
+
+.kmd-field__label {
+	display: block;
+	font-weight: var(--kmd-fw-ui);
+	margin-bottom: var(--kmd-space-2);
+}
+
+.kmd-field__description {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-sm);
+	margin: var(--kmd-space-2) 0 0;
+}
+
+.kmd-field__checkbox-label {
+	align-items: center;
+	display: flex;
+	font-weight: var(--kmd-fw-ui);
+	gap: var(--kmd-space-2);
+}
+
+.kmd-field--bool {
+	max-width: none;
+}
+
+.kmd-field--css textarea {
+	font-family: var(--kmd-font-code);
+	font-size: var(--kmd-fs-sm);
+}
+
+// ---- Color field ------------------------------------------------------
+
+.kmd-color-field {
+	align-items: center;
+	display: inline-flex;
+	gap: var(--kmd-space-2);
+
+	input[type="color"] {
+		block-size: 2.25rem;
+		border: 1px solid var(--kmd-color-border);
+		border-radius: var(--kmd-radius-sm);
+		inline-size: 3.5rem;
+		padding: 2px;
+	}
+}
+
+// ---- Media picker ------------------------------------------------------
+
+.kmd-media-picker {
+	align-items: center;
+	display: flex;
+	gap: var(--kmd-space-3);
+}
+
+.kmd-media-picker__preview {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-md);
+	display: flex;
+	height: 64px;
+	justify-content: center;
+	overflow: hidden;
+	width: 64px;
+
+	img {
+		height: 100%;
+		object-fit: contain;
+		width: 100%;
+	}
+}
+
+.kmd-settings__submit {
+	border-top: 1px solid var(--kmd-color-border);
+	margin-top: var(--kmd-space-6);
+	padding-top: var(--kmd-space-5);
+}

@@ -148,6 +148,44 @@ final class Sanitizer {
 	}
 
 	/**
+	 * Constrain a value to one of an allowed set of string choices, falling
+	 * back to `$default` when it isn't a member — the shared validator for
+	 * every `select`-type settings field (M6 Settings Engine).
+	 *
+	 * @param mixed        $value   Raw value.
+	 * @param list<string> $choices Allowed values.
+	 */
+	public function select( mixed $value, array $choices, string $default = '' ): string {
+		$candidate = $this->text( $value );
+
+		return in_array( $candidate, $choices, true ) ? $candidate : $default;
+	}
+
+	/**
+	 * Sanitize a WordPress attachment ID ('0' when invalid/absent) — used by
+	 * `attachment`-type settings fields (logo/dark logo/favicon, M6).
+	 *
+	 * @param mixed $value Raw value.
+	 */
+	public function attachment_id( mixed $value ): int {
+		$id = $this->int( $value );
+
+		return $id > 0 ? $id : 0;
+	}
+
+	/**
+	 * Sanitize raw CSS for safe storage: strips any HTML tags (the same
+	 * technique WordPress core's own "Additional CSS" Customizer control
+	 * uses via `wp_update_custom_css_post()`) while preserving newlines and
+	 * valid CSS syntax untouched.
+	 *
+	 * @param mixed $value Raw value.
+	 */
+	public function css( mixed $value ): string {
+		return wp_strip_all_tags( wp_unslash( $this->stringify( $value ) ) );
+	}
+
+	/**
 	 * Coerce any value to a string safely.
 	 *
 	 * @param mixed $value Raw value.

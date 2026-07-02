@@ -44,7 +44,7 @@ interface SearchResponse {
 
 const STORAGE_KEY = 'kmd-docs-pro-recent-searches';
 const MAX_RECENT = 5;
-const DEBOUNCE_MS = 250;
+const DEFAULT_DEBOUNCE_MS = 250;
 
 function readRecent(): string[] {
 	try {
@@ -94,6 +94,9 @@ export function initSearch(): void {
 
 	const restUrl = window.kmdDocsPro?.restUrl ?? '';
 	const nonce = window.kmdDocsPro?.nonce ?? '';
+	const parsedDebounce = Number.parseInt( modal.dataset.kmdSearchDebounce ?? '', 10 );
+	const debounceMs = Number.isFinite( parsedDebounce ) && parsedDebounce > 0 ? parsedDebounce : DEFAULT_DEBOUNCE_MS;
+	const historyEnabled = 'false' !== modal.dataset.kmdSearchHistory;
 
 	let lastFocused: HTMLElement | null = null;
 	let debounceTimer: number | undefined;
@@ -170,7 +173,7 @@ export function initSearch(): void {
 			return;
 		}
 
-		const terms = readRecent();
+		const terms = historyEnabled ? readRecent() : [];
 
 		recentContainer.innerHTML = '';
 		clearRecentTrigger?.toggleAttribute( 'hidden', 0 === terms.length );
@@ -369,8 +372,10 @@ export function initSearch(): void {
 				setLoading( false );
 				renderResults( data.results );
 
-				const terms = [ query, ...readRecent().filter( ( existing ) => existing !== query ) ];
-				writeRecent( terms );
+				if ( historyEnabled ) {
+					const terms = [ query, ...readRecent().filter( ( existing ) => existing !== query ) ];
+					writeRecent( terms );
+				}
 			} )
 			.catch( ( error: unknown ) => {
 				if ( error instanceof DOMException && 'AbortError' === error.name ) {
@@ -395,7 +400,7 @@ export function initSearch(): void {
 			return;
 		}
 
-		debounceTimer = window.setTimeout( () => performSearch( query ), DEBOUNCE_MS );
+		debounceTimer = window.setTimeout( () => performSearch( query ), debounceMs );
 	};
 
 	const open = (): void => {

@@ -77,17 +77,18 @@ export default defineConfig({
     manifest: 'manifest.json',
     sourcemap: true,
     rollupOptions: {
-      // admin/main.ts and scss/admin/ arrive with M6 (ROADMAP.md) — an
-      // input entry pointing at a file that doesn't exist yet fails the
-      // whole build, so they stay out until that directory exists (see
-      // AI_MEMORY.md M3 notes, same class of fix as the M2.5
-      // phpcs.xml/phpstan.neon paths issue). editor/editor-style were
-      // added in M5.
+      // frontend/frontend-style (M3), editor/editor-style (M5), and now
+      // admin/admin-style (M6, assets/ts/admin + assets/scss/admin) — every
+      // entry here must point at a directory that actually exists, or the
+      // whole build fails outright (AI_MEMORY.md M3 notes, same class of fix
+      // as the M2.5 phpcs.xml/phpstan.neon paths issue).
       input: {
         'frontend': resolve(__dirname, 'assets/ts/frontend/main.ts'),
         'frontend-style': resolve(__dirname, 'assets/scss/frontend/index.scss'),
         'editor': resolve(__dirname, 'assets/ts/editor/main.ts'),
         'editor-style': resolve(__dirname, 'assets/scss/editor/index.scss'),
+        'admin': resolve(__dirname, 'assets/ts/admin/main.ts'),
+        'admin-style': resolve(__dirname, 'assets/scss/admin/index.scss'),
       },
       output: {
         entryFileNames: 'js/[name].[hash].js',

@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-02 (end of M5).
+> **Last updated:** 2026-07-02 (end of M6).
 
 ## Hard rules (never violate)
 
@@ -31,7 +31,7 @@
   the register phase. Lifecycle callbacks (activate/uninstall) use it WITHOUT
   booting, so they never attach runtime hooks.
 - **Constants are the source of truth** for version/paths, defined in the
-  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.6.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
+  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.7.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
   `KMD_DOCS_PRO_MIN_PHP` (`8.2`), `KMD_DOCS_PRO_MIN_WP` (`6.4`),
   `KMD_DOCS_PRO_FILE|DIR|URL|BASENAME`. Providers read these directly.
 
@@ -514,6 +514,130 @@
       project-wide run now that `inc/Blocks` adds 12 more classes —
       `composer.json`'s `analyse` script now passes `--memory-limit=1G`.
 
+- **[D-027] Milestone M6 — Premium Admin Experience & Settings Engine.** Key
+  calls made building a reusable Settings Engine and a full "KMD Docs Pro"
+  top-level admin experience (Dashboard, Settings, Tools, System Health):
+  - **A `SettingsSection` is a pure field-schema declaration — no bespoke
+    sanitize/render code per section.** Each of the 12 built-in sections
+    (`inc/Admin/Settings/Sections/`) returns a declarative
+    `array<string, array{type, label, description?, default, choices?,
+    min?, max?}>` from `fields()`; `Services\SettingsService` derives the
+    full schema, defaults, and sanitizer generically from every registered
+    section by iterating that shape once. Adding a setting anywhere in the
+    plugin is a two-step change (declare the field, read
+    `SettingsService::get()` wherever it's needed) — never a new admin-page
+    template, mirroring the M5 block framework's "declare, don't hand-roll"
+    philosophy.
+  - **One `<form>`, not one form per tab.** All 12 sections' fields render
+    into the DOM at once (`Admin\SettingsPage`); JavaScript
+    (`assets/ts/admin/settings-tabs.ts`) only toggles which panel is
+    visible. This is why `SettingsService::sanitize()` can treat a `bool`
+    field's absence from the submitted payload as a real "unchecked" rather
+    than "a different tab was active" — every field is always present in
+    the POST body, checkbox semantics included, matching the same
+    long-standing pattern WordPress's own Settings API relies on for
+    `options.php` submissions.
+  - **Discovered and fixed a genuine circular-dependency risk**: `Admin\
+    ImportExportTool` needs `SettingsService` (to export/import the full
+    settings blob); `SettingsService` needs `SettingsRegistry`;
+    `SettingsRegistry` must eagerly build all 12 registered sections,
+    including `ImportExportSection`. Constructor-injecting
+    `ImportExportTool` directly into `ImportExportSection` would have made
+    building the registry depend on the tool depending on the registry — a
+    cycle the container's own guard would reject at resolution time. Fixed
+    by having `ImportExportSection` accept the `Container` itself and
+    resolve `ImportExportTool` lazily inside `custom_html()` (called only
+    after the registry has already finished building and been cached as a
+    singleton) rather than at construction time. Verified two ways since no
+    WordPress runtime exists in this sandbox to actually instantiate the
+    container: a Reflection-based standalone script walked every
+    constructor in the affected dependency graph and confirmed no cycle
+    exists, and a second functional harness exercised the real
+    `SettingsRegistry`/`SettingsService` classes end-to-end. The same
+    reasoning applies to `Services\HierarchyManager` (needed by
+    `DocumentService`, needed by `ImportExportTool`) and
+    `Services\DocumentService` itself, both of which read their one needed
+    setting (`hierarchy_cache_enabled`, `documents_per_page`/
+    `reading_speed_wpm`) directly via `Services\Options` — a dependency-free
+    leaf — rather than the full `SettingsService`, exactly the pattern
+    `ThemeService::brand_color()` already established in M3 for the same
+    reason (reading one flag shouldn't require pulling in an entire engine).
+  - **`brand_color` now belongs to `Admin\Settings\Sections\BrandingSection`**,
+    not `Core\Providers\RenderingProvider`'s inline
+    `kmd_docs_pro/settings/defaults`/`/schema` filter extension from M3 —
+    that extension was removed. The stored option key and consumer
+    (`ThemeService::brand_color()`) are unchanged, so this is a pure
+    ownership move, not a behavior change.
+  - **Branding/Appearance settings reuse `ThemeService::tokens()`** (the
+    exact mechanism `brand_color` already used) rather than inventing a
+    second settings-to-CSS pipeline: layout width, sidebar width, reader
+    content width, corner radius, shadows on/off, and the new secondary
+    accent color all become `--kmd-*` custom-property overrides emitted
+    through the same `kmd_docs_pro/theme/tokens` filter. Spacing density,
+    article text size, and typography ("system font" opt-out) don't map to
+    a single token override, so they instead set `data-kmd-density`/
+    `data-kmd-font-scale`/`data-kmd-typography` attributes on `<html>`,
+    consumed by new attribute-selector rules in
+    `assets/scss/frontend/_tokens.scss` — the same attribute-selector
+    pattern `data-kmd-theme` already used for light/dark mode.
+  - **A `Services\Analytics` seam, not a tracking backend.** The brief
+    explicitly sanctioned "placeholder architecture where real tracking is
+    not yet implemented" for Most Viewed/Searches Today/Failed Searches
+    Today. Each is a real method returning `null`/an empty list until an
+    integration hooks `kmd_docs_pro/analytics/most_viewed`,
+    `/analytics/searches_today`, or `/analytics/failed_searches_today` —
+    the Dashboard checks `has_view_tracking()`/`has_search_tracking()` to
+    render an honest empty state instead of a misleading zero.
+    `popular_categories()` is the one real (non-placeholder) method — it
+    just sorts by WordPress core's own per-term post counts, no tracking
+    needed.
+  - **Import/Export resolves categories/documents by slug, not ID**, since
+    post/term IDs are never portable across WordPress installs. Export
+    walks the category and document trees in parent-before-child order
+    (the same shape `tree()` already returns); import replays that order,
+    building a slug → new-ID map as it goes and resolving each new
+    document's `parent`/`category` references through it — the identical
+    technique `Services\DemoContentGenerator` (M4) already used for its own
+    category tree. Tags (non-hierarchical) are set by name directly via
+    `wp_set_object_terms()`, which auto-creates missing terms, so no
+    separate tag-resolution pass is needed. "Import: Demo content" (the
+    brief's own wording) is satisfied by linking to the existing M4
+    `Admin\DemoContentTool` page rather than duplicating its
+    capability/nonce-checked generation flow inside the importer.
+  - **The Settings page's `attachment` field type (logo/dark logo/favicon)
+    wraps WordPress core's own `wp.media()` frame** — `wp_enqueue_media()`
+    is called only on the Settings screen
+    (`Core\Providers\AdminProvider::boot()`), and `assets/ts/admin/
+    media-picker.ts` declares a minimal ambient `Window.wp.media` shape
+    (the same "usage-scoped ambient declaration for a package with no
+    bundled types" approach M5 used for `@wordpress/blocks`/
+    `@wordpress/block-editor`) rather than adding a third-party media
+    picker dependency.
+  - **`IconSprite` extracted from `RenderingProvider`'s inline
+    `Filesystem::read()` call**, now a small `Support\IconSprite` service
+    (bound as a singleton in `Core\Providers\AssetProvider`) reused by both
+    the M3 reader templates and every M6 admin page — one read-and-cache
+    implementation instead of two copies (hard rule #3).
+  - **A dedicated top-level "KMD Docs Pro" admin menu, entirely separate
+    from the existing `edit.php?post_type=kmd_doc` Documents menu.** The M2
+    Documents menu (with its M4 Demo Content and M5 Convert Shortcodes
+    submenus) is untouched; Dashboard/Settings/Tools/System Health are new
+    top-level pages under their own branded menu
+    (`dashicons-book-alt` — the one Dashicon this milestone's "no Dashicons
+    except the single admin menu icon" instruction allows), each extending
+    a shared `Admin\AbstractAdminPage` (icon sprite inlined once, a
+    consistent header) so a future admin page needs only to implement
+    `render_body()`.
+  - **The M6 admin bundle uses no third-party admin UI framework** — tab
+    switching, the color-field sync, and the media picker are ~150 lines of
+    hand-written, dependency-free TypeScript total (~2.1KB minified),
+    consistent with the M3 frontend bundle's own no-framework approach.
+  - **No "custom JS" settings field was added**, unlike the brief's
+    implied parity between CSS and JS injection — an arbitrary
+    script-injection setting is a real XSS-adjacent risk surface the brief
+    never explicitly asked for, so it wasn't invented speculatively
+    (SECURITY_GUIDE.md: sanitize every option; hard rule #7).
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -548,7 +672,19 @@ completes, not previously documented since reindexing itself didn't exist
 before M4). **New in M5**: `kmd_docs_pro/blocks/register` (filters
 `Blocks\BlockRegistry` after every built-in block is added — call `->add()`
 to register more), `kmd_docs_pro/blocks/register_patterns` (filters
-`Blocks\PatternRegistry` after every built-in pattern is added).
+`Blocks\PatternRegistry` after every built-in pattern is added). **New in
+M6**: `kmd_docs_pro/settings/register` (filters
+`Admin\Settings\SettingsRegistry` after every built-in section is added —
+call `->add()` to register a custom `SettingsSection`),
+`kmd_docs_pro/settings/updated` (array $new, array $old — documented in
+HOOKS_REFERENCE.md since M1 but only wired up now, fired by
+`SettingsService::update()`), `kmd_docs_pro/analytics/most_viewed` (list,
+int $limit), `kmd_docs_pro/analytics/searches_today` (int|null),
+`kmd_docs_pro/analytics/failed_searches_today` (int|null — all three are
+`Services\Analytics`'s tracking-backend integration seam, empty/null by
+default). `kmd_docs_pro/admin/screens` (list — existed since M1, dormant
+until this milestone actually populated it with the new top-level menu's
+hook suffixes).
 
 ## Container cheat-sheet
 
@@ -559,7 +695,7 @@ to register more), `kmd_docs_pro/blocks/register_patterns` (filters
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M5)
+## Folder tree (M6)
 
 ```
 kmd-docs-pro/
@@ -567,34 +703,35 @@ kmd-docs-pro/
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2; M5: analyse script passes --memory-limit=1G)
-├── package.json              # Vite/TS/SCSS build tooling (v0.6.0) — M5: +@wordpress/{blocks,block-editor,components,element,i18n} devDeps
-├── vite.config.js            # M5: +editor/editor-style entries; wordpressExternals() Rollup plugin (enforce: 'pre') externalizes @wordpress/* against window.wp.*
-├── .phpcs.xml / .phpstan.neon      # M5: +./blocks (phpcs only — inc/Blocks is already covered by phpstan's `inc` path)
+├── package.json              # Vite/TS/SCSS build tooling (v0.7.0)
+├── vite.config.js            # M6: +admin/admin-style entries; wordpressExternals() Rollup plugin (M5, unrelated to the admin bundle) externalizes @wordpress/* against window.wp.*
+├── .phpcs.xml / .phpstan.neon      # unchanged this milestone — inc/Admin/Settings (M6) is already covered by the existing `inc` path in both
 ├── config/
-│   └── app.php               # app config (name, slug, asset entries incl. M5 editor/editor_style, rest ns)
+│   └── app.php               # app config (name, slug, asset entries incl. M6 admin/admin_style, rest ns)
 ├── logs/                     # runtime logs (ships with .gitkeep only)
 ├── blocks/                   # M5 — one subdir per block, block.json only (apiVersion 3, category "kmd-docs-pro")
 │   ├── callout/, badge/, divider/, card/, card-grid/,
 │   ├── accordion/, accordion-item/, tabs/, tab/,
 │   └── code/, code-group/, api-endpoint/
 ├── templates/                 # M3 — theme-overridable at get_stylesheet_directory()/kmd-docs-pro/{name}.php
-│   ├── single-kmd-doc.php     # full <!DOCTYPE html> document, not get_header()/get_footer()
-│   ├── archive-kmd-doc.php    # docs home/archive, real empty state
+│   ├── single-kmd-doc.php     # full <!DOCTYPE html> document — M6: +favicon link, +custom_css style block, +debug comment, +density/font-scale/typography attrs, +show_reading_progress gate
+│   ├── archive-kmd-doc.php    # docs home/archive, real empty state — same M6 additions as single-kmd-doc.php
 │   └── partials/
-│       ├── sidebar.php, topbar.php, toc-rail.php, breadcrumb.php,
-│       │   prev-next.php, search-modal.php
-│       └── components/        # 22 partials — 21 from M3 + divider.php (M5); every M5 block renders through one of these, same as its shortcode
+│       ├── sidebar.php        # M6: +logo/dark-logo image swap, +sticky/static class, +collapsed_default
+│       ├── toc-rail.php       # M6: +toc_behavior data attr, +show_feedback_widget gate
+│       ├── search-modal.php   # M6: +debounce_ms/history_enabled data attrs
+│       ├── topbar.php, breadcrumb.php, prev-next.php
+│       └── components/        # 22 partials — M6: gallery.php (+max_columns var), gallery-item.php (+lazy), video.php (+autoplay_muted)
 ├── assets/
-│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M5: +lightbulb (tip callout), +plus
+│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons (dashboard, settings, palette, droplet, layout, code, image, compass, gauge, tool, terminal, exchange, refresh, trash, server, activity, shield, upload) — 50 symbols total
 │   ├── scss/
-│   │   ├── frontend/           # tokens, base, layout, sidebar, topbar, prose, components (M5: +divider), code (M5: +line-highlight overlay, +wrap), search-modal, home
-│   │   └── editor/              # M5 — editor-canvas-only chrome (RichText/PlainText placeholders, inline-edit affordances); component styling itself reuses the frontend `style` handle, not duplicated here
+│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules), base, layout (M6: +sidebar--static), sidebar (M6: +logo-image swap), topbar, prose, components (M6: badge--new uses accent-secondary), code, search-modal, home
+│   │   ├── editor/              # M5 — editor-canvas-only chrome; unchanged this milestone
+│   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states
 │   └── ts/
-│       ├── frontend/            # dom, sidebar, theme, toc, search, tabs, copy, tables, video, highlight, main
-│       └── editor/               # M5 — no-JSX (createElement), one folder per block
-│           ├── main.ts            # imports all 12 block modules for side effects
-│           ├── shared/             # types.ts (EditProps<A>), innerBlocks.ts (saveInnerBlocks()), wordpress-shims.d.ts (ambient @wordpress/{blocks,block-editor} types — no top-level import/export, see D-026)
-│           └── {callout,badge,divider,card,card-grid,accordion,accordion-item,tabs,tab,code,code-group,api-endpoint}/index.ts
+│       ├── frontend/            # dom, sidebar, theme, toc (M6: +toc_behavior gate), search (M6: +debounce/history from data attrs), tabs, copy, tables, video (M6: +autoplay_muted), highlight, main
+│       ├── editor/               # M5 — no-JSX (createElement), one folder per block; unchanged this milestone
+│       └── admin/                # M6 — main.ts (entry), settings-tabs.ts (panel switching + ?tab= sync), media-picker.ts (wraps wp.media(), ambient Window.wp.media shim), color-picker.ts (native color input <-> hidden value sync)
 └── inc/
     ├── Core/
     │   ├── Plugin.php                 # composition root + lifecycle
@@ -615,13 +752,13 @@ kmd-docs-pro/
     │   │   ├── DatabaseProvider.php   # CPT/taxonomy registration, migrations, repository bindings (M2)
     │   │   ├── CoreProvider.php       # core service bindings + i18n + upgrade
     │   │   ├── DocumentationProvider.php  # service bindings, admin hooks, REST route registration (M2)
-    │   │   ├── SettingsProvider.php   # settings option foundation
-    │   │   ├── AssetProvider.php      # asset mechanism (manifest, module tag)
-    │   │   ├── FrontendProvider.php   # reader enqueue policy + is_reader_context (now live)
-    │   │   ├── AdminProvider.php      # admin enqueue policy
+    │   │   ├── SettingsProvider.php   # M6 — rewritten: binds SettingsRegistry (12 sections) + SettingsService, registers the option with WP's Settings API delegating to SettingsService
+    │   │   ├── AssetProvider.php      # asset mechanism (manifest, module tag) — M6: +IconSprite singleton
+    │   │   ├── FrontendProvider.php   # reader enqueue policy + is_reader_context — M6: +admin_bar_menu "View Documentation" link
+    │   │   ├── AdminProvider.php      # M6 — rewritten: registers AdminMenu/SettingsPage/ToolsPage hooks, admin bundle enqueue policy, wp_enqueue_media() on the Settings screen
     │   │   ├── RestProvider.php       # REST namespace + route seam
-    │   │   ├── HealthProvider.php     # diagnostics + Site Health
-    │   │   ├── RenderingProvider.php  # M3 — binds rendering services, template_redirect takeover, brand_color settings extension
+    │   │   ├── HealthProvider.php     # M6: +6 checks (database_tables, search_index, permalinks, uploads_writable, scheduled_events, rest_api)
+    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027)
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   │   └── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
     │   └── Lifecycle/
@@ -644,7 +781,7 @@ kmd-docs-pro/
     ├── Repositories/                  # M2 — all persistence for one storage unit
     │   ├── DocumentRepository.php     # WP_Post/WP_Query, no raw SQL — M4: +keywords/aliases meta sync
     │   ├── CategoryRepository.php     # term API, no raw SQL
-    │   ├── DocVersionRepository.php   # $wpdb->prepare() against kmd_docs_versions
+    │   ├── DocVersionRepository.php   # $wpdb->prepare() against kmd_docs_versions — M6: +count_all()/count_versioned_documents() (Dashboard version overview)
     │   └── SearchIndexRepository.php  # M4 — $wpdb->prepare() against kmd_docs_search_index
     ├── Rest/                          # M2
     │   ├── AbstractController.php     # shared kmd_docs_pro/rest/permission/{route} filter
@@ -655,7 +792,20 @@ kmd-docs-pro/
     │   ├── DocumentColumns.php        # columns/sort/filter/bulk actions/quick-edit UI
     │   ├── DocumentMetaBox.php        # meta box UI + the sole save_post_kmd_doc handler — M4: +keywords/aliases fields
     │   ├── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
-    │   └── ShortcodeMigrationTool.php # M5 — per-document "Convert Shortcodes to Blocks" row action, admin-post.php handler
+    │   ├── ShortcodeMigrationTool.php # M5 — per-document "Convert Shortcodes to Blocks" row action, admin-post.php handler
+    │   ├── Screens.php                # M6 — page-slug constants + url() helper, the one place a slug is a literal string
+    │   ├── AbstractAdminPage.php       # M6 — shared page shell: icon sprite inlined once, render_header(), icon() helper
+    │   ├── AdminMenu.php               # M6 — registers the top-level "KMD Docs Pro" menu + 4 submenus (Dashboard/Settings/Tools/Health)
+    │   ├── DashboardPage.php           # M6 — welcome panel, quick actions, 6 real-data widgets
+    │   ├── SettingsPage.php            # M6 — generic tabbed settings form, one <form> for all 12 sections, field-type renderer
+    │   ├── ToolsPage.php               # M6 — rebuild index / regenerate demo / clear caches / debug export
+    │   ├── HealthPage.php              # M6 — full Health registry table + environment info + optional REST route list
+    │   ├── ImportExportTool.php        # M6 — real JSON export/import of settings/categories/documents/versions
+    │   └── Settings/                   # M6 — the Settings Engine
+    │       ├── Contracts/SettingsSection.php   # slug()/label()/icon()/description()/fields()/custom_html()
+    │       ├── AbstractSettingsSection.php      # default description()/custom_html() ('')
+    │       ├── SettingsRegistry.php             # holds registered sections, field() cross-section lookup
+    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media, Navigation, Performance, Advanced, Developer, ImportExport
     ├── Blocks/                        # M5 — Gutenberg block framework (ARCHITECTURE.md §7a)
     │   ├── Contracts/Block.php        # name()/metadata_path()/render()
     │   ├── AbstractBlock.php          # base class — protected const SLUG is the only per-block override needed for name()/metadata_path()
@@ -674,35 +824,38 @@ kmd-docs-pro/
     │   └── MigrationInterface.php
     ├── Security/
     │   ├── Capabilities.php           # custom caps + role grants (full granular set since M2)
-    │   └── Nonces.php                 # namespaced nonces — M5: +url() (wp_nonce_url() wrapper, used by ShortcodeMigrationTool's row action)
+    │   └── Nonces.php                 # namespaced nonces — M5: +url() (wp_nonce_url() wrapper, used by ShortcodeMigrationTool's/ImportExportTool's row/link actions)
     ├── Services/
-    │   ├── Options.php                # prefixed options
+    │   ├── Options.php                # prefixed options — M6: the safe leaf-dependency read path for HierarchyManager/DocumentService (see D-027)
     │   ├── Cache.php                  # object cache wrapper
     │   ├── Transients.php             # transient wrapper
-    │   ├── AssetService.php           # Vite manifest → enqueue — M5: +register_entry()/register_style() (register without enqueuing, for block.json handle references)
+    │   ├── AssetService.php           # Vite manifest → enqueue — M5: +register_entry()/register_style()
     │   ├── Health.php                 # health registry
     │   ├── SlugManager.php            # M2 — unique slugs via WP core collision detection
     │   ├── UrlManager.php             # M2 — permalink/edit/REST links
-    │   ├── HierarchyManager.php       # M2 — cached tree, breadcrumbs, prev/next
-    │   ├── DocumentService.php        # M2 — sanitized document CRUD orchestration
+    │   ├── HierarchyManager.php       # M2 — cached tree, breadcrumbs, prev/next — M6: hierarchy_cache_enabled gate via Options (not SettingsService, see D-027)
+    │   ├── DocumentService.php        # M2 — sanitized document CRUD orchestration — M6: documents_per_page/reading_speed_wpm via Options
     │   ├── CategoryService.php        # M2 — sanitized category CRUD orchestration
     │   ├── VersionManager.php         # M2 — snapshot-only version foundation
     │   ├── RenderingService.php       # M3 — view-model/render/output filter pipeline
-    │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script
+    │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script — M6: +9 Appearance/Branding token overrides, logo/favicon URLs, density/font-scale/typography, default_theme_mode
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
     │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time
-    │   ├── ShortcodeService.php       # M3 — registers 21 shortcode tags — M5: +kmd_divider, +tip callout type, +code numbers/highlight/wrap atts
-    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer (the ONLY writer of kmd_docs_search_index)
-    │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads, snippet highlighting, recent searches
+    │   ├── ShortcodeService.php       # M3 — registers 21 shortcode tags — M6: SettingsService-backed defaults for code language/numbers/wrap, gallery columns/lazy-load, video autoplay-muted
+    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService
+    │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads — M6: result-count/cache-ttl/history/highlighting via SettingsService
     │   ├── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
-    │   └── ShortcodeMigrator.php      # M5 — converts the 11 TAG_MAP shortcode tags to block-comment form, recursively; unlisted tags round-trip untouched
+    │   ├── ShortcodeMigrator.php      # M5 — converts the 11 TAG_MAP shortcode tags to block-comment form, recursively; unlisted tags round-trip untouched
+    │   ├── SettingsService.php        # M6 — the Settings Engine: defaults()/schema()/sanitize()/update()/get(), derived generically from every registered SettingsSection
+    │   └── Analytics.php              # M6 — most_viewed()/searches_today()/failed_searches_today() (real hookable seam, empty until a tracker is wired), popular_categories() (real data)
     ├── Support/
     │   ├── Paths.php                  # filesystem paths (traversal-safe) — M5: +blocks() for block.json lookup
     │   ├── Urls.php                   # URL builder
-    │   ├── Sanitizer.php              # input sanitization — M5: +line_range() (parses "1,3-5,9" into a sorted/deduped list<int>)
+    │   ├── Sanitizer.php              # input sanitization — M5: +line_range() — M6: +select()/attachment_id()/css()
     │   ├── Request.php                # superglobal access
     │   ├── Response.php               # REST/JSON responses
-    │   └── Filesystem.php             # WP_Filesystem wrapper
+    │   ├── Filesystem.php             # WP_Filesystem wrapper
+    │   └── IconSprite.php             # M6 — extracted from RenderingProvider's inline read; reused by every admin page + the reader templates
     └── Helpers/
         └── functions.php             # kmd_docs_pro(), kmd_docs_pro_container()
 ```
@@ -787,3 +940,25 @@ kmd-docs-pro/
   don't override a real `WP_REST_Controller` parent method) — the same
   patterns will recur in any future custom-table-repository or REST-route
   work.
+- **Before adding `Services\SettingsService` as a new dependency anywhere,
+  check whether that class is reachable from `Admin\ImportExportTool`'s own
+  dependency chain** (`DocumentService`/`CategoryService`/`HierarchyManager`/
+  `CategoryRepository`/`DocumentRepository`/`DocVersionRepository`/`Nonces`)
+  — if it is, depend on `Services\Options` directly instead (read the one
+  key you need with a `stored[$key] ?? $default` pattern) to avoid
+  recreating the circular dependency D-027 found and fixed. Any *other*
+  class is safe to inject `SettingsService` into directly.
+- **A new `SettingsSection` must never require a constructor dependency
+  that itself (transitively) needs `SettingsService`/`SettingsRegistry`** —
+  `SettingsRegistry`'s factory closure builds every registered section
+  eagerly, so such a dependency is instantiated *while the registry is
+  still being built*, before it's cached. If a section genuinely needs a
+  heavy service, follow `ImportExportSection`'s pattern: accept
+  `Core\Container` instead and resolve the heavy dependency lazily inside
+  `custom_html()`/wherever it's actually used, never in the constructor.
+- **The Settings page renders every section's fields into one `<form>`**
+  (`Admin\SettingsPage`) — a new field type's renderer must not assume it's
+  the only thing on the page, and `SettingsService::sanitize()`'s "absent
+  bool key means unchecked, not a different tab" rule (see D-027) depends on
+  this staying true. Don't split the settings form into multiple per-tab
+  `<form>` elements without re-deriving that rule.

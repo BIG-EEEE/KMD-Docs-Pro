@@ -1,0 +1,85 @@
+// Settings page tab strip + panels (`assets/ts/admin/settings-tabs.ts` only
+// toggles `hidden`/`is-active` — no markup is rebuilt client-side).
+
+.kmd-settings {
+	display: flex;
+	gap: var(--kmd-space-6);
+}
+
+.kmd-settings__tabs {
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	gap: 2px;
+	width: 200px;
+}
+
+.kmd-settings__tab {
+	align-items: center;
+	background: transparent;
+	border: 0;
+	border-radius: var(--kmd-radius-md);
+	color: var(--kmd-color-text-muted);
+	cursor: pointer;
+	display: flex;
+	font-size: var(--kmd-fs-sm);
+	font-weight: var(--kmd-fw-ui);
+	gap: var(--kmd-space-2);
+	padding: var(--kmd-space-2) var(--kmd-space-3);
+	text-align: left;
+
+	&:hover {
+		background: var(--kmd-color-surface);
+		color: var(--kmd-color-text);
+	}
+
+	&.is-active {
+		background: color-mix(in srgb, var(--kmd-color-accent) 10%, transparent);
+		color: var(--kmd-color-accent);
+	}
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+.kmd-settings__form {
+	flex: 1;
+	min-width: 0;
+}
+
+.kmd-settings__panel {
+	background: var(--kmd-color-bg);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-lg);
+	padding: var(--kmd-space-5);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.kmd-settings__panel-description {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-sm);
+	margin: 0 0 var(--kmd-space-5);
+}
+
+.kmd-import-export {
+	display: grid;
+	gap: var(--kmd-space-4);
+}
+
+@media (width <= 782px) {
+	.kmd-settings {
+		flex-direction: column;
+	}
+
+	.kmd-settings__tabs {
+		flex-direction: row;
+		flex-wrap: wrap;
+		width: auto;
+	}
+}

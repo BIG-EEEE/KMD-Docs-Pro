@@ -12,12 +12,15 @@
  * `aria-expanded`/`aria-controls`/`aria-activedescendant` input, wired by
  * `search.ts`.
  *
+ * @var int  $debounce_ms     Search settings' configured debounce (ms).
+ * @var bool $history_enabled Whether recent-search history is enabled.
+ *
  * @package KMD\DocsPro
  */
 
 declare(strict_types=1);
 ?>
-<div class="kmd-search-modal" data-kmd-component="search-modal" hidden>
+<div class="kmd-search-modal" data-kmd-component="search-modal" data-kmd-search-debounce="<?php echo esc_attr( (string) $debounce_ms ); ?>" data-kmd-search-history="<?php echo esc_attr( $history_enabled ? 'true' : 'false' ); ?>" hidden>
 	<div class="kmd-search-modal__backdrop" data-kmd-search-close></div>
 	<div class="kmd-search-modal__panel" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Search documentation', 'kmd-docs-pro' ); ?>">
 		<div class="kmd-search-modal__field">

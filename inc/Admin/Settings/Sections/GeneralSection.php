@@ -1,0 +1,68 @@
+<?php
+/**
+ * General settings section.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+namespace KMD\DocsPro\Admin\Settings\Sections;
+
+use KMD\DocsPro\Admin\Settings\AbstractSettingsSection;
+
+/**
+ * Uninstall behavior, list pagination, and the admin-bar shortcut.
+ *
+ * `delete_data_on_uninstall` is the one field carried over unchanged from
+ * the M1 settings foundation (`Core\Providers\SettingsProvider`'s original
+ * hardcoded schema) — same key, same default, same consumer
+ * ({@see \KMD\DocsPro\Core\Lifecycle\Uninstaller}), now declared here
+ * instead of inline in the provider.
+ */
+final class GeneralSection extends AbstractSettingsSection {
+
+	public function slug(): string {
+		return 'general';
+	}
+
+	public function label(): string {
+		return __( 'General', 'kmd-docs-pro' );
+	}
+
+	public function icon(): string {
+		return 'settings';
+	}
+
+	public function description(): string {
+		return __( 'Core plugin behavior.', 'kmd-docs-pro' );
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function fields(): array {
+		return array(
+			'documents_per_page'       => array(
+				'type'        => 'int',
+				'label'       => __( 'Documents per page', 'kmd-docs-pro' ),
+				'description' => __( 'Default page size for document listings that do not specify one explicitly.', 'kmd-docs-pro' ),
+				'default'     => 20,
+				'min'         => 5,
+				'max'         => 100,
+			),
+			'admin_bar_link'           => array(
+				'type'        => 'bool',
+				'label'       => __( 'Show a "View Documentation" link in the admin bar', 'kmd-docs-pro' ),
+				'description' => __( 'Adds a quick link to the documentation home for logged-in users.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'delete_data_on_uninstall' => array(
+				'type'        => 'bool',
+				'label'       => __( 'Delete all data on uninstall', 'kmd-docs-pro' ),
+				'description' => __( 'Permanently removes documents, categories, versions, the search index, and all settings when the plugin is deleted. This cannot be undone.', 'kmd-docs-pro' ),
+				'default'     => false,
+			),
+		);
+	}
+}

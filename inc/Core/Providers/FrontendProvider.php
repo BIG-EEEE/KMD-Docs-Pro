@@ -12,7 +12,10 @@ namespace KMD\DocsPro\Core\Providers;
 use KMD\DocsPro\Core\Config;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Core\ErrorHandler;
+use KMD\DocsPro\Database\Schema;
 use KMD\DocsPro\Services\AssetService;
+use KMD\DocsPro\Services\SettingsService;
+use WP_Admin_Bar;
 
 /**
  * Owns the public (reader) request context.
@@ -67,6 +70,43 @@ final class FrontendProvider extends AbstractServiceProvider {
 					}
 				);
 			}
+		);
+
+		add_action(
+			'admin_bar_menu',
+			static function ( WP_Admin_Bar $admin_bar ) use ( $container ): void {
+				$container->get( ErrorHandler::class )->guard(
+					static function () use ( $container, $admin_bar ): void {
+						self::add_admin_bar_link( $container, $admin_bar );
+					}
+				);
+			},
+			100
+		);
+	}
+
+	/**
+	 * Add a "View Documentation" admin-bar link (General setting).
+	 */
+	private static function add_admin_bar_link( Container $container, WP_Admin_Bar $admin_bar ): void {
+		$settings = $container->get( SettingsService::class );
+
+		if ( ! (bool) $settings->get( 'admin_bar_link', true ) ) {
+			return;
+		}
+
+		$link = get_post_type_archive_link( Schema::POST_TYPE );
+
+		if ( ! is_string( $link ) || '' === $link ) {
+			return;
+		}
+
+		$admin_bar->add_node(
+			array(
+				'id'    => 'kmd-docs-pro-view',
+				'title' => __( 'View Documentation', 'kmd-docs-pro' ),
+				'href'  => $link,
+			)
 		);
 	}
 

@@ -25,6 +25,12 @@
 	top: 0;
 	width: var(--kmd-sidebar-width);
 	z-index: 30;
+
+	// Navigation "Sticky sidebar" setting (M6) turned off.
+	&--static {
+		height: auto;
+		position: static;
+	}
 }
 
 .kmd-sidebar__close {

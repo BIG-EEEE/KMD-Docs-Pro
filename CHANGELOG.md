@@ -8,6 +8,83 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.7.0] — 2026-07-02
+
+**Milestone M6 — Premium Admin Experience & Settings Engine.** A reusable
+Settings Engine — declarative field-schema sections, generic sanitization
+and rendering, no per-field bespoke code — and a full "KMD Docs Pro"
+top-level admin experience (Dashboard, Settings, Tools, System Health),
+entirely separate from the existing Documents menu. Every number on the
+Dashboard and every settings field is real: live repository/service reads,
+genuine sanitize/persist/consume wiring, not sample data or inert controls.
+
+### Added
+
+- **Settings Engine**: `Admin\Settings\Contracts\SettingsSection` (a pure
+  field-schema declaration) + `SettingsRegistry` + `Services\SettingsService`,
+  which derives the full settings schema/defaults/sanitizer generically from
+  every registered section — adding a setting anywhere is a two-step change,
+  never a new admin-page template. 12 built-in sections, 42 fields total:
+  General, Appearance, Branding, Reader, Search, Editor, Media, Navigation,
+  Performance, Advanced, Developer, Import/Export.
+- **Branding/Appearance settings immediately affect the frontend** (the
+  brief's explicit requirement), via the same `ThemeService::tokens()`
+  mechanism `brand_color` used since M3: logo/dark-logo/favicon (Media
+  Library pickers), a secondary accent color, reader/layout/sidebar widths,
+  corner radius, shadows on/off, spacing density, "system font" typography
+  opt-out, and the default light/dark/system theme mode.
+- **Navigation/Reader/Search/Editor/Media/Performance settings wired into
+  real consumers**: sidebar collapse/sticky, TOC scroll-spy on/off,
+  breadcrumbs/prev-next/reading-progress on/off, article text size, reading
+  speed, search debounce/history/result-count/highlighting, Code
+  block/shortcode default language/line-numbers/wrap, gallery lazy-load/
+  column cap, video autoplay-muted, search cache TTL, document-tree cache
+  on/off, and reindex batch size.
+- **"KMD Docs Pro" top-level admin menu**: Dashboard (welcome panel, quick
+  actions, 6 real-data widgets), Settings (the tabbed Settings Engine UI),
+  Tools (rebuild search index / regenerate demo content / clear caches /
+  download debug report — every action calls an existing M1/M4 service),
+  and System Health (extends the M1 `Health` registry with 6 new checks:
+  database tables, search index coverage, permalinks, uploads writability,
+  WP-Cron, REST API reachability).
+- **Import/Export**: a real JSON export of settings/categories/documents/
+  version history, and an import of the same shape — categories/documents
+  resolved by slug in parent-before-child order (IDs aren't portable across
+  installs), tags set by name.
+- **Analytics foundation**: `Services\Analytics` — a real, hookable seam
+  (`kmd_docs_pro/analytics/most_viewed`/`searches_today`/
+  `failed_searches_today`) for view/search tracking no backend ships with
+  the plugin yet, plus one genuinely real method (`popular_categories()`).
+- **Admin asset pipeline**: a new `admin`/`admin-style` Vite entry pair
+  (~2.1KB JS / ~10KB CSS), loaded only on this plugin's own screens.
+  Settings-tab switching, the color-field sync, and the logo/favicon media
+  picker (wrapping WordPress core's own `wp.media()`) are hand-written,
+  dependency-free TypeScript — no third-party admin UI framework.
+- **50-symbol icon sprite**: 18 new admin-chrome icons (dashboard, settings,
+  palette, droplet, layout, code, image, compass, gauge, tool, terminal,
+  exchange, refresh, trash, server, activity, shield, upload).
+
+### Developer
+
+- `KMD_DOCS_PRO_VERSION` bumped to `0.7.0`; `package.json` follows.
+  `KMD_DOCS_PRO_DB_VERSION` is unchanged at `2` — every new setting lives in
+  the existing `kmd_docs_pro_settings` option, no schema changes.
+- `Core\Providers\SettingsProvider` and `AdminProvider` were both rewritten;
+  `RenderingProvider`'s M3-era inline `brand_color` settings-filter
+  extension was removed in favor of `BrandingSection` owning that field
+  directly (same stored key, same consumer — a pure ownership move).
+- `Support\IconSprite` was extracted from `RenderingProvider`'s inline
+  sprite read (now a singleton bound by `AssetProvider`), reused by every
+  M6 admin page and the M3 reader templates.
+- A genuine circular-dependency risk was found and fixed during
+  development: `Admin\ImportExportTool` needs `SettingsService`, which
+  needs `SettingsRegistry`, which needs to build
+  `Admin\Settings\Sections\ImportExportSection` — resolved by having that
+  section resolve `ImportExportTool` lazily from the container rather than
+  via constructor injection, and by having `Services\HierarchyManager`/
+  `DocumentService` read their one needed setting via `Services\Options`
+  directly rather than the full engine (see AI_MEMORY D-027).
+
 ## [0.6.0] — 2026-07-02
 
 **Milestone M5 — Premium Gutenberg Experience & Native Documentation

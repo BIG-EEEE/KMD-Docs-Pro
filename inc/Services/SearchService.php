@@ -29,8 +29,6 @@ use KMD\DocsPro\Support\Sanitizer;
  */
 final class SearchService {
 
-	private const CACHE_TTL = 60;
-
 	private const OVER_FETCH_MULTIPLIER = 3;
 
 	private const RECENT_META_KEY = '_kmd_recent_searches';
@@ -53,6 +51,8 @@ final class SearchService {
 
 	private Sanitizer $sanitizer;
 
+	private SettingsService $settings;
+
 	public function __construct(
 		SearchIndexRepository $index,
 		SearchIndexer $indexer,
@@ -61,7 +61,8 @@ final class SearchService {
 		UrlManager $urls,
 		Cache $cache,
 		Options $options,
-		Sanitizer $sanitizer
+		Sanitizer $sanitizer,
+		SettingsService $settings
 	) {
 		$this->index     = $index;
 		$this->indexer   = $indexer;
@@ -71,6 +72,7 @@ final class SearchService {
 		$this->cache     = $cache;
 		$this->options   = $options;
 		$this->sanitizer = $sanitizer;
+		$this->settings  = $settings;
 	}
 
 	/**
@@ -80,8 +82,9 @@ final class SearchService {
 	 * @return array{items: list<SearchHit>, total: int, query: string}
 	 */
 	public function search( array $args ): array {
-		$query = $this->sanitizer->text( $args['q'] ?? '' );
-		$limit = max( 1, min( 50, $this->sanitizer->int( $args['limit'] ?? 10 ) ) );
+		$query         = $this->sanitizer->text( $args['q'] ?? '' );
+		$default_limit = $this->sanitizer->int( $this->settings->get( 'search_result_count', 10 ) );
+		$limit         = max( 1, min( 50, $this->sanitizer->int( $args['limit'] ?? $default_limit ) ) );
 
 		if ( '' === $query ) {
 			return array(
@@ -97,10 +100,12 @@ final class SearchService {
 		$result = $this->cache->remember(
 			$cache_key,
 			fn (): array => $this->execute( $query, $limit, $can_see_drafts ),
-			self::CACHE_TTL
+			max( 1, $this->sanitizer->int( $this->settings->get( 'search_cache_ttl', 60 ) ) )
 		);
 
-		$this->record_recent( $query );
+		if ( (bool) $this->settings->get( 'search_history_enabled', true ) ) {
+			$this->record_recent( $query );
+		}
 
 		return $result;
 	}
@@ -185,7 +190,7 @@ final class SearchService {
 	 * @return list<string>
 	 */
 	public function recent_searches(): array {
-		if ( ! is_user_logged_in() ) {
+		if ( ! is_user_logged_in() || ! (bool) $this->settings->get( 'search_history_enabled', true ) ) {
 			return array();
 		}
 
@@ -389,13 +394,15 @@ final class SearchService {
 
 		$escaped = esc_html( $text );
 
-		foreach ( $terms as $term ) {
-			if ( '' === $term ) {
-				continue;
-			}
+		if ( (bool) $this->settings->get( 'search_highlighting', true ) ) {
+			foreach ( $terms as $term ) {
+				if ( '' === $term ) {
+					continue;
+				}
 
-			$pattern = '/(' . preg_quote( esc_html( $term ), '/' ) . ')/iu';
-			$escaped = (string) preg_replace( $pattern, '<mark>$1</mark>', $escaped );
+				$pattern = '/(' . preg_quote( esc_html( $term ), '/' ) . ')/iu';
+				$escaped = (string) preg_replace( $pattern, '<mark>$1</mark>', $escaped );
+			}
 		}
 
 		return $escaped;

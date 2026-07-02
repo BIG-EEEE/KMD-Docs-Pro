@@ -41,34 +41,42 @@ Providers, current status:
 `LoggingProvider`, `DatabaseProvider`, `CoreProvider`, `DocumentationProvider`,
 `SearchProvider`, `RenderingProvider`, `BlocksProvider`, `SettingsProvider`,
 `AssetProvider`, `FrontendProvider`, `AdminProvider`, `RestProvider`,
-`HealthProvider` — all real (M1 + M2 + M3 + M4 + M5). `DatabaseProvider` owns
+`HealthProvider` — all real (M1–M6). `DatabaseProvider` owns
 the `kmd_doc` post type/taxonomies/tables/migrations/repositories;
 `DocumentationProvider` owns the document/category service layer, admin
 list-screen wiring, and REST controller registration; `RenderingProvider`
-(M3) owns the `template_redirect` reader takeover, the rendering/theme/
-heading-processing/view-factory/shortcode services, and extends the settings
-schema with `brand_color`; `SearchProvider` (M4) owns the search indexer/
-service/controller, keeps the inverted index in sync with every document
-save/trash/delete, registers the `/search/*` REST routes, and wires the demo
-content admin tool. `BlocksProvider` (M5) owns the Gutenberg block framework
-— see §7a. Still planned: `MediaProvider`, `VersionProvider` (a full engine
-beyond the M2 snapshot foundation), `I18nProvider`. (`ThemeProvider` from an
-earlier draft is superseded — theming is `Services\ThemeService`, bound and
-booted by `RenderingProvider`, not a separate provider; there is no product
-need for the two to be split.)
+(M3) owns the `template_redirect` reader takeover and the rendering/theme/
+heading-processing/view-factory/shortcode services (its M3-era `brand_color`
+settings-filter extension was removed in M6 — see below); `SearchProvider`
+(M4) owns the search indexer/service/controller, keeps the inverted index in
+sync with every document save/trash/delete, registers the `/search/*` REST
+routes, and wires the demo content admin tool. `BlocksProvider` (M5) owns
+the Gutenberg block framework — see §7a. `SettingsProvider` (M6, rewritten)
+owns the full Settings Engine — see §7b. `AdminProvider` (M6, rewritten) now
+owns the "KMD Docs Pro" top-level admin menu and the new admin bundle's
+enqueue policy, in addition to its M1 enqueue-mechanism role. Still planned:
+`MediaProvider`, `VersionProvider` (a full engine beyond the M2 snapshot
+foundation), `I18nProvider`. (`ThemeProvider` from an earlier draft is
+superseded — theming is `Services\ThemeService`, bound and booted by
+`RenderingProvider`, not a separate provider; there is no product need for
+the two to be split.)
 
-Boot order matters for three pairs: `DatabaseProvider` boots before
+Boot order matters for two pairs: `DatabaseProvider` boots before
 `CoreProvider` so its migrations are registered with the `Migrator` before
 `CoreProvider`'s boot triggers the in-place upgrade check (AI_MEMORY D-018);
-`RenderingProvider` boots before `SettingsProvider` so its `brand_color`
-extension to `kmd_docs_pro/settings/defaults`/`/schema` is in place before
-settings are seeded (AI_MEMORY D-024); `BlocksProvider`'s own `boot()`
-registers its editor/style asset handles at `init` priority 5, one priority
-tick before it registers block types at `init` priority 10, since
-`register_block_type()`'s `editorScript`/`style`/`editorStyle` string-handle
-references only take effect for handles that already exist (AI_MEMORY
-D-026). `SearchProvider` boots after `DocumentationProvider` (it indexes
-that layer's data) but this is not a hard ordering constraint — its `boot()`
+`BlocksProvider`'s own `boot()` registers its editor/style asset handles at
+`init` priority 5, one priority tick before it registers block types at
+`init` priority 10, since `register_block_type()`'s `editorScript`/`style`/
+`editorStyle` string-handle references only take effect for handles that
+already exist (AI_MEMORY D-026). `RenderingProvider` no longer needs to boot
+before `SettingsProvider` — that M3/M5-era constraint existed only because
+`RenderingProvider` extended the settings schema with `brand_color` via a
+filter; M6 made `Admin\Settings\Sections\BrandingSection` that field's
+single source of truth instead (AI_MEMORY D-027), so the filter extension
+was removed and this ordering pair no longer applies (`Plugin::PROVIDERS`
+keeps the same order regardless — no reason to reshuffle a working list).
+`SearchProvider` boots after `DocumentationProvider` (it indexes that
+layer's data) but this is not a hard ordering constraint — its `boot()`
 only registers hooks for later lifecycle events, so registering it anywhere
 after `DocumentationProvider` would work equally well. Registration order
 never matters (every provider registers before any boots).
@@ -78,7 +86,7 @@ never matters (every provider registers before any boots).
 |---|---|---|
 | Bootstrap | root `kmd-docs-pro.php` | Guards, constants, handoff |
 | Core | `inc/Core` | Plugin, Container, Providers, lifecycle, contracts |
-| Admin | `inc/Admin` | List-screen columns/sorting/filtering/bulk actions, meta boxes, shortcode migration tool (thin, `Bootable`) |
+| Admin | `inc/Admin` | List-screen columns/sorting/filtering/bulk actions, meta boxes, shortcode migration/import-export tools (thin, `Bootable`), the "KMD Docs Pro" top-level admin pages and the Settings Engine (`inc/Admin/Settings`, M6) |
 | REST | `inc/Rest` | `WP_REST_Controller` subclasses (+ shared `AbstractController`), schema, permissions |
 | Blocks | `inc/Blocks` | Gutenberg block framework — contracts, `AbstractBlock`, concrete blocks, `BlockRegistry`, `PatternRegistry`, `BlockCommentBuilder`, `DocumentationPatterns` (M5) |
 | Services | `inc/Services` | Business logic / "engines" |
@@ -101,8 +109,9 @@ draft of this table were never built; admin request handling lives in
 - **View Assembly** (`DocumentViewFactory`, M3 — implemented) — builds the cached per-document view-model (keyed by post ID + modified time via `Services\Cache`) and the `popular()`/`recently_updated()` navigation lists.
 - **Content Components** (`ShortcodeService`, M3 — implemented) — registers 21 shortcode tags backing the 20 named content components in COMPONENT_LIBRARY.md; each delegates to an overridable `templates/partials/components/*.php` partial. Gutenberg blocks (M5, §7a) render through the exact same partials rather than duplicating markup (AI_MEMORY D-026).
 - **Search Engine** (`SearchIndexer` + `SearchService` + `SearchIndexRepository`, M4 — implemented) — write/read split mirroring `DocumentService`/`DocumentRepository`: `SearchIndexer` tokenizes and writes the inverted index (one row per `doc_id`/`term`/`field`, weighted title > alias > heading > keyword > excerpt > category/tag > slug > body), kept in sync incrementally by `SearchProvider` on every document save/trash/delete, with a batched full-reindex path; `SearchService` only ever reads it, returning ranked, visibility-filtered `SearchHit[]` with escaped-and-highlighted snippets, a prefix-expansion partial-match fallback, and 60-second result caching. The M3 search modal (`templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`) now calls the real `GET /search` endpoint.
-- **Settings Engine** (`SettingsService`) — typed settings registry with schema, validation, defaults; single option `kmd_docs_pro_settings`. Gained a `brand_color` key in M3, extended by `RenderingProvider` (must boot before `SettingsProvider`, AI_MEMORY D-024).
-- **Media Engine** (`MediaService`, planned) — handles doc images/attachments, responsive sizes, and safe embeds. M3's content components (image gallery, video embed) render inline media directly; a dedicated media-management engine is still M7 scope.
+- **Settings Engine** (`SettingsService`, M6 — implemented, see §7b) — derives the full settings schema/defaults/sanitizer generically from every registered `Admin\Settings\Contracts\SettingsSection`; single option `kmd_docs_pro_settings`. `brand_color` (M3) now lives in `BrandingSection`, its original source of truth.
+- **Analytics** (`Services\Analytics`, M6 — implemented) — a real, hookable seam (`kmd_docs_pro/analytics/*` filters) for view/search-volume tracking no backend ships with the plugin yet, plus one genuinely real method (`popular_categories()`) needing no external tracker. Consumed by the Dashboard's stat widgets.
+- **Media Engine** (`MediaService`, planned) — handles doc images/attachments, responsive sizes, and safe embeds. M3's content components (image gallery, video embed) render inline media directly, tunable via M6's Media settings section; a dedicated media-management engine is still M7 scope.
 - **Theme Engine** (`ThemeService`, M3 — implemented) — resolves brand-color override → CSS custom properties (`kmd_docs_pro/theme/tokens` filter); light/dark/system persisted client-side (`assets/ts/frontend/theme.ts`) with a synchronous FOUC-prevention bootstrap script (`ThemeService::bootstrap_script()`).
 - **Version Engine** (`VersionService` + `DocVersionRepository`, M7 — planned beyond the M2 snapshot foundation) — snapshots doc revisions, exposes a version switcher, diffs.
 - **Asset Pipeline** (`AssetService`) — reads `dist/manifest.json`, enqueues hashed JS/CSS with correct dependencies and `defer`/`type=module`.
@@ -176,6 +185,94 @@ Video Embed, Image Gallery) stay shortcode-only for now — a deliberate
 KNOWN_LIMITATIONS.md). The framework above makes adding each of them a
 three-step, same-shape change.
 
+## 7b. Settings Engine & Admin Experience (M6 — implemented)
+
+**Contract.** `Admin\Settings\Contracts\SettingsSection` declares `slug()`,
+`label()`, `icon()`, `description()`, `fields()` (a `string => array` map:
+`type`, `label`, `description?`, `default`, plus `choices`/`min`/`max` where
+the type needs them), and `custom_html()` (escaped extra markup after the
+generated fields, '' by default). A section is a pure declaration — it never
+touches sanitization, persistence, or WordPress hooks directly.
+`Admin\Settings\AbstractSettingsSection` supplies the two optional methods,
+so a typical section only implements the first four.
+
+**The engine is generic, not per-field.** `Services\SettingsService` derives
+`defaults()`/`schema()` by iterating every registered section's `fields()`
+once; `sanitize()` walks the resulting schema and dispatches by declared
+`type` (`bool`, `int`, `text`, `textarea`, `css`, `url`, `color`, `select`,
+`attachment`) — adding a new field anywhere in the plugin never requires
+new sanitization code, only a new field declaration. `bool` fields resolve
+absence-from-payload to `false` (see below); `select` validates against the
+field's own `choices` keys, falling back to its default; `int`/`attachment`
+clamp to declared `min`/`max` (attachment additionally floors at 0); `css`
+strips HTML tags (`wp_strip_all_tags()`, the same approach WordPress core's
+own Additional CSS control uses) while preserving valid CSS syntax.
+
+**Registry.** `Admin\Settings\SettingsRegistry` holds the 12 built-in
+sections (General, Appearance, Branding, Reader, Search, Editor, Media,
+Navigation, Performance, Advanced, Developer, Import/Export — 42 fields
+total) as a plain domain object, the same "what's registered, separate from
+when" split `BlockRegistry`/`PatternRegistry` (M5) and `Migrator` already
+established. `kmd_docs_pro/settings/register` lets an integration add its
+own section.
+
+**Two sanitize paths, one implementation.** `Core\Providers\SettingsProvider`
+registers the single `kmd_docs_pro_settings` option with WordPress's own
+Settings API, whose `sanitize_callback` delegates to
+`SettingsService::sanitize()` (pure, stateless — defense in depth for any
+code that calls `update_option()` directly). `Admin\SettingsPage`'s own
+`admin-post.php` handler calls `SettingsService::update()` instead, which
+sanitizes, persists via `Services\Options`, and fires
+`kmd_docs_pro/settings/updated` (documented since M1, wired up now).
+
+**One `<form>`, JS-only tab switching.** Every section's fields render into
+the same `<form>` (`Admin\SettingsPage`); `assets/ts/admin/settings-tabs.ts`
+only toggles which panel is `hidden`. This is why an unchecked `bool` field
+can be resolved to `false` purely from its absence in the submitted
+payload — every field, across every tab, is always present in one POST.
+
+**A dedicated top-level admin experience**, entirely separate from the
+existing `edit.php?post_type=kmd_doc` Documents menu (unchanged):
+`Admin\AdminMenu` registers "KMD Docs Pro" → Dashboard / Settings / Tools /
+System Health, each a subclass of `Admin\AbstractAdminPage` (the icon
+sprite inlined once, a consistent header, `render_body()` is the only
+method a new page needs to implement). `Admin\Screens` is the single source
+of truth for page slugs/URLs.
+
+**Branding/Appearance immediately affect the frontend.** Every field in
+those two sections is read by `Services\ThemeService::tokens()` and
+re-emitted as a `--kmd-*` CSS custom-property override through the exact
+`kmd_docs_pro/theme/tokens` mechanism `brand_color` established in M3 — see
+UI_DESIGN_SYSTEM.md's "M6 note" for the settings-to-token map. Fields that
+don't map to a single token (spacing density, article text size, "system
+font" typography) instead set `data-kmd-*` attributes on `<html>`, consumed
+by attribute-selector rules in `assets/scss/frontend/_tokens.scss`.
+
+**A circular-dependency risk, found and fixed.** `Admin\ImportExportTool`
+needs `SettingsService` (to export/import the settings blob); building
+`SettingsRegistry` (which `SettingsService` needs) requires eagerly
+constructing every registered section, including
+`Admin\Settings\Sections\ImportExportSection`. Constructor-injecting
+`ImportExportTool` there would have created exactly the cycle the
+container's guard rejects. Fixed by having that one section accept
+`Core\Container` and resolve `ImportExportTool` lazily inside
+`custom_html()` — called only after the registry has already finished
+building and been cached. `Services\HierarchyManager` and
+`Services\DocumentService` (both reachable from `ImportExportTool`'s own
+dependency chain via `DocumentService`) read their one needed setting
+directly via `Services\Options` instead of `SettingsService`, for the same
+reason. See AI_MEMORY D-027 for the full trace and how it was verified
+(a Reflection-based dependency-graph walk, since no WordPress runtime
+exists in this sandbox to actually instantiate the container).
+
+**Analytics foundation.** `Services\Analytics` is a real, hookable seam for
+metrics the plugin doesn't track itself (`kmd_docs_pro/analytics/
+most_viewed`/`searches_today`/`failed_searches_today`, all null/empty by
+default) plus one genuinely real method (`popular_categories()`, sorted by
+WordPress core's own per-term post counts) — the Dashboard renders an
+honest empty state rather than a misleading zero when nothing has hooked
+the tracking filters.
+
 ## 8. Rendering Pipeline (detail)
 
 **Reader takeover.** `Core\Providers\RenderingProvider` hooks
@@ -216,14 +313,17 @@ correct points inside that document, so plugins/themes hooking those actions
   `/categories/{id}`, M2), `SearchController` (`/search`,
   `/search/suggestions`, `/search/recent`, `/search/reindex`,
   `/search/status`, M4). Still to come: `VersionController`,
-  `SettingsController`, `FeedbackController` (M6/M8).
+  `SettingsController`, `FeedbackController` (M8) — the M6 Settings Engine
+  is admin-page-only for now, not yet exposed over REST.
 - See `REST_API.md` for the full endpoint contract.
 
 ## 11. Asset Pipeline
 - Vite builds `assets/ts/**` and `assets/scss/**` → `dist/` with `dist/manifest.json` (pinned via `vite.config.js`'s `manifest` option — Vite 5 otherwise defaults to `dist/.vite/manifest.json`).
-- `AssetService` maps logical handles → hashed files. Four entries exist as of M5: `frontend`/`frontend-style` (M3, reader) and `editor`/`editor-style` (M5, block editor). `admin` (M6) is still planned and must not be added to `vite.config.js` before its source directory exists (a nonexistent entry point fails the build outright).
+- `AssetService` maps logical handles → hashed files. Six entries exist as of M6: `frontend`/`frontend-style` (M3, reader), `editor`/`editor-style` (M5, block editor), and `admin`/`admin-style` (M6, the top-level admin experience — ~2.1KB JS / ~10KB CSS). `AdminProvider` enqueues the admin pair only on this plugin's own screens, resolved via the `kmd_docs_pro/admin/screens` filter (populated by `AdminProvider::add_plugin_screens()`).
 - Scripts enqueued as ES modules; styles enqueued with theme tokens injected inline as `:root` custom properties by `ThemeService::inline_style()`.
 - The editor entry (`assets/ts/editor/main.ts`) imports `@wordpress/*` packages, but `vite.config.js`'s `wordpressExternals()` Rollup plugin intercepts every such import at `enforce: 'pre'` and rewrites it to read from `window.wp.*` at runtime instead of bundling the real npm packages — WordPress core already ships and enqueues those packages as `wp-*` script handles, which `AssetService::register_entry()` declares as the editor bundle's dependencies. See BUILD_PIPELINE.md for the mechanism and AI_MEMORY D-026 for why `enforce: 'pre'` is required (without it, Vite's own resolver wins the race and bundles ~10,000 real modules instead of ~50 stub ones).
+- The admin bundle's `assets/ts/admin/media-picker.ts` similarly wraps a WordPress core JS API (`wp.media()`, enqueued via `wp_enqueue_media()` only on the Settings screen) rather than adding a third-party media picker dependency, with a small ambient `Window.wp.media` type shim (same "usage-scoped ambient declaration" approach as the M5 editor build).
+- `Support\IconSprite` (M6, bound as a singleton by `AssetProvider`) reads and caches `assets/icons/sprite.svg` once per request — extracted from `RenderingProvider`'s original inline read so the M6 admin pages and the M3 reader templates share one implementation instead of two.
 
 ## 12. Caching
 - Object cache (`wp_cache_*`) for hot reads (doc tree, settings, rendered fragments) with group `kmd_docs_pro`.

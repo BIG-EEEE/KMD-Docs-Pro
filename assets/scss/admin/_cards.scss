@@ -1,0 +1,111 @@
+// `.kmd-card` — the shared card surface for stat widgets, tool actions, and
+// settings-adjacent content blocks (COMPONENT_LIBRARY.md "Admin Settings
+// Panels").
+
+.kmd-card {
+	background: var(--kmd-color-bg);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-lg);
+	box-shadow: var(--kmd-shadow-sm);
+	padding: var(--kmd-space-5);
+
+	h2,
+	h3 {
+		align-items: center;
+		display: flex;
+		font-size: var(--kmd-fs-md);
+		font-weight: var(--kmd-fw-heading);
+		gap: var(--kmd-space-2);
+		margin: 0 0 var(--kmd-space-3);
+
+		.kmd-icon {
+			color: var(--kmd-color-accent);
+		}
+	}
+
+	p {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-sm);
+		margin: 0 0 var(--kmd-space-3);
+	}
+
+	h4 {
+		font-size: var(--kmd-fs-sm);
+		font-weight: var(--kmd-fw-ui);
+		margin: var(--kmd-space-4) 0 var(--kmd-space-2);
+	}
+}
+
+.kmd-card--welcome {
+	background: color-mix(in srgb, var(--kmd-color-accent) 6%, var(--kmd-color-bg));
+	border-color: color-mix(in srgb, var(--kmd-color-accent) 25%, var(--kmd-color-border));
+	margin-bottom: var(--kmd-space-5);
+
+	h2 {
+		font-size: var(--kmd-fs-lg);
+	}
+
+	p {
+		color: var(--kmd-color-text);
+		margin: 0;
+	}
+}
+
+.kmd-card--stat {
+	display: flex;
+	flex-direction: column;
+}
+
+.kmd-stat-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--kmd-space-4);
+	list-style: none;
+	margin: 0 0 var(--kmd-space-2);
+	padding: 0;
+
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: 0.15em;
+	}
+}
+
+.kmd-stat-list__value {
+	font-size: var(--kmd-fs-lg);
+	font-weight: var(--kmd-fw-heading);
+}
+
+.kmd-mini-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--kmd-space-2);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+
+	li {
+		align-items: center;
+		display: flex;
+		gap: var(--kmd-space-2);
+	}
+
+	a {
+		color: var(--kmd-color-accent);
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+.kmd-mini-list--counts li {
+	justify-content: space-between;
+}
+
+.kmd-mini-list__count {
+	color: var(--kmd-color-text-muted);
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--kmd-fw-ui);
+}

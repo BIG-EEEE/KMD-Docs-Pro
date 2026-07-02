@@ -42,16 +42,34 @@ final class DocumentService {
 
 	private Sanitizer $sanitizer;
 
+	private Options $options;
+
 	public function __construct(
 		DocumentRepository $repository,
 		SlugManager $slugs,
 		HierarchyManager $hierarchy,
-		Sanitizer $sanitizer
+		Sanitizer $sanitizer,
+		Options $options
 	) {
 		$this->repository = $repository;
 		$this->slugs      = $slugs;
 		$this->hierarchy  = $hierarchy;
 		$this->sanitizer  = $sanitizer;
+		$this->options    = $options;
+	}
+
+	/**
+	 * One setting read directly via {@see Options} rather than
+	 * `Services\SettingsService` — this class sits on
+	 * `Admin\ImportExportTool`'s dependency chain, which itself depends on
+	 * `SettingsService`; going through the full engine here would risk a
+	 * circular constructor dependency (see `HierarchyManager::tree()`'s
+	 * docblock for the same reasoning applied to the document tree cache).
+	 */
+	private function setting( string $key, mixed $default ): mixed {
+		$stored = $this->options->get( 'settings', array() );
+
+		return is_array( $stored ) && array_key_exists( $key, $stored ) ? $stored[ $key ] : $default;
 	}
 
 	public function find( int $id ): ?Document {
@@ -65,8 +83,10 @@ final class DocumentService {
 	 * @return array{items: list<Document>, total: int}
 	 */
 	public function list( array $args ): array {
+		$default_per_page = $this->sanitizer->int( $this->setting( 'documents_per_page', 20 ) );
+
 		$query = array(
-			'per_page' => $this->sanitizer->int( $args['per_page'] ?? 20 ),
+			'per_page' => $this->sanitizer->int( $args['per_page'] ?? $default_per_page ),
 			'page'     => max( 1, $this->sanitizer->int( $args['page'] ?? 1 ) ),
 			'orderby'  => in_array( $args['orderby'] ?? '', array( 'menu_order', 'title', 'date', 'modified' ), true )
 				? (string) $args['orderby']
@@ -361,11 +381,13 @@ final class DocumentService {
 	}
 
 	/**
-	 * Estimate reading time in whole minutes from HTML content, at 200 words/minute.
+	 * Estimate reading time in whole minutes from HTML content, at the
+	 * Reader settings' configured words-per-minute speed (default 200).
 	 */
 	private function estimate_reading_time( string $html_content ): int {
 		$words = str_word_count( wp_strip_all_tags( $html_content ) );
+		$wpm   = max( 100, min( 400, $this->sanitizer->int( $this->setting( 'reading_speed_wpm', 200 ) ) ) );
 
-		return $words > 0 ? max( 1, (int) ceil( $words / 200 ) ) : 0;
+		return $words > 0 ? max( 1, (int) ceil( $words / $wpm ) ) : 0;
 	}
 }

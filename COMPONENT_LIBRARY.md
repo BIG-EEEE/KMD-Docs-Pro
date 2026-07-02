@@ -76,8 +76,16 @@ version-set data are M7 scope (full Version Engine).
 ### 10. Feedback — `kmd-feedback` ⬜
 "Was this helpful?" yes/no; posts to REST. Not yet built — no REST endpoint exists for it (M8).
 
-### 11. Admin Settings Panels — `kmd-admin-panel` ⬜
-Sectioned settings forms with validation + toasts. M6 scope.
+### 11. Admin Settings Panels — `kmd-settings` ✅ (M6)
+Sectioned settings forms with validation — one `<form>` for all 12
+sections, tab strip + panels, generic per-field-type rendering (bool,
+select, int, text, textarea, color, attachment/media picker, CSS). Feedback
+is WordPress's own dismissible `admin_notices`, not a custom toast
+component (a deliberate choice — see KNOWN_LIMITATIONS.md).
+- A11y: `role="tablist"`/`aria-selected` tab strip; every field has an
+  associated `<label>`; focus-visible ring matches the reader's.
+- `Admin\SettingsPage` + `Admin\Settings\SettingsRegistry`/`SettingsService`
+  (ARCHITECTURE.md §7b) + `assets/ts/admin/settings-tabs.ts`.
 
 ### 11a. Demo Content Tool ✅ (M4, admin-only, not a reader component)
 "KMD Docs Pro → Documentation → Demo Content" — a single-button admin page
@@ -85,6 +93,27 @@ Sectioned settings forms with validation + toasts. M6 scope.
 documents, then automatically reindexes. Plain WordPress admin markup (a
 form + `submit_button()`), not a themed reader component — listed here for
 completeness since it's part of the M4 deliverable.
+
+### 11b. Dashboard — `kmd-admin` (Dashboard page) ✅ (M6)
+Welcome panel, quick actions, and six real-data stat cards (documentation,
+search, category overview, version overview, health status, system
+information) laid out in a responsive `.kmd-grid`.
+- `Admin\DashboardPage`.
+
+### 11c. Tools Page ✅ (M6)
+Four action cards (rebuild search index, regenerate demo content, clear
+caches, download debug report) plus a live diagnostics summary.
+- `Admin\ToolsPage`.
+
+### 11d. System Health Page ✅ (M6)
+Full `Health` registry results table, an environment-info table, and an
+optional registered-REST-routes list (Developer setting).
+- `Admin\HealthPage`.
+
+### 11e. Import/Export ✅ (M6)
+Export button (JSON download: settings/categories/documents/versions) and
+an import upload form with per-data-type checkboxes.
+- `Admin\ImportExportTool`, reached via the Import/Export settings tab's `custom_html()`.
 
 ## Content components (shortcodes)
 
@@ -175,4 +204,4 @@ straightforward follow-up.
 
 ## Component States Matrix
 Each interactive component defines: default, hover, focus-visible, active, disabled, loading, error.
-SCSS partials live under `assets/scss/frontend/_components.scss` (content components) and dedicated partials for chrome (`_sidebar.scss`, `_topbar.scss`, `_prose.scss`, `_code.scss`, `_search-modal.scss`); TS behavior under `assets/ts/frontend/*.ts`.
+SCSS partials live under `assets/scss/frontend/_components.scss` (content components) and dedicated partials for chrome (`_sidebar.scss`, `_topbar.scss`, `_prose.scss`, `_code.scss`, `_search-modal.scss`); TS behavior under `assets/ts/frontend/*.ts`. The M6 admin experience (#11/#11b–#11e) is a fully separate build under `assets/scss/admin/` (`_tokens.scss`, `_layout.scss`, `_cards.scss`, `_tables.scss`, `_forms.scss`, `_tabs.scss`, `_buttons.scss`, `_empty-states.scss`) and `assets/ts/admin/*.ts` — never imported from or into the reader/editor bundles (BUILD_PIPELINE.md: three deliberately separate bundles).

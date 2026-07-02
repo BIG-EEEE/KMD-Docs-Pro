@@ -1,0 +1,66 @@
+// `.kmd-table` — used by the System Health page's checks/environment tables.
+// `.kmd-badge` mirrors the reader component of the same name so status
+// severities read identically everywhere in the plugin.
+
+.kmd-table {
+	border-collapse: collapse;
+	margin-bottom: var(--kmd-space-4);
+	width: 100%;
+
+	th,
+	td {
+		border-bottom: 1px solid var(--kmd-color-border);
+		font-size: var(--kmd-fs-sm);
+		padding: var(--kmd-space-3) var(--kmd-space-2);
+		text-align: left;
+	}
+
+	thead th {
+		color: var(--kmd-color-text-muted);
+		font-weight: var(--kmd-fw-ui);
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+	}
+
+	tbody th {
+		color: var(--kmd-color-text-muted);
+		font-weight: var(--kmd-fw-ui);
+		width: 40%;
+	}
+
+	tbody tr:last-child th,
+	tbody tr:last-child td {
+		border-bottom: none;
+	}
+}
+
+.kmd-badge {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-full);
+	color: var(--kmd-color-text-muted);
+	display: inline-flex;
+	font-size: var(--kmd-fs-xs);
+	font-weight: var(--kmd-fw-ui);
+	line-height: 1.6;
+	padding: 0.15em 0.6em;
+
+	&--success {
+		background: color-mix(in srgb, var(--kmd-color-success) 12%, transparent);
+		border-color: transparent;
+		color: var(--kmd-color-success);
+	}
+
+	&--warning {
+		background: color-mix(in srgb, var(--kmd-color-warning) 14%, transparent);
+		border-color: transparent;
+		color: var(--kmd-color-warning);
+	}
+
+	&--danger {
+		background: color-mix(in srgb, var(--kmd-color-danger) 12%, transparent);
+		border-color: transparent;
+		color: var(--kmd-color-danger);
+	}
+}

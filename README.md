@@ -38,6 +38,7 @@ npm run build      # compile assets → dist/
 | Requirements | `PRODUCT_REQUIREMENTS.md` |
 | Design system | `UI_DESIGN_SYSTEM.md` |
 | Components | `COMPONENT_LIBRARY.md` |
+| Admin guide | `ADMIN_GUIDE.md` |
 | Standards | `CODING_STANDARDS.md` |
 | Security | `SECURITY_GUIDE.md` |
 | Performance | `PERFORMANCE_GUIDE.md` |

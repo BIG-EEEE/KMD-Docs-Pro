@@ -16,6 +16,12 @@ export function initToc(): void {
 }
 
 function initScrollSpy(): void {
+	const nav = qs<HTMLElement>( '[data-kmd-component="toc"]' );
+
+	if ( null !== nav && 'static' === nav.dataset.kmdTocBehavior ) {
+		return;
+	}
+
 	const links = qsa<HTMLAnchorElement>( '[data-kmd-toc-target]' );
 
 	if ( 0 === links.length ) {

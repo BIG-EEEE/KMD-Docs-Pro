@@ -2,7 +2,37 @@
 
 Honest, living list of constraints and deferred scope. Update as decisions are made.
 
-## Current (end of M5)
+## Current (end of M6)
+- **Analytics has no bundled tracking backend.** `Services\Analytics::most_viewed()`/
+  `searches_today()`/`failed_searches_today()` are real methods that return
+  `null`/an empty list until an integration hooks
+  `kmd_docs_pro/analytics/most_viewed`/`searches_today`/`failed_searches_today`
+  — the Dashboard renders an honest "not tracked yet" empty state rather
+  than a misleading zero. This is the brief's own explicit scope
+  ("placeholder architecture where real tracking is not yet implemented"),
+  not an oversight. `popular_categories()` is real (WordPress core's own
+  per-term post counts), no tracker needed.
+- **The Settings Engine is admin-page-only — not yet exposed over REST.**
+  `Rest\SettingsController` is still M8 scope; the only way to read/write
+  settings programmatically today is `Services\SettingsService` (PHP) or
+  the Import/Export JSON file.
+- **No "custom JS" settings field.** Advanced settings offers `custom_css`
+  (HTML-stripped at sanitize time) but deliberately no arbitrary-script
+  injection field — a real XSS-adjacent risk surface the M6 brief never
+  explicitly asked for, so it wasn't added speculatively.
+- **No live browser/WordPress verification of the new admin screens.** Like
+  every prior milestone, M6 was verified via `php -l`, `phpcs`/`phpstan`
+  (zero errors), `npm run lint:js`/`lint:css`/`typecheck`/`build` (zero
+  errors), a hand-built standalone PHP harness exercising the real
+  `SettingsRegistry`/`SettingsService` classes (schema/defaults
+  consistency, bool-absence-means-false, int clamping, select fallback,
+  attachment coercion, CSS sanitization), and a second Reflection-based
+  harness confirming no circular dependency exists across the
+  `SettingsService`/`ImportExportTool` object graph. There was no
+  WordPress + MySQL runtime available to actually click through the
+  Dashboard, save a setting, run a Tools action, or pick a media library
+  image. Treat the admin experience as statically-verified, not manually
+  tested, until someone loads the plugin in a real WordPress install.
 - **10 of the 20 M3 content components have no block equivalent yet.** Steps,
   Timeline, Keyboard Shortcut, Download Card, File Attachment, Button, Link
   Preview, Responsive Table, Video Embed, and Image Gallery remain
@@ -60,10 +90,6 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
 - **No self-hosted webfonts yet.** `UI_DESIGN_SYSTEM.md`'s type tokens name Inter/JetBrains Mono first, but no
   `.woff2` files exist in `assets/fonts/` yet, so the reader currently renders in the `system-ui`/monospace
   fallback stack. Add font files whenever brand fonts are chosen; no code change needed beyond that.
-- **`brand_color` has no admin UI yet.** The M3 rendering pipeline reads and applies
-  `kmd_docs_pro_settings.brand_color` (`Services\ThemeService`), and `SettingsProvider`'s schema/defaults
-  already include the key, but there is no settings screen to set it through yet — only direct option
-  manipulation or a filter. The Admin UI & Settings Engine (M6) adds the control panel.
 - **No live browser/WordPress verification of the reader UI or search flow in this environment.** M3 and M4
   were both verified via `php -l`, `phpcs`/`phpstan` (zero errors), and a successful `npm run build` +
   `lint:js`/`lint:css`/`typecheck` — there was no WordPress + MySQL runtime available to click through the
@@ -72,9 +98,10 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
   install.
 - **Quick Edit fields render but are not pre-filled by JavaScript.** `Admin\DocumentColumns` renders the Quick
   Edit box's icon/featured/difficulty inputs and `Admin\DocumentMetaBox::save()` persists whatever is submitted,
-  but nothing yet copies a row's current values into those fields when Quick Edit opens (that wiring needs the
-  M6 admin JS bundle, which doesn't exist until `npm run build` has something to compile). Editing via the full
-  screen's "Documentation Details" meta box is unaffected and fully pre-filled.
+  but nothing yet copies a row's current values into those fields when Quick Edit opens. The M6 admin bundle
+  (`assets/ts/admin/`) exists now but is deliberately scoped to the new top-level "KMD Docs Pro" menu's own
+  screens, not the Documents list screen — Quick Edit pre-fill is still a small, separate, unscoped addition.
+  Editing via the full screen's "Documentation Details" meta box is unaffected and fully pre-filled.
 - **Version restore/diff is not implemented.** `Services\VersionManager` can snapshot a document's current
   state and list its snapshots, but restoring one or viewing a diff is the full Version Engine, M7.
 
@@ -87,7 +114,10 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
 - **No translation management UI** — relies on standard WP i18n + third-party translation plugins.
 - **No multisite-network admin UI** in v1 (works per-site; network features deferred).
 - **Dark mode** themes plugin UI via tokens; it cannot restyle an arbitrary host theme's chrome outside the docs area.
-- **Import/export** covers settings (JSON), not full content migration in v1.
+- **Import/export** (M6) covers settings, categories, documents, and version history as one JSON file —
+  not media binaries (attachments referenced by content aren't re-uploaded) and not a full site-migration tool
+  (no serialized-widget/menu/theme-option handling); a site's uploaded images still need to already exist at
+  the same URLs on the target install, or be re-uploaded separately.
 
 ## Technical constraints
 - Requires PHP 8.2+ and WP 6.4+; older environments are unsupported (graceful admin notice, no fatal).

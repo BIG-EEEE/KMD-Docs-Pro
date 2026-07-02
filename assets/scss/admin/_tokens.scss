@@ -1,0 +1,72 @@
+// Design tokens, scoped to `.kmd-admin` — the light-theme subset of
+// UI_DESIGN_SYSTEM.md's palette (wp-admin has no site-configured dark mode
+// concept, so the admin experience always uses the light values).
+
+.kmd-admin {
+	--kmd-color-bg: #ffffff;
+	--kmd-color-surface: #f7f8fa;
+	--kmd-color-border: #e4e7ec;
+	--kmd-color-text: #1a1d23;
+	--kmd-color-text-muted: #5b6472;
+	--kmd-color-accent: #2f6bff;
+	--kmd-color-accent-hover: #1f4fd1;
+	--kmd-color-accent-contrast: #ffffff;
+	--kmd-color-success: #12a150;
+	--kmd-color-warning: #c77700;
+	--kmd-color-danger: #d92d20;
+	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
+	--kmd-font-code: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;
+	--kmd-fs-xs: 0.75rem;
+	--kmd-fs-sm: 0.875rem;
+	--kmd-fs-base: 1rem;
+	--kmd-fs-md: 1.125rem;
+	--kmd-fs-lg: 1.25rem;
+	--kmd-fs-xl: 1.5rem;
+	--kmd-lh-body: 1.6;
+	--kmd-fw-body: 400;
+	--kmd-fw-ui: 500;
+	--kmd-fw-heading: 600;
+	--kmd-space-1: 0.25rem;
+	--kmd-space-2: 0.5rem;
+	--kmd-space-3: 0.75rem;
+	--kmd-space-4: 1rem;
+	--kmd-space-5: 1.5rem;
+	--kmd-space-6: 2rem;
+	--kmd-radius-sm: 4px;
+	--kmd-radius-md: 8px;
+	--kmd-radius-lg: 12px;
+	--kmd-radius-full: 999px;
+	--kmd-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
+	--kmd-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
+	--kmd-duration-default: 200ms;
+	--kmd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent);
+
+	color: var(--kmd-color-text);
+	font-family: var(--kmd-font-ui);
+	font-size: var(--kmd-fs-base);
+	line-height: var(--kmd-lh-body);
+}
+
+.kmd-admin *,
+.kmd-admin *::before,
+.kmd-admin *::after {
+	box-sizing: border-box;
+}
+
+.kmd-admin svg.kmd-icon {
+	flex-shrink: 0;
+}
+
+.kmd-admin :focus-visible {
+	border-radius: var(--kmd-radius-sm);
+	box-shadow: var(--kmd-focus-ring);
+	outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kmd-admin * {
+		animation-duration: 0.001ms !important;
+		transition-duration: 0.001ms !important;
+	}
+}

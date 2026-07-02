@@ -1,0 +1,78 @@
+// Page header, quick actions, and the responsive stat/tool grids.
+
+.kmd-admin {
+	margin: var(--kmd-space-5) var(--kmd-space-4) 0 0;
+	max-width: 1280px;
+}
+
+.kmd-admin__header {
+	margin-bottom: var(--kmd-space-5);
+}
+
+.kmd-admin__title {
+	align-items: center;
+	color: var(--kmd-color-text);
+	display: flex;
+	font-size: var(--kmd-fs-xl);
+	font-weight: var(--kmd-fw-heading);
+	gap: var(--kmd-space-3);
+	margin: 0 0 var(--kmd-space-2);
+
+	.kmd-icon {
+		color: var(--kmd-color-accent);
+	}
+}
+
+.kmd-admin__description {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-md);
+	margin: 0;
+}
+
+.kmd-quick-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--kmd-space-3);
+	margin-bottom: var(--kmd-space-6);
+}
+
+.kmd-quick-action {
+	align-items: center;
+	background: var(--kmd-color-bg);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-md);
+	color: var(--kmd-color-text);
+	display: inline-flex;
+	font-size: var(--kmd-fs-sm);
+	font-weight: var(--kmd-fw-ui);
+	gap: var(--kmd-space-2);
+	padding: var(--kmd-space-2) var(--kmd-space-4);
+	text-decoration: none;
+	transition: border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease);
+
+	.kmd-icon {
+		color: var(--kmd-color-accent);
+	}
+
+	&:hover {
+		border-color: var(--kmd-color-accent);
+		box-shadow: var(--kmd-shadow-sm);
+		color: var(--kmd-color-text);
+	}
+}
+
+.kmd-grid {
+	display: grid;
+	gap: var(--kmd-space-4);
+	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.kmd-grid--tools {
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.kmd-settings-links {
+	display: flex;
+	gap: var(--kmd-space-2);
+	margin-top: var(--kmd-space-3);
+}

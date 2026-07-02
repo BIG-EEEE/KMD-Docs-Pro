@@ -81,7 +81,7 @@ final class SearchIndexer {
 		'with' => true,
 	);
 
-	private const REINDEX_BATCH_SIZE = 100;
+	private const DEFAULT_REINDEX_BATCH_SIZE = 100;
 
 	private SearchIndexRepository $index;
 
@@ -91,16 +91,27 @@ final class SearchIndexer {
 
 	private Options $options;
 
+	private SettingsService $settings;
+
 	public function __construct(
 		SearchIndexRepository $index,
 		DocumentRepository $documents,
 		HeadingProcessor $headings,
-		Options $options
+		Options $options,
+		SettingsService $settings
 	) {
 		$this->index     = $index;
 		$this->documents = $documents;
 		$this->headings  = $headings;
 		$this->options   = $options;
+		$this->settings  = $settings;
+	}
+
+	/**
+	 * Documents processed per page during a full reindex (Performance setting).
+	 */
+	private function batch_size(): int {
+		return max( 50, min( 500, (int) $this->settings->get( 'reindex_batch_size', self::DEFAULT_REINDEX_BATCH_SIZE ) ) );
 	}
 
 	/**
@@ -152,7 +163,8 @@ final class SearchIndexer {
 	 * @return array{indexed: int, rows: int, duration: float}
 	 */
 	public function reindex_all(): array {
-		$started = microtime( true );
+		$started    = microtime( true );
+		$batch_size = $this->batch_size();
 
 		$this->index->truncate();
 
@@ -165,7 +177,7 @@ final class SearchIndexer {
 				array(
 					'post_type'              => Schema::POST_TYPE,
 					'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
-					'posts_per_page'         => self::REINDEX_BATCH_SIZE,
+					'posts_per_page'         => $batch_size,
 					'paged'                  => $paged,
 					'orderby'                => 'ID',
 					'order'                  => 'ASC',
@@ -191,7 +203,7 @@ final class SearchIndexer {
 				++$indexed;
 			}
 
-			$has_more = count( $query->posts ) === self::REINDEX_BATCH_SIZE;
+			$has_more = count( $query->posts ) === $batch_size;
 			++$paged;
 		} while ( $has_more );
 

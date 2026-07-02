@@ -12,9 +12,12 @@ namespace KMD\DocsPro\Core\Providers;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Core\Requirements;
 use KMD\DocsPro\Database\Migrator;
+use KMD\DocsPro\Database\Schema;
 use KMD\DocsPro\Services\AssetService;
 use KMD\DocsPro\Services\Health;
+use KMD\DocsPro\Services\SearchService;
 use KMD\DocsPro\Support\Paths;
+use wpdb;
 
 /**
  * Registers the plugin's foundational self-diagnostics into the {@see Health}
@@ -85,6 +88,133 @@ final class HealthProvider extends AbstractServiceProvider {
 					'description' => $pending
 						? sprintf( 'Schema update pending (at %d, expected %d).', $migrator->current_version(), $migrator->target_version() )
 						: 'Database schema is up to date.',
+				);
+			}
+		);
+
+		$health->add_check(
+			'database_tables',
+			static function () use ( $container ): array {
+				$wpdb    = $container->get( wpdb::class );
+				$missing = array();
+
+				foreach (
+					array(
+						Schema::versions_table( $wpdb->prefix ),
+						Schema::search_index_table( $wpdb->prefix ),
+					) as $table
+				) {
+					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off SHOW TABLES probe, not a repeated/cacheable data query.
+					$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
+
+					if ( $found !== $table ) {
+						$missing[] = $table;
+					}
+				}
+
+				return array(
+					'status'      => array() === $missing ? Health::GOOD : Health::CRITICAL,
+					'label'       => 'Database tables',
+					'description' => array() === $missing
+						? 'Both custom tables exist.'
+						: 'Missing table(s): ' . implode( ', ', $missing ) . '. Deactivating and reactivating the plugin re-runs migrations.',
+				);
+			}
+		);
+
+		$health->add_check(
+			'search_index',
+			static function () use ( $container ): array {
+				$status = $container->get( SearchService::class )->status();
+
+				return array(
+					'status'      => $status['up_to_date'] ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'Search index',
+					'description' => sprintf(
+						'%d of %d documents indexed (%d indexed terms).',
+						$status['indexed_documents'],
+						$status['total_documents'],
+						$status['indexed_rows']
+					),
+				);
+			}
+		);
+
+		$health->add_check(
+			'permalinks',
+			static function (): array {
+				$structure = (string) get_option( 'permalink_structure', '' );
+
+				return array(
+					'status'      => '' !== $structure ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'Pretty permalinks',
+					'description' => '' !== $structure
+						? 'A custom permalink structure is active.'
+						: 'Plain permalinks are active; documentation URLs will use ?post_type=kmd_doc query strings instead of clean paths.',
+				);
+			}
+		);
+
+		$health->add_check(
+			'uploads_writable',
+			static function (): array {
+				$uploads  = wp_upload_dir();
+				$writable = empty( $uploads['error'] ) && wp_is_writable( (string) $uploads['basedir'] );
+
+				return array(
+					'status'      => $writable ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'Uploads directory',
+					'description' => $writable
+						? 'The uploads directory is writable.'
+						: 'The uploads directory is not writable; logo/favicon/media uploads may fail.',
+				);
+			}
+		);
+
+		$health->add_check(
+			'scheduled_events',
+			static function (): array {
+				if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) {
+					return array(
+						'status'      => Health::RECOMMENDED,
+						'label'       => 'Scheduled events (WP-Cron)',
+						'description' => 'WP-Cron is disabled; confirm a real system cron job is calling wp-cron.php instead.',
+					);
+				}
+
+				return array(
+					'status'      => Health::GOOD,
+					'label'       => 'Scheduled events (WP-Cron)',
+					'description' => 'WP-Cron is enabled.',
+				);
+			}
+		);
+
+		$health->add_check(
+			'rest_api',
+			static function (): array {
+				$response = wp_remote_get(
+					rest_url( 'kmd-docs-pro/v1/documents' ),
+					array(
+						'timeout'   => 3,
+						'sslverify' => false,
+					)
+				);
+
+				if ( is_wp_error( $response ) ) {
+					return array(
+						'status'      => Health::RECOMMENDED,
+						'label'       => 'REST API',
+						'description' => 'The REST API could not be reached via a loopback request: ' . $response->get_error_message(),
+					);
+				}
+
+				$code = wp_remote_retrieve_response_code( $response );
+
+				return array(
+					'status'      => $code < 500 ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'REST API',
+					'description' => sprintf( 'kmd-docs-pro/v1/documents responded with HTTP %d.', $code ),
 				);
 			}
 		);

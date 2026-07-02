@@ -19,6 +19,30 @@
 	}
 }
 
+// Branding "Logo"/"Dark-mode logo" settings (M6) — the light-mode image is
+// shown by default and hidden in dark mode when a distinct dark variant
+// exists (both markup and CSS mirror the theme toggle's data-attribute
+// pattern already used throughout the reader).
+.kmd-sidebar__logo-image {
+	display: block;
+	max-height: 32px;
+	width: auto;
+
+	&--dark {
+		display: none;
+	}
+}
+
+[data-kmd-theme="dark"] {
+	.kmd-sidebar__logo-image--light {
+		display: none;
+	}
+
+	.kmd-sidebar__logo-image--dark {
+		display: block;
+	}
+}
+
 .kmd-sidebar__version {
 	align-items: center;
 	background: var(--kmd-color-surface);

@@ -6,11 +6,15 @@
  * the mobile drawer — `assets/ts/frontend/sidebar.ts` only toggles a class
  * and manages focus; there is no separate mobile markup to keep in sync.
  *
- * @var list<array{document: \KMD\DocsPro\Models\Document, children: array<mixed>}> $tree       Document tree.
- * @var int                                                                          $current_id Current document ID (0 on the archive).
- * @var string                                                                       $site_name  Site/brand name.
- * @var string                                                                       $home_url   Documentation home URL.
- * @var string                                                                       $version    Current version label, if any.
+ * @var list<array{document: \KMD\DocsPro\Models\Document, children: array<mixed>}> $tree              Document tree.
+ * @var int                                                                          $current_id        Current document ID (0 on the archive).
+ * @var string                                                                       $site_name         Site/brand name.
+ * @var string                                                                       $home_url          Documentation home URL.
+ * @var string                                                                       $version           Current version label, if any.
+ * @var string                                                                       $logo_url          Configured logo attachment URL, or ''.
+ * @var string                                                                       $logo_dark_url     Configured dark-mode logo attachment URL, or ''.
+ * @var bool                                                                         $sticky            Whether the sidebar should render `position: sticky`.
+ * @var bool                                                                         $collapsed_default Whether non-active branches start collapsed (Navigation setting).
  *
  * @package KMD\DocsPro
  */
@@ -20,8 +24,8 @@ declare(strict_types=1);
 // Recursively render one level of the nav tree. $nodes: tree nodes at this
 // level; $depth: nesting depth (0 = top level, unused but documents intent
 // for overrides); $ancestors: ancestor IDs of the current document (the
-// branch to auto-expand).
-$kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) use ( &$kmd_render_nav_level, $current_id ): string {
+// branch to auto-expand, unless $collapsed_default forces everything shut).
+$kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) use ( &$kmd_render_nav_level, $current_id, $collapsed_default ): string {
 	if ( array() === $nodes ) {
 		return '';
 	}
@@ -34,7 +38,7 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 		$has_children = array() !== $children;
 		$is_current   = $doc->id() === $current_id;
 		$is_ancestor  = in_array( $doc->id(), $ancestors, true );
-		$expanded     = $is_current || $is_ancestor;
+		$expanded     = ! $collapsed_default && ( $is_current || $is_ancestor );
 
 		if ( $doc->is_hidden() ) {
 			continue;
@@ -98,11 +102,22 @@ while ( $kmd_cursor > 0 ) {
 	$kmd_cursor      = $kmd_parent;
 }
 ?>
-<aside class="kmd-sidebar" id="kmd-sidebar" data-kmd-component="sidebar">
+<aside class="kmd-sidebar<?php echo $sticky ? '' : ' kmd-sidebar--static'; ?>" id="kmd-sidebar" data-kmd-component="sidebar">
 	<div class="kmd-sidebar__header">
 		<a class="kmd-sidebar__logo" href="<?php echo esc_url( $home_url ); ?>">
-			<svg width="22" height="22" aria-hidden="true"><use href="#kmd-icon-book"></use></svg>
-			<span><?php echo esc_html( $site_name ); ?></span>
+			<?php if ( '' !== $logo_url || '' !== $logo_dark_url ) : ?>
+				<?php if ( '' !== $logo_url ) : ?>
+					<img class="kmd-sidebar__logo-image kmd-sidebar__logo-image--light" src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( $site_name ); ?>" />
+				<?php endif; ?>
+				<?php if ( '' !== $logo_dark_url ) : ?>
+					<img class="kmd-sidebar__logo-image kmd-sidebar__logo-image--dark" src="<?php echo esc_url( $logo_dark_url ); ?>" alt="<?php echo esc_attr( $site_name ); ?>" />
+				<?php elseif ( '' !== $logo_url ) : ?>
+					<img class="kmd-sidebar__logo-image kmd-sidebar__logo-image--dark" src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( $site_name ); ?>" />
+				<?php endif; ?>
+			<?php else : ?>
+				<svg width="22" height="22" aria-hidden="true"><use href="#kmd-icon-book"></use></svg>
+				<span><?php echo esc_html( $site_name ); ?></span>
+			<?php endif; ?>
 		</a>
 		<?php if ( '' !== $version ) : ?>
 			<button type="button" class="kmd-sidebar__version" data-kmd-component="version-selector" aria-haspopup="true">

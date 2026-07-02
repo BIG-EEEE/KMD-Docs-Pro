@@ -1,0 +1,18 @@
+// KMD Docs Pro — Admin Experience styles (Milestone M6).
+// Everything here is scoped under `.kmd-admin` (the shared wrapper every
+// Admin\AbstractAdminPage subclass renders), so nothing leaks into other
+// wp-admin screens or third-party plugin pages. Reuses the exact same
+// `--kmd-*` token *names* UI_DESIGN_SYSTEM.md/assets/scss/frontend/_tokens.scss
+// already established (declared fresh here, not imported, since the admin
+// and frontend bundles are deliberately separate builds — BUILD_PIPELINE.md)
+// so `.kmd-card`/`.kmd-badge`/`.kmd-btn` read as the same design language a
+// site owner already sees on the reader.
+
+@use "tokens";
+@use "layout";
+@use "cards";
+@use "tables";
+@use "forms";
+@use "tabs";
+@use "buttons";
+@use "empty-states";

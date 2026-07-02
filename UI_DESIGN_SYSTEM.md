@@ -18,6 +18,32 @@ editing-surface-specific affordances (RichText/PlainText placeholder
 legibility, inline-edit field spacing) that have no reason to exist on the
 frontend.
 
+**M6 note:** the Settings Engine's Branding/Appearance sections read as
+runtime overrides of the tokens below, not new tokens — the settings-to-token map:
+
+| Setting | Token(s) overridden |
+|---|---|
+| `brand_color` | `--kmd-color-accent` |
+| `accent_color` | `--kmd-color-accent-secondary` (new token, defaults to `var(--kmd-color-accent)` — a no-op until set) |
+| `layout_width` | `--kmd-container-max-width` |
+| `sidebar_width` | `--kmd-sidebar-width` |
+| `reader_width` | `--kmd-content-max-width` |
+| `border_radius` | `--kmd-radius-sm`/`-md`/`-lg` |
+| `enable_shadows` (off) | `--kmd-shadow-sm`/`-md`/`-lg` → `none` |
+
+`spacing_preset`, `content_font_scale`, and `typography` don't map to a
+single token override — they instead set `data-kmd-density`/
+`data-kmd-font-scale`/`data-kmd-typography` attributes on `<html>`, matched
+by new attribute-selector rules at the end of
+`assets/scss/frontend/_tokens.scss` (the same pattern `data-kmd-theme`
+already used for light/dark mode). `logo`/`logo_dark`/`favicon` are
+WordPress attachment IDs resolved to URLs by `ThemeService`, consumed by
+`templates/partials/sidebar.php` (logo swap, `assets/scss/frontend/
+_sidebar.scss`) and the reader templates' `<link rel="icon">`. The admin
+experience itself (`assets/scss/admin/`) declares its own fresh, light-only
+subset of these same token *names* rather than importing this file — see
+BUILD_PIPELINE.md for why the two bundles stay separate.
+
 ## Design Principles
 - **Content first.** Chrome recedes; the doc is the hero.
 - **Calm density.** Generous whitespace, restrained color, one accent.
@@ -61,6 +87,11 @@ An `--kmd-color-accent-contrast` token was added during implementation
 (`#ffffff` light / `#0f1117` dark) for text/icons drawn on top of an accent-
 colored surface (e.g. a filled button) — the original token list didn't
 account for accent-on-accent contrast.
+
+An `--kmd-color-accent-secondary` token was added in M6 (Branding's
+"Secondary accent color" setting) — defaults to `var(--kmd-color-accent)`,
+so it's a no-op for every site that hasn't set one. Currently consumed by
+the Badge component's `--new` modifier.
 
 ## Typography
 - **UI/body:** `Inter`, then `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`.
@@ -106,7 +137,7 @@ step.
 - Under `prefers-reduced-motion: reduce`, disable transitions/animations except opacity fades ≤ 120ms.
 
 ## Icons
-- Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts.
+- Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts. 50 symbols as of M6 (18 added for the admin experience: dashboard, settings, palette, droplet, layout, code, image, compass, gauge, tool, terminal, exchange, refresh, trash, server, activity, shield, upload). The one exception is the top-level admin menu's own icon (`dashicons-book-alt`) — the single Dashicon the M6 brief allows, since it's WordPress's own `add_menu_page()` icon slot, not a sprite symbol.
 
 ## States & Focus
 - Every interactive element has a visible focus ring: `0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent)`.

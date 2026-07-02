@@ -36,20 +36,30 @@ Types: **A** = action, **F** = filter.
 ## Settings / Theme / Version
 | Hook | Type | Args |
 |---|---|---|
-| `kmd_docs_pro/settings/schema` | F | `array $schema` |
-| `kmd_docs_pro/settings/updated` | A | `array $new, array $old` |
+| `kmd_docs_pro/settings/defaults` | F | `array $defaults` — derived from every registered `SettingsSection`'s fields (M6) |
+| `kmd_docs_pro/settings/schema` | F | `array $schema` — likewise derived (M6) |
+| `kmd_docs_pro/settings/updated` | A | `array $new, array $old` — fired by `SettingsService::update()` (M6) |
 | `kmd_docs_pro/theme/tokens` | F | `array $tokens, string $mode` |
 | `kmd_docs_pro/version/created` | A | `int $doc_id, DocVersion $v` |
 
-## Assets / REST
+## Assets / REST / Admin
 | Hook | Type | Args |
 |---|---|---|
 | `kmd_docs_pro/assets/enqueue_frontend` | A | — |
 | `kmd_docs_pro/rest/register_routes` | A | `WP_REST_Server $server` |
 | `kmd_docs_pro/rest/permission/{route}` | F | `bool $allowed, WP_REST_Request $req` |
+| `kmd_docs_pro/admin/screens` | F | `list<string> $screens` — admin-screen hook suffixes that load the plugin's admin bundle |
 
 ## Blocks (M5)
 | Hook | Type | Args |
 |---|---|---|
 | `kmd_docs_pro/blocks/register` | F | `Blocks\BlockRegistry $registry` — runs after every built-in block has been added; call `$registry->add()` to register additional {@see Blocks\Contracts\Block} instances |
 | `kmd_docs_pro/blocks/register_patterns` | F | `Blocks\PatternRegistry $registry` — runs after every built-in pattern has been added; call `$registry->add_category()`/`$registry->add()` to register additional patterns |
+
+## Settings Engine / Analytics (M6)
+| Hook | Type | Args |
+|---|---|---|
+| `kmd_docs_pro/settings/register` | F | `Admin\Settings\SettingsRegistry $registry` — runs after every built-in section has been added; call `$registry->add()` to register a custom {@see Admin\Settings\Contracts\SettingsSection} |
+| `kmd_docs_pro/analytics/most_viewed` | F | `list<array{id:int,title:string,views:int,url:string}> $items, int $limit` — empty until an analytics integration supplies data |
+| `kmd_docs_pro/analytics/searches_today` | F | `int|null $count` — null until an analytics integration supplies data |
+| `kmd_docs_pro/analytics/failed_searches_today` | F | `int|null $count` — null until an analytics integration supplies data |

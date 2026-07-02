@@ -87,6 +87,27 @@ final class DocVersionRepository {
 	}
 
 	/**
+	 * Total number of version snapshots across every document (Dashboard
+	 * "Version overview" widget, M6).
+	 */
+	public function count_all(): int {
+		$wpdb  = $this->wpdb;
+		$table = Schema::versions_table( $wpdb->prefix );
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
+	}
+
+	/**
+	 * Number of distinct documents that have at least one version snapshot.
+	 */
+	public function count_versioned_documents(): int {
+		$wpdb  = $this->wpdb;
+		$table = Schema::versions_table( $wpdb->prefix );
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT doc_id) FROM %i', $table ) );
+	}
+
+	/**
 	 * Build a DocVersion from a raw `$wpdb` associative row.
 	 *
 	 * @param array<string, mixed> $row Raw database row.

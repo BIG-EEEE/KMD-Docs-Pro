@@ -17,11 +17,11 @@ npm run build                                      # compiles assets → dist/ +
 ```
 
 ## What Vite produces
-Four entries exist as of M5 (`vite.config.js`'s `build.rollupOptions.input`):
-`frontend`/`frontend-style` (M3, reader) and `editor`/`editor-style` (M5,
-block editor). `admin` (M6) is still planned — do not add an entry pointing
-at a source directory that doesn't exist yet, since Vite fails the whole
-build on a missing entry point.
+Six entries exist as of M6 (`vite.config.js`'s `build.rollupOptions.input`):
+`frontend`/`frontend-style` (M3, reader), `editor`/`editor-style` (M5,
+block editor), and `admin`/`admin-style` (M6, the top-level admin
+experience). Every entry must point at a source directory that already
+exists — Vite fails the whole build on a missing entry point.
 - `dist/js/frontend.[hash].js` (~64KB / ~23KB gzip) — reader TS: theme
   toggle, sidebar, TOC scroll-spy, search modal, tabs, copy buttons, Prism
   highlighting, table wrapping, video facade.
@@ -30,6 +30,10 @@ build on a missing entry point.
   `@wordpress/block-editor`, `@wordpress/components`, `@wordpress/element`,
   `@wordpress/i18n`, but none of those packages are actually bundled — see
   "WordPress package externalization" below.
+- `dist/js/admin.[hash].js` (~2.1KB / ~1KB gzip) — settings-tab switching,
+  the color-field sync, and the logo/favicon media picker (wraps WordPress
+  core's own `wp.media()`, enqueued via `wp_enqueue_media()` only on the
+  Settings screen). No third-party admin UI framework.
 - `dist/css/frontend-style.[hash].css` / `dist/css/editor-style.[hash].css`
   — compiled SCSS. `frontend-style` is the one CSS handle referenced by
   every block's `block.json` `style` field, so it loads into both the
@@ -38,6 +42,11 @@ build on a missing entry point.
   no duplication. `editor-style` only carries editing-surface-specific
   affordances (RichText/PlainText placeholder legibility, inline-edit field
   spacing) that have no reason to ship to the frontend.
+- `dist/css/admin-style.[hash].css` (~10KB / ~2.3KB gzip) — the M6 admin
+  experience, entirely scoped under `.kmd-admin`. Declares its own fresh
+  token set rather than importing `assets/scss/frontend/_tokens.scss` — the
+  admin and frontend bundles are deliberately separate builds, so nothing
+  from one leaks into the other.
 - `dist/manifest.json` — logical-name → hashed-file map, read by `AssetService`.
 
 ## WordPress package externalization
@@ -66,7 +75,11 @@ externalized.
   `register_block_type()`'s `editorScript`/`style`/`editorStyle` fields
   activate them only where WordPress core actually needs them) at `init`
   priority 5, before block types register at priority 10,
-- admin bundle only on plugin admin screens (M6, not yet built).
+- admin bundle only on this plugin's own admin screens (M6) — resolved via
+  the `kmd_docs_pro/admin/screens` filter, populated by
+  `AdminProvider::add_plugin_screens()` with the "KMD Docs Pro" top-level
+  menu's hook suffixes. `wp_enqueue_media()` is called additionally on the
+  Settings screen specifically, for the logo/favicon media picker.
 Scripts as `type="module"`; theme tokens injected as inline `:root` custom properties.
 
 ## Quality steps (run in CI, runnable locally)

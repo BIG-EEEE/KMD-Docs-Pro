@@ -1,0 +1,52 @@
+// `.kmd-btn` — the shared action button, used by every admin page's tool
+// cards, export/import actions, and the settings form's submit button.
+
+.kmd-btn {
+	align-items: center;
+	border: 1px solid transparent;
+	border-radius: var(--kmd-radius-md);
+	cursor: pointer;
+	display: inline-flex;
+	font-size: var(--kmd-fs-sm);
+	font-weight: var(--kmd-fw-ui);
+	gap: var(--kmd-space-2);
+	padding: var(--kmd-space-2) var(--kmd-space-4);
+	text-decoration: none;
+	transition: background var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease);
+}
+
+.kmd-btn--primary {
+	background: var(--kmd-color-accent);
+	color: var(--kmd-color-accent-contrast);
+
+	&:hover {
+		background: var(--kmd-color-accent-hover);
+		color: var(--kmd-color-accent-contrast);
+	}
+}
+
+.kmd-btn--secondary {
+	background: var(--kmd-color-surface);
+	border-color: var(--kmd-color-border);
+	color: var(--kmd-color-text);
+
+	&:hover {
+		border-color: var(--kmd-color-accent);
+		color: var(--kmd-color-accent);
+	}
+}
+
+.kmd-btn--ghost {
+	background: transparent;
+	border-color: var(--kmd-color-border);
+	color: var(--kmd-color-text);
+
+	&:hover {
+		background: var(--kmd-color-surface);
+	}
+}
+
+.kmd-btn--small {
+	font-size: var(--kmd-fs-xs);
+	padding: var(--kmd-space-1) var(--kmd-space-3);
+}

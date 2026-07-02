@@ -9,22 +9,39 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Core\Providers;
 
+use KMD\DocsPro\Admin\AdminMenu;
+use KMD\DocsPro\Admin\DashboardPage;
+use KMD\DocsPro\Admin\HealthPage;
+use KMD\DocsPro\Admin\Screens;
+use KMD\DocsPro\Admin\SettingsPage;
+use KMD\DocsPro\Admin\ToolsPage;
 use KMD\DocsPro\Core\Config;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Core\ErrorHandler;
 use KMD\DocsPro\Services\AssetService;
 
 /**
- * Owns the admin request context.
- *
- * In M1 its concrete job is the admin asset enqueue *policy*: on
- * `admin_enqueue_scripts` it enqueues the admin bundle only on the plugin's own
- * screens (PERFORMANCE_GUIDE). The screen allowlist is filterable and empty
- * until the admin UI (M6) registers screens, so the guarded enqueue is a
- * complete, dormant code path rather than a stub. Admin menu and settings-page
- * registration attach here as M6 lands.
+ * Owns the M6 admin experience: the "KMD Docs Pro" top-level menu
+ * (Dashboard/Settings/Tools/System Health, {@see AdminMenu}) and the admin
+ * asset enqueue *policy* — on `admin_enqueue_scripts` it enqueues the admin
+ * bundle only on this plugin's own screens (PERFORMANCE_GUIDE.md), via the
+ * filterable `kmd_docs_pro/admin/screens` allowlist, plus `wp_enqueue_media()`
+ * for the Settings page's logo/favicon media picker.
  */
 final class AdminProvider extends AbstractServiceProvider {
+
+	private const SETTINGS_SUFFIX = 'kmd-docs-pro-dashboard_page_' . Screens::SETTINGS;
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function register( Container $container ): void {
+		$container->singleton( DashboardPage::class );
+		$container->singleton( SettingsPage::class );
+		$container->singleton( ToolsPage::class );
+		$container->singleton( HealthPage::class );
+		$container->singleton( AdminMenu::class );
+	}
 
 	/**
 	 * {@inheritDoc}
@@ -34,6 +51,12 @@ final class AdminProvider extends AbstractServiceProvider {
 			return;
 		}
 
+		$container->get( AdminMenu::class )->register_hooks();
+		$container->get( SettingsPage::class )->register_hooks();
+		$container->get( ToolsPage::class )->register_hooks();
+
+		add_filter( 'kmd_docs_pro/admin/screens', array( self::class, 'add_plugin_screens' ) );
+
 		add_action(
 			'admin_enqueue_scripts',
 			static function ( string $hook_suffix ) use ( $container ): void {
@@ -41,6 +64,10 @@ final class AdminProvider extends AbstractServiceProvider {
 					static function () use ( $container, $hook_suffix ): void {
 						if ( ! self::is_plugin_screen( $hook_suffix ) ) {
 							return;
+						}
+
+						if ( self::SETTINGS_SUFFIX === $hook_suffix ) {
+							wp_enqueue_media();
 						}
 
 						$assets = $container->get( AssetService::class );
@@ -61,6 +88,29 @@ final class AdminProvider extends AbstractServiceProvider {
 	}
 
 	/**
+	 * Add this plugin's own screen hook suffixes to the enqueue allowlist.
+	 *
+	 * WordPress's own `add_menu_page()`/`add_submenu_page()` hook-suffix
+	 * convention: the top-level page (whose slug doubles as the first
+	 * submenu's slug) gets `toplevel_page_{slug}`; every other submenu gets
+	 * `{parent_slug}_page_{submenu_slug}`.
+	 *
+	 * @param list<string> $screens Existing allowlisted hook suffixes.
+	 * @return list<string>
+	 */
+	public static function add_plugin_screens( array $screens ): array {
+		return array_merge(
+			$screens,
+			array(
+				'toplevel_page_' . Screens::DASHBOARD,
+				self::SETTINGS_SUFFIX,
+				'kmd-docs-pro-dashboard_page_' . Screens::TOOLS,
+				'kmd-docs-pro-dashboard_page_' . Screens::HEALTH,
+			)
+		);
+	}
+
+	/**
 	 * Whether the given admin screen belongs to this plugin.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
@@ -69,7 +119,7 @@ final class AdminProvider extends AbstractServiceProvider {
 		/**
 		 * Filters the admin screen hook suffixes that load plugin admin assets.
 		 *
-		 * @param list<string> $screens Empty until the admin UI registers screens (M6).
+		 * @param list<string> $screens Hook suffixes.
 		 */
 		$screens = (array) apply_filters( 'kmd_docs_pro/admin/screens', array() );
 

@@ -10,6 +10,12 @@
  * @var string                                                                       $icon_sprite      Inline SVG sprite markup.
  * @var string                                                                       $theme_bootstrap_script FOUC-prevention inline script.
  * @var string                                                                       $theme_inline_style     `:root` custom-property overrides.
+ * @var string                                                                       $theme_density          `data-kmd-density` value (Appearance spacing preset).
+ * @var string                                                                       $theme_font_scale       `data-kmd-font-scale` value (Reader text size).
+ * @var string                                                                       $theme_typography       `data-kmd-typography` value (Branding typography).
+ * @var string                                                                       $favicon_url      Configured favicon attachment URL, or ''.
+ * @var string                                                                       $custom_css       Advanced settings' raw custom CSS, or ''.
+ * @var string                                                                       $debug_comment    Render-timing HTML comment when debug mode is on, or ''.
  * @var string                                                                       $topbar_html      Rendered top bar.
  * @var string                                                                       $sidebar_html     Rendered sidebar.
  *
@@ -19,16 +25,23 @@
 declare(strict_types=1);
 ?>
 <!DOCTYPE html>
-<html <?php language_attributes(); ?> data-kmd-theme="light">
+<html <?php language_attributes(); ?> data-kmd-theme="light" data-kmd-density="<?php echo esc_attr( $theme_density ); ?>" data-kmd-font-scale="<?php echo esc_attr( $theme_font_scale ); ?>" data-kmd-typography="<?php echo esc_attr( $theme_typography ); ?>">
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title><?php echo esc_html( $site_name ); ?></title>
+<?php if ( '' !== $favicon_url ) : ?>
+	<link rel="icon" href="<?php echo esc_url( $favicon_url ); ?>" />
+<?php endif; ?>
 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script()/inline_style() build static, non-user-interpolated JS/CSS. ?>
 <script><?php echo $theme_bootstrap_script; ?></script>
 <?php if ( '' !== $theme_inline_style ) : ?>
 	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::inline_style() escapes each value with esc_html() while building the string. ?>
 	<style id="kmd-docs-pro-theme-overrides"><?php echo $theme_inline_style; ?></style>
+<?php endif; ?>
+<?php if ( '' !== $custom_css ) : ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Support\Sanitizer::css() strips HTML tags at write time (Advanced settings' custom_css field); this is raw CSS, not HTML. ?>
+	<style id="kmd-docs-pro-custom-css"><?php echo $custom_css; ?></style>
 <?php endif; ?>
 <?php wp_head(); ?>
 </head>
@@ -110,5 +123,9 @@ declare(strict_types=1);
 </button>
 
 <?php wp_footer(); ?>
+<?php if ( '' !== $debug_comment ) : ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- RenderingProvider::debug_comment() builds a fixed-format string from internal timer values, not user input. ?>
+	<?php echo $debug_comment; ?>
+<?php endif; ?>
 </body>
 </html>
