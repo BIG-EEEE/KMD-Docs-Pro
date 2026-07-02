@@ -327,6 +327,8 @@ final class DocumentController extends AbstractController {
 				),
 				'version_group'     => array( 'type' => 'string' ),
 				'hidden'            => array( 'type' => 'boolean' ),
+				'keywords'          => array( 'type' => 'string' ),
+				'aliases'           => array( 'type' => 'string' ),
 				'permalink'         => array(
 					'type'     => 'string',
 					'readonly' => true,
@@ -433,6 +435,8 @@ final class DocumentController extends AbstractController {
 			),
 			'version_group'     => array( 'type' => 'string' ),
 			'hidden'            => array( 'type' => 'boolean' ),
+			'keywords'          => array( 'type' => 'string' ),
+			'aliases'           => array( 'type' => 'string' ),
 		);
 	}
 

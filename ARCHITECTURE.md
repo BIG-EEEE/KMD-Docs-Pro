@@ -39,27 +39,34 @@ Each provider implements `Core\Contracts\ServiceProvider` with `register(Contain
 
 Providers, current status:
 `LoggingProvider`, `DatabaseProvider`, `CoreProvider`, `DocumentationProvider`,
-`RenderingProvider`, `SettingsProvider`, `AssetProvider`, `FrontendProvider`,
-`AdminProvider`, `RestProvider`, `HealthProvider` — all real (M1 + M2 + M3).
-`DatabaseProvider` owns the `kmd_doc` post type/taxonomies/tables/migrations/
-repositories; `DocumentationProvider` owns the document/category service
-layer, admin list-screen wiring, and REST controller registration;
-`RenderingProvider` (M3) owns the `template_redirect` reader takeover, the
-rendering/theme/heading-processing/view-factory/shortcode services, and
-extends the settings schema with `brand_color`. Still planned:
-`SearchProvider`, `MediaProvider`, `VersionProvider` (a full engine beyond the
-M2 snapshot foundation), `BlocksProvider`, `I18nProvider`. (`ThemeProvider`
-from an earlier draft is superseded — theming is `Services\ThemeService`,
-bound and booted by `RenderingProvider`, not a separate provider; there is no
-product need for the two to be split.)
+`SearchProvider`, `RenderingProvider`, `SettingsProvider`, `AssetProvider`,
+`FrontendProvider`, `AdminProvider`, `RestProvider`, `HealthProvider` — all
+real (M1 + M2 + M3 + M4). `DatabaseProvider` owns the `kmd_doc` post
+type/taxonomies/tables/migrations/repositories; `DocumentationProvider` owns
+the document/category service layer, admin list-screen wiring, and REST
+controller registration; `RenderingProvider` (M3) owns the
+`template_redirect` reader takeover, the rendering/theme/heading-processing/
+view-factory/shortcode services, and extends the settings schema with
+`brand_color`; `SearchProvider` (M4) owns the search indexer/service/
+controller, keeps the inverted index in sync with every document
+save/trash/delete, registers the `/search/*` REST routes, and wires the demo
+content admin tool. Still planned: `MediaProvider`, `VersionProvider` (a full
+engine beyond the M2 snapshot foundation), `BlocksProvider`, `I18nProvider`.
+(`ThemeProvider` from an earlier draft is superseded — theming is
+`Services\ThemeService`, bound and booted by `RenderingProvider`, not a
+separate provider; there is no product need for the two to be split.)
 
 Boot order matters for two pairs: `DatabaseProvider` boots before
 `CoreProvider` so its migrations are registered with the `Migrator` before
 `CoreProvider`'s boot triggers the in-place upgrade check (AI_MEMORY D-018);
 `RenderingProvider` boots before `SettingsProvider` so its `brand_color`
 extension to `kmd_docs_pro/settings/defaults`/`/schema` is in place before
-settings are seeded (AI_MEMORY D-024). Registration order never matters
-(every provider registers before any boots).
+settings are seeded (AI_MEMORY D-024). `SearchProvider` boots after
+`DocumentationProvider` (it indexes that layer's data) but this is not a
+hard ordering constraint — its `boot()` only registers hooks for later
+lifecycle events, so registering it anywhere after `DocumentationProvider`
+would work equally well. Registration order never matters (every provider
+registers before any boots).
 
 ## 6. Layered Responsibilities
 | Layer | Directory | Responsibility |
@@ -87,7 +94,7 @@ draft of this table were never built; admin request handling lives in
 - **Content Processing** (`HeadingProcessor`, M3 — implemented) — single-pass `DOMDocument` transform: assigns stable deduplicated `id`s to `h2`-`h6`, injects anchor-link controls, returns a flat outline consumed as both in-content anchors and the on-page Table of Contents.
 - **View Assembly** (`DocumentViewFactory`, M3 — implemented) — builds the cached per-document view-model (keyed by post ID + modified time via `Services\Cache`) and the `popular()`/`recently_updated()` navigation lists.
 - **Content Components** (`ShortcodeService`, M3 — implemented) — registers 21 shortcode tags backing the 20 named content components in COMPONENT_LIBRARY.md; each delegates to an overridable `templates/partials/components/*.php` partial. Gutenberg blocks (M5) will render through the same partials rather than duplicating markup (AI_MEMORY D-024).
-- **Search Engine** (`SearchService` + `SearchIndexRepository`, M4 — planned) — maintains an inverted index in a custom table; parses queries; ranks by field weight (title > headings > body) and recency; returns `SearchHit[]`. The M3 search modal is UI-only (`templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`) with no engine wired up yet.
+- **Search Engine** (`SearchIndexer` + `SearchService` + `SearchIndexRepository`, M4 — implemented) — write/read split mirroring `DocumentService`/`DocumentRepository`: `SearchIndexer` tokenizes and writes the inverted index (one row per `doc_id`/`term`/`field`, weighted title > alias > heading > keyword > excerpt > category/tag > slug > body), kept in sync incrementally by `SearchProvider` on every document save/trash/delete, with a batched full-reindex path; `SearchService` only ever reads it, returning ranked, visibility-filtered `SearchHit[]` with escaped-and-highlighted snippets, a prefix-expansion partial-match fallback, and 60-second result caching. The M3 search modal (`templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`) now calls the real `GET /search` endpoint.
 - **Settings Engine** (`SettingsService`) — typed settings registry with schema, validation, defaults; single option `kmd_docs_pro_settings`. Gained a `brand_color` key in M3, extended by `RenderingProvider` (must boot before `SettingsProvider`, AI_MEMORY D-024).
 - **Media Engine** (`MediaService`, planned) — handles doc images/attachments, responsive sizes, and safe embeds. M3's content components (image gallery, video embed) render inline media directly; a dedicated media-management engine is still M7 scope.
 - **Theme Engine** (`ThemeService`, M3 — implemented) — resolves brand-color override → CSS custom properties (`kmd_docs_pro/theme/tokens` filter); light/dark/system persisted client-side (`assets/ts/frontend/theme.ts`) with a synchronous FOUC-prevention bootstrap script (`ThemeService::bootstrap_script()`).
@@ -129,10 +136,12 @@ correct points inside that document, so plugins/themes hooking those actions
   `kmd_docs_pro/rest/permission/{resource}.{action}` (e.g. `documents.create`)
   via `AbstractController::check_permission()`, so integrations can override
   authorization per route without re-registering it.
-- Implemented (M2): `DocumentController` (`/documents`, `/documents/tree`,
-  `/documents/{id}`), `CategoryController` (`/categories`, `/categories/{id}`).
-  Still to come: `VersionController`, `SearchController`, `SettingsController`,
-  `FeedbackController` (M4/M6/M8).
+- Implemented: `DocumentController` (`/documents`, `/documents/tree`,
+  `/documents/{id}`, M2), `CategoryController` (`/categories`,
+  `/categories/{id}`, M2), `SearchController` (`/search`,
+  `/search/suggestions`, `/search/recent`, `/search/reindex`,
+  `/search/status`, M4). Still to come: `VersionController`,
+  `SettingsController`, `FeedbackController` (M6/M8).
 - See `REST_API.md` for the full endpoint contract.
 
 ## 11. Asset Pipeline
@@ -146,7 +155,19 @@ correct points inside that document, so plugins/themes hooking those actions
   and invalidates it on `save_post_kmd_doc` / `before_delete_post`
   (`Core\Providers\DocumentationProvider`), regardless of whether the write
   went through the service layer or WordPress core's own quick-edit path.
-- Transients for expensive aggregates (search index stats). Cache invalidated on `save_post_kmd_doc` and settings updates. See PERFORMANCE_GUIDE.md.
+- Search results are cached 60 seconds per `(query, limit, can-see-drafts)`
+  tuple via `Services\Cache` (M4, `SearchService::search()`) — short enough
+  that a fresh document never stays unsearchable for long after a reindex,
+  long enough to absorb repeated keystroke-driven queries for the same term.
+- The search *index itself* (not a cache — persisted rows in
+  `kmd_docs_search_index`) is kept in sync by `SearchProvider` on
+  `save_post_kmd_doc`/`wp_trash_post`/`before_delete_post`, the same event set
+  `HierarchyManager` invalidates on, so a document edit updates both the
+  cached tree and the search index in the same request.
+- Transients for expensive aggregates (search index stats — the M4
+  `search_index_meta` option records `last_reindexed_at`/document and row
+  counts/duration after a full reindex, read by `SearchService::status()`).
+  Cache invalidated on `save_post_kmd_doc` and settings updates. See PERFORMANCE_GUIDE.md.
 
 ## 13. Security (summary — see SECURITY_GUIDE.md)
 Capability-gated actions, nonce-verified writes, sanitized input, escaped output, prepared statements only, least-privilege REST permissions, no untrusted deserialization, signed/validated file handling in Media Engine.

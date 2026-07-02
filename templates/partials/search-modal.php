@@ -1,10 +1,12 @@
 <?php
 /**
- * Search modal foundation (COMPONENT_LIBRARY.md #3): UI shell + keyboard
- * shortcut (Ctrl/Cmd+K) + a "recent searches" foundation persisted to
- * `localStorage` by `assets/ts/frontend/search.ts`. No search engine is
- * wired yet (ROADMAP.md M4); the empty/pending state below is a real,
- * designed state, not a placeholder.
+ * Search modal (COMPONENT_LIBRARY.md #4, ROADMAP.md M4): UI shell + keyboard
+ * shortcut (Ctrl/Cmd+K), wired to the real `/search` REST endpoint by
+ * `assets/ts/frontend/search.ts` — debounced, abortable, and rendering
+ * grouped, highlighted results client-side (the result markup is built in
+ * JS since it's populated per-keystroke from a REST response, not at page
+ * render time). A "recent searches" list persisted to `localStorage` is
+ * shown when the input is empty.
  *
  * Follows the WAI-ARIA combobox pattern via `role="dialog"` + an
  * `aria-expanded`/`aria-controls`/`aria-activedescendant` input, wired by
@@ -32,18 +34,22 @@ declare(strict_types=1);
 				spellcheck="false"
 				placeholder="<?php esc_attr_e( 'Search documentation…', 'kmd-docs-pro' ); ?>"
 			/>
+			<span class="kmd-search-modal__spinner" data-kmd-search-loading hidden aria-hidden="true"></span>
+			<button type="button" class="kmd-search-modal__clear-recent" data-kmd-search-clear-recent hidden>
+				<?php esc_html_e( 'Clear', 'kmd-docs-pro' ); ?>
+			</button>
 			<button type="button" class="kmd-search-modal__close" data-kmd-search-close aria-label="<?php esc_attr_e( 'Close search', 'kmd-docs-pro' ); ?>">
 				<kbd>Esc</kbd>
 			</button>
 		</div>
 		<div class="kmd-search-modal__body" id="kmd-search-results" role="listbox" aria-label="<?php esc_attr_e( 'Search results', 'kmd-docs-pro' ); ?>">
 			<div class="kmd-search-modal__recent" data-kmd-search-recent>
-				<!-- Populated client-side from localStorage; empty when there is no history. -->
+				<!-- Populated client-side from localStorage, or with live results once a query is typed. -->
 			</div>
 			<div class="kmd-search-modal__empty" data-kmd-search-empty>
 				<svg width="32" height="32" aria-hidden="true"><use href="#kmd-icon-search"></use></svg>
-				<p class="kmd-search-modal__empty-title"><?php esc_html_e( 'Full-text search is coming soon', 'kmd-docs-pro' ); ?></p>
-				<p class="kmd-search-modal__empty-body"><?php esc_html_e( 'This search box is ready to go — the search index just isn’t wired up yet.', 'kmd-docs-pro' ); ?></p>
+				<p class="kmd-search-modal__empty-title"><?php esc_html_e( 'Search documentation', 'kmd-docs-pro' ); ?></p>
+				<p class="kmd-search-modal__empty-body"><?php esc_html_e( 'Start typing to search, or press ↑/↓ to browse recent searches.', 'kmd-docs-pro' ); ?></p>
 			</div>
 		</div>
 		<div class="kmd-search-modal__footer">

@@ -28,9 +28,10 @@ Types: **A** = action, **F** = filter.
 ## Search
 | Hook | Type | Args |
 |---|---|---|
-| `kmd_docs_pro/search/index_document` | F | `array $tokens, int $doc_id` |
-| `kmd_docs_pro/search/results` | F | `SearchHit[] $hits, string $query` |
-| `kmd_docs_pro/search/rank` | F | `float $score, SearchHit $hit` |
+| `kmd_docs_pro/search/index_document` | F | `array $rows, int $doc_id` — term rows (`{term, field, weight, positions}`) about to be written for a document; add/remove entries before they're persisted |
+| `kmd_docs_pro/search/results` | F | `SearchHit[] $hits, string $query` — the final ranked hit list, before truncation to the requested limit |
+| `kmd_docs_pro/search/rank` | F | `float $score, SearchHit $hit` — adjusts one hit's score before final sorting |
+| `kmd_docs_pro/search/reindexed` | A | `int $indexed, int $rows, float $duration` — fires after `SearchIndexer::reindex_all()` completes |
 
 ## Settings / Theme / Version
 | Hook | Type | Args |

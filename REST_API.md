@@ -31,14 +31,38 @@ Every permission check's boolean result also passes through the `kmd_docs_pro/re
 | PUT/PATCH | `/categories/{id}` | `manage_kmd_docs_categories` | Update (partial) |
 | DELETE | `/categories/{id}` | `manage_kmd_docs_categories` | Delete |
 
-### Search — `SearchController` (planned, M4)
+### Search — `SearchController` ✅ implemented (M4)
 | Method | Route | Auth | Purpose |
 |---|---|---|---|
-| GET | `/search?q=&limit=` | read | Ranked search hits (title, snippet, url, score) |
-| POST | `/search/reindex` | `manage_kmd_docs_settings` | Rebuild index |
+| GET | `/search?q=&limit=` | public (results already visibility-filtered — see below) | Ranked search hits: `{ query, total, results: SearchHit[] }` |
+| GET | `/search/suggestions?q=&limit=` | public | Lightweight title/alias/heading-only autocomplete: `{ suggestions: [{id, title, url}] }` |
+| GET | `/search/recent?clear=` | public (empty list when logged out) | The current user's server-recorded recent searches: `{ recent: string[] }`; `?clear=1` clears then returns `[]` |
+| POST | `/search/reindex` | `manage_kmd_docs_settings` | Full synchronous reindex: `{ indexed, rows, duration }` |
+| GET | `/search/status` | `manage_kmd_docs_settings` | Index coverage snapshot (see schema below) |
 
-The `kmd_docs_search_index` table exists as of M2 (schema only); the indexer
-and this controller are M4 scope.
+`/search` and `/search/suggestions` have no capability check beyond the
+shared `kmd_docs_pro/rest/permission/{route}` filter, because
+`SearchService` already excludes anything the requester shouldn't see
+(published-and-not-hidden, or `edit_kmd_docs` — the identical rule
+`DocumentController` enforces) before a hit is ever built; there is nothing
+left for a route-level check to additionally restrict. `/reindex` and
+`/status` are administrative.
+
+**SearchHit schema**: `id`, `title`, `url`, `snippet` (pre-escaped HTML with
+literal `<mark>` tags around matched terms — safe to output verbatim),
+`score`, `breadcrumb` (list of ancestor titles), `category`, `reading_time`,
+`date_modified`, `version_group`, `difficulty`.
+
+**Status response**: `indexed_documents`, `indexed_rows`, `total_documents`,
+`last_reindexed_at` (ISO 8601 or `null`), `last_reindex_duration_seconds`,
+`up_to_date` (bool).
+
+Ranking is computed entirely at index time via per-field weights (title >
+alias > heading > keyword > excerpt > category/tag > slug > body — see
+DATABASE.md); the read path is a single `SUM(weight)` aggregation per
+matched document, filterable via `kmd_docs_pro/search/rank` (per-hit score)
+and `kmd_docs_pro/search/results` (the final ranked list) — both documented
+in HOOKS_REFERENCE.md.
 
 ### Versions — `VersionController` (planned, M7)
 | Method | Route | Auth | Purpose |
@@ -68,7 +92,9 @@ Each controller's `get_item_schema()` defines the object shape.
 `order`, `author`, `date_created`, `date_modified`, `category` (term IDs),
 `tags` (term IDs), `icon`, `featured`, `reading_time`, `difficulty`
 (`beginner`/`intermediate`/`advanced`/empty), `last_reviewed`,
-`related_documents` (post IDs), `version_group`, `hidden`, `permalink`.
+`related_documents` (post IDs), `version_group`, `hidden`, `keywords`
+(string, M4 — comma-separated search terms), `aliases` (string, M4 —
+comma-separated alternate titles), `permalink`.
 
 **Category**: `id`, `name`, `slug`, `description`, `parent`, `count`, `permalink`.
 

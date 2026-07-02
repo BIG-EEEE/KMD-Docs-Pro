@@ -305,6 +305,14 @@ final class DocumentService {
 			$data['version_group'] = $this->sanitizer->text( $input['version_group'] ?? $input['version'] ?? '' );
 		}
 
+		if ( array_key_exists( 'keywords', $input ) ) {
+			$data['keywords'] = $this->sanitizer->text( $input['keywords'] );
+		}
+
+		if ( array_key_exists( 'aliases', $input ) ) {
+			$data['aliases'] = $this->sanitizer->text( $input['aliases'] );
+		}
+
 		if ( array_key_exists( 'reading_time', $input ) ) {
 			$data['reading_time'] = max( 0, $this->sanitizer->int( $input['reading_time'] ) );
 		} elseif ( array_key_exists( 'content', $data ) ) {

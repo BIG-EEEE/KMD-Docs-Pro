@@ -8,6 +8,77 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.5.0] — 2026-07-02
+
+**Milestone M4 — Intelligent Search Engine + Demo Content Importer.** The
+`kmd_docs_search_index` table created back in M2 finally has code writing to
+and reading from it: a real inverted-index search engine, wired end-to-end
+from the M3 search modal through to a new REST API. Alongside it, a one-click
+demo content generator produces realistic, deeply-nested documentation for
+exercising search, the reader UI, and rendering performance without manual
+content entry.
+
+### Added
+
+- **Search indexing**: `Services\SearchIndexer` tokenizes and writes a
+  weighted inverted index (`Repositories\SearchIndexRepository` against
+  `kmd_docs_search_index`) — one row per `(document, term, field)`, so a
+  multi-term query resolves via an indexed `term IN (...)` scan and a
+  `SUM(weight) GROUP BY doc_id` aggregation, never a `LIKE` table scan. Field
+  weights: title (10) > alias (9) > heading (7) > keyword (6) > excerpt (4) >
+  category/tag (3) > slug (2) > body (1). Indexing is fully incremental —
+  every `kmd_doc` save, trash, or permanent delete updates the index
+  automatically (`Core\Providers\SearchProvider`) — plus a batched full
+  reindex (`SearchIndexer::reindex_all()`) for bulk rebuilds.
+- **Two new document meta fields**: `keywords` and `aliases` (comma-separated
+  free text), letting editors widen search recall beyond what's literally in
+  a document's title or body — indexed at high weight, never shown in the
+  reader UI. Exposed through the REST schema and a new pair of fields in the
+  "Documentation Details" meta box.
+- **Search query engine**: `Services\SearchService` — ranked, visibility-
+  filtered results (published-and-not-hidden, or `edit_kmd_docs`, matching
+  `DocumentController`'s own rule); escaped-then-`<mark>`-highlighted
+  snippets; a prefix-expansion partial-match fallback (the "foundation for
+  fuzzy matching, typo tolerance" — true edit-distance fuzzy matching is not
+  implemented, see KNOWN_LIMITATIONS.md); per-`(query, limit, visibility)`
+  60-second result caching; server-side recent-search history per logged-in
+  user (`user_meta`, a cross-device complement to the client-side
+  `localStorage` list).
+- **Search REST API** under `kmd-docs-pro/v1` (`Rest\SearchController`):
+  `GET /search`, `GET /search/suggestions` (lightweight title/alias/heading
+  autocomplete), `GET /search/recent` (+`?clear=1`), `POST /search/reindex`
+  and `GET /search/status` (both `manage_kmd_docs_settings`-gated). Every
+  check runs through the existing `kmd_docs_pro/rest/permission/{route}`
+  filter.
+- **Search UI**: the M3 search modal now calls the real `/search` endpoint —
+  debounced (250ms), `AbortController`-cancelable requests; full keyboard
+  navigation (arrows/enter/escape) via the ARIA combobox
+  `aria-activedescendant` pattern; results grouped by category with
+  highlighted snippets, reading-time/last-updated/version/difficulty badges;
+  loading and empty states; a `localStorage` recent-searches list with a
+  "Clear" control. `assets/ts/frontend/dom.ts` gained a shared `trapFocus()`
+  helper (extracted from the M3 sidebar drawer) reused by the search modal.
+- **Demo Content Importer**: "KMD Docs Pro → Documentation → Demo Content"
+  admin tool (`Admin\DemoContentTool` + `Services\DemoContentGenerator`)
+  generates 10 categories (Getting Started, Installation, API Reference,
+  Authentication, Webhooks, Troubleshooting, FAQs, Release Notes,
+  Configuration, Advanced Usage) and roughly 130 documents nested 3-4 levels
+  deep, with hand-authored (not lorem-ipsum) content exercising every M3
+  content component — headings, PHP/JS code blocks, callouts, tabs,
+  accordions, timelines, tables, and API reference blocks. Generation
+  automatically triggers a full reindex, so search works immediately with no
+  manual step. Safe to run repeatedly: existing categories are reused, not
+  duplicated.
+
+### Developer
+
+- `KMD_DOCS_PRO_VERSION` bumped to `0.5.0`; `package.json` follows.
+  `KMD_DOCS_PRO_DB_VERSION` is unchanged at `2` — the search index table's
+  schema was already final as of M2; this milestone only added the code that
+  reads and writes it.
+- `Core\Plugin::PROVIDERS` gained `SearchProvider`, registered after
+  `DocumentationProvider` (it indexes that layer's data).
+
 ## [0.4.0] — 2026-07-02
 
 **Milestone M3 — Premium Reader Frontend.** The documentation engine now has a

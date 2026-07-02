@@ -23,23 +23,46 @@
   (string), `_kmd_featured` (bool), `_kmd_reading_time` (int minutes — auto-estimated from content word count
   at ~200wpm when not explicitly supplied), `_kmd_difficulty` (string enum: `beginner`/`intermediate`/`advanced`
   or empty), `_kmd_last_reviewed` (string `Y-m-d` date or empty), `_kmd_related` (array of related document
-  post IDs).
+  post IDs), `_kmd_keywords` (string, M4 — comma-separated free-text search terms indexed at high weight but
+  never displayed in the reader), `_kmd_aliases` (string, M4 — comma-separated alternate titles, same
+  indexing treatment).
 
 ## Custom Tables
 All tables use `$wpdb->prefix` and the site charset/collate. Created/migrated by `inc/Database/Migrator`, with
 table/column definitions in `inc/Database/Schema.php`.
 
 ### `{prefix}kmd_docs_search_index`
-Inverted index for fast search (table created in M2; indexer lands in M4 — see `KMD\DocsPro\Services\SearchService`, not yet built).
+Inverted index for fast search (table schema created in M2; the indexer and query engine are M4 — see
+`KMD\DocsPro\Services\SearchIndexer`/`SearchService`, `Repositories\SearchIndexRepository`). One row per
+`(doc_id, term, field)`, not one row per document — a multi-term query resolves to a single indexed
+`WHERE term IN (...)` scan plus a `GROUP BY doc_id, SUM(weight)` aggregation, never a `LIKE '%term%'` table
+scan (ROADMAP.md M4: "Avoid relying on `WP_Query` LIKE searches").
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED AUTO_INCREMENT | PK |
 | `doc_id` | BIGINT UNSIGNED | FK → post ID |
-| `term` | VARCHAR(190) | normalized token |
-| `field` | VARCHAR(10) | source field (`title`/`heading`/`body`); **not** `ENUM` — `dbDelta()` cannot reliably detect `ENUM` value-list changes across re-runs, so a short `VARCHAR` is used and the allowed-value contract is enforced in application code instead |
-| `weight` | SMALLINT UNSIGNED | precomputed field weight |
-| `positions` | TEXT | JSON array of positions (for phrase/snippet) |
+| `term` | VARCHAR(190) | normalized (lowercased, punctuation-stripped) token |
+| `field` | VARCHAR(10) | source field: `title`/`alias`/`heading`/`keyword`/`excerpt`/`category`/`tag`/`slug`/`body` (M4); **not** `ENUM` — `dbDelta()` cannot reliably detect `ENUM` value-list changes across re-runs, so a short `VARCHAR` is used and the allowed-value contract is enforced in application code (`SearchIndexer::FIELD_WEIGHTS`) instead |
+| `weight` | SMALLINT UNSIGNED | precomputed field weight (title=10 > alias=9 > heading=7 > keyword=6 > excerpt=4 > category/tag=3 > slug=2 > body=1 — `SearchIndexer::FIELD_WEIGHTS`) |
+| `positions` | TEXT | JSON array of token positions within the field (phrase/snippet foundation) |
 Indexes: PK(`id`), KEY(`term`), KEY(`doc_id`,`field`).
+
+**Write path** (`SearchIndexer::index_document()`): tokenizes every indexed field (a fixed English
+stopword list is dropped — see KNOWN_LIMITATIONS.md), assigns each unique `(term, field)` pair one row with
+its field weight, and **delete-then-insert**s all of a document's rows in one call
+(`SearchIndexRepository::replace_document()`) — a single write path serves both incremental updates
+(`save_post_kmd_doc`/`wp_trash_post`/`before_delete_post`, wired in `Core\Providers\SearchProvider`) and the
+full-reindex path (`SearchIndexer::reindex_all()`, batched `WP_Query` over every non-trashed `kmd_doc`,
+synchronous — see KNOWN_LIMITATIONS.md for the scale caveat).
+
+**Read path** (`SearchService::search()`): normalizes the query with the *same* tokenizer used to build the
+index (`SearchIndexer::extract_terms()`, so query and index terms are guaranteed to match the same way),
+then `SearchIndexRepository::score_documents()` does one `SUM(weight) ... GROUP BY doc_id` query per search.
+If too few documents match on exact terms, a second pass expands each query term via
+`SearchIndexRepository::terms_starting_with()` (a `LIKE 'prefix%'` left-anchored range scan, index-friendly
+unlike a leading-wildcard scan) — the "foundation for fuzzy matching, typo tolerance, partial matching"
+ROADMAP.md M4 calls for; true edit-distance fuzzy matching is not implemented (KNOWN_LIMITATIONS.md).
+Results are cached 60 seconds per `(query, limit, can-see-drafts)` tuple via the existing `Services\Cache`.
 
 ### `{prefix}kmd_docs_versions`
 Doc version snapshots (table + read/write path created in M2 via `Repositories\DocVersionRepository` and

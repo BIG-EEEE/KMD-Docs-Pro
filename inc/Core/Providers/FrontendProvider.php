@@ -51,6 +51,15 @@ final class FrontendProvider extends AbstractServiceProvider {
 							(string) $config->get( 'app.assets.entries.frontend_style', '' )
 						);
 
+						wp_localize_script(
+							'kmd-docs-pro-frontend',
+							'kmdDocsPro',
+							array(
+								'restUrl' => esc_url_raw( rest_url( RestProvider::NAMESPACE ) ),
+								'nonce'   => wp_create_nonce( 'wp_rest' ),
+							)
+						);
+
 						/**
 						 * Fires when the reader assets are being enqueued.
 						 */

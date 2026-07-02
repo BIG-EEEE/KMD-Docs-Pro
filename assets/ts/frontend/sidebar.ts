@@ -6,7 +6,7 @@
  * `aria-expanded`, and `hidden`, plus a focus trap while the drawer is open.
  */
 
-import { qs, qsa } from './dom';
+import { qs, qsa, trapFocus } from './dom';
 
 const OPEN_CLASS = 'kmd-sidebar-is-open';
 
@@ -59,35 +59,6 @@ export function initSidebar(): void {
 	} );
 
 	initCollapsibleGroups( sidebar );
-}
-
-/**
- * Keep Tab/Shift+Tab focus cycling within the sidebar while the drawer is open.
- */
-function trapFocus( event: KeyboardEvent, container: HTMLElement ): void {
-	const focusable = qsa<HTMLElement>(
-		'a[href], button:not([disabled])',
-		container
-	).filter( ( el ) => el.offsetParent !== null );
-
-	if ( 0 === focusable.length ) {
-		return;
-	}
-
-	const first = focusable[ 0 ];
-	const last = focusable[ focusable.length - 1 ];
-
-	if ( undefined === first || undefined === last ) {
-		return;
-	}
-
-	if ( event.shiftKey && document.activeElement === first ) {
-		event.preventDefault();
-		last.focus();
-	} else if ( ! event.shiftKey && document.activeElement === last ) {
-		event.preventDefault();
-		first.focus();
-	}
 }
 
 /**

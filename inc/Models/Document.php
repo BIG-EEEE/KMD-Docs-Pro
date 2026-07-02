@@ -70,6 +70,10 @@ final class Document {
 
 	private bool $hidden;
 
+	private string $keywords;
+
+	private string $aliases;
+
 	/**
 	 * @param list<int> $category_ids      Category term IDs.
 	 * @param list<int> $tag_ids           Tag term IDs.
@@ -96,7 +100,9 @@ final class Document {
 		string $last_reviewed,
 		array $related_documents,
 		string $version_group,
-		bool $hidden
+		bool $hidden,
+		string $keywords = '',
+		string $aliases = ''
 	) {
 		$this->id                = $id;
 		$this->title             = $title;
@@ -119,6 +125,8 @@ final class Document {
 		$this->related_documents = array_values( $related_documents );
 		$this->version_group     = $version_group;
 		$this->hidden            = $hidden;
+		$this->keywords          = $keywords;
+		$this->aliases           = $aliases;
 	}
 
 	public function id(): int {
@@ -215,6 +223,25 @@ final class Document {
 	}
 
 	/**
+	 * Comma-separated free-text search terms an editor supplies to widen recall
+	 * (e.g. "auth, login, sso" on an "Authentication" document) — indexed at a
+	 * high weight by {@see \KMD\DocsPro\Services\SearchIndexer} but never
+	 * displayed in the reader UI.
+	 */
+	public function keywords(): string {
+		return $this->keywords;
+	}
+
+	/**
+	 * Comma-separated alternate titles a document might be searched for (e.g.
+	 * "SSO" as an alias of "Single Sign-On") — same indexing treatment as
+	 * {@see self::keywords()}.
+	 */
+	public function aliases(): string {
+		return $this->aliases;
+	}
+
+	/**
 	 * Whether this document has no parent (a top-level section).
 	 */
 	public function is_top_level(): bool {
@@ -249,6 +276,8 @@ final class Document {
 			'related_documents' => $this->related_documents,
 			'version_group'     => $this->version_group,
 			'hidden'            => $this->hidden,
+			'keywords'          => $this->keywords,
+			'aliases'           => $this->aliases,
 		);
 	}
 }

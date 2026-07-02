@@ -1,14 +1,50 @@
 /**
- * Search modal shell (COMPONENT_LIBRARY.md #3): Ctrl/Cmd+K + trigger
- * buttons open it, a "recent searches" list is persisted to `localStorage`.
- * No search engine is wired yet (ROADMAP.md M4) — submitting a query only
- * records it as a "recent search"; there are no results to show yet.
+ * Search modal (COMPONENT_LIBRARY.md #4, ROADMAP.md M4): Ctrl/Cmd+K opens a
+ * focus-trapped overlay wired to the real `/search` REST endpoint —
+ * debounced, abortable, keyboard-navigable (arrows/enter/escape) via the
+ * WAI-ARIA combobox `aria-activedescendant` pattern, with grouped,
+ * highlighted results plus a `localStorage` "recent searches" list for
+ * anonymous visitors (the server keeps its own recent-search history per
+ * logged-in user — see `Services\SearchService::recent_searches()` — this is
+ * the client-side complement for everyone else).
  */
 
-import { qs, qsa } from './dom';
+import { qs, qsa, trapFocus } from './dom';
+
+interface KmdDocsProGlobals {
+	restUrl: string;
+	nonce: string;
+}
+
+declare global {
+	interface Window {
+		kmdDocsPro?: KmdDocsProGlobals;
+	}
+}
+
+interface SearchHit {
+	id: number;
+	title: string;
+	url: string;
+	snippet: string;
+	score: number;
+	breadcrumb: string[];
+	category: string;
+	reading_time: number;
+	date_modified: string;
+	version_group: string;
+	difficulty: string;
+}
+
+interface SearchResponse {
+	query: string;
+	total: number;
+	results: SearchHit[];
+}
 
 const STORAGE_KEY = 'kmd-docs-pro-recent-searches';
 const MAX_RECENT = 5;
+const DEBOUNCE_MS = 250;
 
 function readRecent(): string[] {
 	try {
@@ -29,19 +65,105 @@ function writeRecent( terms: string[] ): void {
 	}
 }
 
+function formatDate( iso: string ): string {
+	if ( '' === iso ) {
+		return '';
+	}
+
+	const date = new Date( iso );
+
+	return Number.isNaN( date.getTime() ) ? '' : date.toLocaleDateString( undefined, { month: 'short', day: 'numeric', year: 'numeric' } );
+}
+
 export function initSearch(): void {
 	const modal = qs<HTMLElement>( '[data-kmd-component="search-modal"]' );
 	const input = qs<HTMLInputElement>( '#kmd-search-input' );
+	const resultsContainer = qs<HTMLElement>( '#kmd-search-results' );
 	const recentContainer = qs<HTMLElement>( '[data-kmd-search-recent]' );
 	const emptyState = qs<HTMLElement>( '[data-kmd-search-empty]' );
+	const emptyTitle = qs<HTMLElement>( '.kmd-search-modal__empty-title', emptyState ?? undefined );
+	const emptyBody = qs<HTMLElement>( '.kmd-search-modal__empty-body', emptyState ?? undefined );
+	const loadingState = qs<HTMLElement>( '[data-kmd-search-loading]' );
 	const openTriggers = qsa<HTMLElement>( '[data-kmd-search-open]' );
 	const closeTriggers = qsa<HTMLElement>( '[data-kmd-search-close]' );
+	const clearRecentTrigger = qs<HTMLElement>( '[data-kmd-search-clear-recent]' );
 
-	if ( null === modal || null === input ) {
+	if ( null === modal || null === input || null === resultsContainer ) {
 		return;
 	}
 
+	const restUrl = window.kmdDocsPro?.restUrl ?? '';
+	const nonce = window.kmdDocsPro?.nonce ?? '';
+
 	let lastFocused: HTMLElement | null = null;
+	let debounceTimer: number | undefined;
+	let activeController: AbortController | null = null;
+	let currentOptions: HTMLElement[] = [];
+	let activeIndex = -1;
+
+	const setLoading = ( loading: boolean ): void => {
+		loadingState?.toggleAttribute( 'hidden', ! loading );
+	};
+
+	const setEmpty = ( visible: boolean, title?: string, body?: string ): void => {
+		if ( null === emptyState ) {
+			return;
+		}
+
+		emptyState.toggleAttribute( 'hidden', ! visible );
+
+		if ( visible && undefined !== title && null !== emptyTitle ) {
+			emptyTitle.textContent = title;
+		}
+
+		if ( visible && undefined !== body && null !== emptyBody ) {
+			emptyBody.textContent = body;
+		}
+	};
+
+	const refreshOptions = (): void => {
+		currentOptions = qsa<HTMLElement>( '[role="option"]', resultsContainer );
+		activeIndex = -1;
+		updateActiveDescendant();
+	};
+
+	const updateActiveDescendant = (): void => {
+		currentOptions.forEach( ( option, index ) => {
+			option.classList.toggle( 'is-active', index === activeIndex );
+		} );
+
+		const active = activeIndex >= 0 ? currentOptions[ activeIndex ] : undefined;
+
+		if ( undefined !== active ) {
+			if ( '' === active.id ) {
+				active.id = `kmd-search-option-${ activeIndex }`;
+			}
+
+			input.setAttribute( 'aria-activedescendant', active.id );
+			active.scrollIntoView( { block: 'nearest' } );
+		} else {
+			input.removeAttribute( 'aria-activedescendant' );
+		}
+	};
+
+	const moveActive = ( delta: number ): void => {
+		if ( 0 === currentOptions.length ) {
+			return;
+		}
+
+		const next = activeIndex + delta;
+		activeIndex = ( ( next % currentOptions.length ) + currentOptions.length ) % currentOptions.length;
+		updateActiveDescendant();
+	};
+
+	const selectActive = (): void => {
+		const option = currentOptions[ activeIndex >= 0 ? activeIndex : 0 ];
+		option?.click();
+	};
+
+	const clearResultGroups = (): void => {
+		qsa<HTMLElement>( '[data-kmd-search-result-group]', resultsContainer ).forEach( ( group ) => group.remove() );
+	};
 
 	const renderRecent = (): void => {
 		if ( null === recentContainer ) {
@@ -51,16 +173,18 @@ export function initSearch(): void {
 		const terms = readRecent();
 
 		recentContainer.innerHTML = '';
+		clearRecentTrigger?.toggleAttribute( 'hidden', 0 === terms.length );
 
 		if ( 0 === terms.length ) {
-			emptyState?.removeAttribute( 'hidden' );
+			setEmpty( true, 'Search documentation', 'Start typing to search, or press ↑/↓ to browse recent searches.' );
+			refreshOptions();
 			return;
 		}
 
-		emptyState?.setAttribute( 'hidden', '' );
+		setEmpty( false );
 
 		const label = document.createElement( 'p' );
-		label.className = 'kmd-toc__title';
+		label.className = 'kmd-search-modal__group-label';
 		label.textContent = 'Recent searches';
 		recentContainer.appendChild( label );
 
@@ -69,30 +193,234 @@ export function initSearch(): void {
 			button.type = 'button';
 			button.className = 'kmd-search-result';
 			button.setAttribute( 'role', 'option' );
-			button.textContent = term;
+
+			const icon = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+			icon.setAttribute( 'width', '16' );
+			icon.setAttribute( 'height', '16' );
+			icon.setAttribute( 'aria-hidden', 'true' );
+			const use = document.createElementNS( 'http://www.w3.org/2000/svg', 'use' );
+			use.setAttribute( 'href', '#kmd-icon-clock' );
+			icon.appendChild( use );
+			button.appendChild( icon );
+
+			const termLabel = document.createElement( 'span' );
+			termLabel.textContent = term;
+			button.appendChild( termLabel );
+
 			button.addEventListener( 'click', () => {
 				input.value = term;
-				input.focus();
+				performSearch( term );
 			} );
+
 			recentContainer.appendChild( button );
 		} );
+
+		refreshOptions();
+	};
+
+	const renderResults = ( hits: SearchHit[] ): void => {
+		clearResultGroups();
+
+		if ( null !== recentContainer ) {
+			recentContainer.innerHTML = '';
+		}
+
+		clearRecentTrigger?.setAttribute( 'hidden', '' );
+
+		if ( 0 === hits.length ) {
+			setEmpty( true, 'No results found', 'Try a different search term, or check your spelling.' );
+			refreshOptions();
+			return;
+		}
+
+		setEmpty( false );
+
+		const groups = new Map<string, SearchHit[]>();
+
+		hits.forEach( ( hit ) => {
+			const key = '' !== hit.category ? hit.category : 'Documentation';
+			const group = groups.get( key ) ?? [];
+			group.push( hit );
+			groups.set( key, group );
+		} );
+
+		groups.forEach( ( groupHits, category ) => {
+			const groupEl = document.createElement( 'div' );
+			groupEl.setAttribute( 'data-kmd-search-result-group', '' );
+
+			const label = document.createElement( 'p' );
+			label.className = 'kmd-search-modal__group-label';
+			label.textContent = category;
+			groupEl.appendChild( label );
+
+			groupHits.forEach( ( hit ) => groupEl.appendChild( buildResultLink( hit ) ) );
+			resultsContainer.appendChild( groupEl );
+		} );
+
+		refreshOptions();
+	};
+
+	const buildResultLink = ( hit: SearchHit ): HTMLAnchorElement => {
+		const link = document.createElement( 'a' );
+		link.href = hit.url;
+		link.className = 'kmd-search-result kmd-search-result--doc';
+		link.setAttribute( 'role', 'option' );
+
+		const icon = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+		icon.setAttribute( 'width', '16' );
+		icon.setAttribute( 'height', '16' );
+		icon.setAttribute( 'aria-hidden', 'true' );
+		const use = document.createElementNS( 'http://www.w3.org/2000/svg', 'use' );
+		use.setAttribute( 'href', '#kmd-icon-file-text' );
+		icon.appendChild( use );
+		link.appendChild( icon );
+
+		const content = document.createElement( 'span' );
+		content.className = 'kmd-search-result__content';
+
+		const titleRow = document.createElement( 'span' );
+		titleRow.className = 'kmd-search-result__title-row';
+
+		const titleEl = document.createElement( 'span' );
+		titleEl.className = 'kmd-search-result__title';
+		titleEl.textContent = hit.title;
+		titleRow.appendChild( titleEl );
+
+		if ( '' !== hit.difficulty ) {
+			const difficultyEl = document.createElement( 'span' );
+			difficultyEl.className = `kmd-badge kmd-badge--${ hit.difficulty } kmd-search-result__badge`;
+			difficultyEl.textContent = hit.difficulty;
+			titleRow.appendChild( difficultyEl );
+		}
+
+		if ( '' !== hit.version_group ) {
+			const versionEl = document.createElement( 'span' );
+			versionEl.className = 'kmd-badge kmd-search-result__badge';
+			versionEl.textContent = hit.version_group;
+			titleRow.appendChild( versionEl );
+		}
+
+		content.appendChild( titleRow );
+
+		if ( hit.breadcrumb.length > 0 ) {
+			const crumbEl = document.createElement( 'span' );
+			crumbEl.className = 'kmd-search-result__breadcrumb';
+			crumbEl.textContent = hit.breadcrumb.join( ' / ' );
+			content.appendChild( crumbEl );
+		}
+
+		if ( '' !== hit.snippet ) {
+			const snippetEl = document.createElement( 'span' );
+			snippetEl.className = 'kmd-search-result__snippet';
+			// Safe: the server escapes the entire snippet with esc_html() before
+			// wrapping matched terms in literal <mark> tags — see SearchService::snippet().
+			snippetEl.innerHTML = hit.snippet;
+			content.appendChild( snippetEl );
+		}
+
+		const metaParts: string[] = [];
+
+		if ( hit.reading_time > 0 ) {
+			metaParts.push( `${ hit.reading_time } min read` );
+		}
+
+		const modified = formatDate( hit.date_modified );
+
+		if ( '' !== modified ) {
+			metaParts.push( `Updated ${ modified }` );
+		}
+
+		if ( metaParts.length > 0 ) {
+			const meta = document.createElement( 'span' );
+			meta.className = 'kmd-search-result__meta';
+			meta.textContent = metaParts.join( ' · ' );
+			content.appendChild( meta );
+		}
+
+		link.appendChild( content );
+
+		return link;
+	};
+
+	const performSearch = ( query: string ): void => {
+		if ( '' === restUrl ) {
+			return;
+		}
+
+		activeController?.abort();
+		const controller = new AbortController();
+		activeController = controller;
+
+		setLoading( true );
+		setEmpty( false );
+
+		fetch( `${ restUrl }/search?q=${ encodeURIComponent( query ) }&limit=20`, {
+			headers: { 'X-WP-Nonce': nonce },
+			signal: controller.signal,
+		} )
+			.then( ( response ) => {
+				if ( ! response.ok ) {
+					throw new Error( `Search request failed: ${ response.status }` );
+				}
+
+				return response.json() as Promise<SearchResponse>;
+			} )
+			.then( ( data ) => {
+				setLoading( false );
+				renderResults( data.results );
+
+				const terms = [ query, ...readRecent().filter( ( existing ) => existing !== query ) ];
+				writeRecent( terms );
+			} )
+			.catch( ( error: unknown ) => {
+				if ( error instanceof DOMException && 'AbortError' === error.name ) {
+					return;
+				}
+
+				setLoading( false );
+				setEmpty( true, 'Something went wrong', 'Please try your search again.' );
+			} );
+	};
+
+	const handleInput = (): void => {
+		const query = input.value.trim();
+
+		window.clearTimeout( debounceTimer );
+		activeController?.abort();
+
+		if ( '' === query ) {
+			clearResultGroups();
+			setLoading( false );
+			renderRecent();
+			return;
+		}
+
+		debounceTimer = window.setTimeout( () => performSearch( query ), DEBOUNCE_MS );
 	};
 
 	const open = (): void => {
 		lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		modal.removeAttribute( 'hidden' );
-		renderRecent();
 		input.value = '';
+		clearResultGroups();
+		renderRecent();
 		input.focus();
 	};
 
 	const close = (): void => {
 		modal.setAttribute( 'hidden', '' );
+		activeController?.abort();
+		window.clearTimeout( debounceTimer );
 		lastFocused?.focus();
 	};
 
 	openTriggers.forEach( ( trigger ) => trigger.addEventListener( 'click', open ) );
 	closeTriggers.forEach( ( trigger ) => trigger.addEventListener( 'click', close ) );
+
+	clearRecentTrigger?.addEventListener( 'click', () => {
+		writeRecent( [] );
+		renderRecent();
+	} );
 
 	document.addEventListener( 'keydown', ( event: KeyboardEvent ) => {
 		const isOpen = ! modal.hasAttribute( 'hidden' );
@@ -109,24 +437,32 @@ export function initSearch(): void {
 			return;
 		}
 
-		if ( isOpen && 'Escape' === event.key ) {
+		if ( ! isOpen ) {
+			return;
+		}
+
+		if ( 'Escape' === event.key ) {
 			close();
+			return;
+		}
+
+		if ( 'Tab' === event.key ) {
+			trapFocus( event, modal );
 		}
 	} );
 
+	input.addEventListener( 'input', handleInput );
+
 	input.addEventListener( 'keydown', ( event: KeyboardEvent ) => {
-		if ( 'Enter' !== event.key ) {
-			return;
+		if ( 'ArrowDown' === event.key ) {
+			event.preventDefault();
+			moveActive( 1 );
+		} else if ( 'ArrowUp' === event.key ) {
+			event.preventDefault();
+			moveActive( -1 );
+		} else if ( 'Enter' === event.key ) {
+			event.preventDefault();
+			selectActive();
 		}
-
-		const term = input.value.trim();
-
-		if ( '' === term ) {
-			return;
-		}
-
-		const terms = [ term, ...readRecent().filter( ( existing ) => existing !== term ) ];
-		writeRecent( terms );
-		renderRecent();
 	} );
 }

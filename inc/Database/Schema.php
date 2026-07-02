@@ -50,6 +50,10 @@ final class Schema {
 
 	public const META_RELATED = '_kmd_related';
 
+	public const META_KEYWORDS = '_kmd_keywords';
+
+	public const META_ALIASES = '_kmd_aliases';
+
 	/**
 	 * Allowed values for the `_kmd_difficulty` meta field.
 	 *
@@ -238,6 +242,22 @@ final class Schema {
 						'items' => array( 'type' => 'integer' ),
 					),
 				),
+			),
+			self::META_KEYWORDS      => array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => array( self::class, 'current_user_can_edit' ),
+				'show_in_rest'      => true,
+			),
+			self::META_ALIASES       => array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => 'sanitize_text_field',
+				'auth_callback'     => array( self::class, 'current_user_can_edit' ),
+				'show_in_rest'      => true,
 			),
 		);
 	}

@@ -23,6 +23,7 @@ use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
 use KMD\DocsPro\Core\Providers\RenderingProvider;
 use KMD\DocsPro\Core\Providers\RestProvider;
+use KMD\DocsPro\Core\Providers\SearchProvider;
 use KMD\DocsPro\Core\Providers\SettingsProvider;
 use KMD\DocsPro\Support\Paths;
 use KMD\DocsPro\Support\Urls;
@@ -49,7 +50,10 @@ final class Plugin {
 	 * check (AI_MEMORY.md D-018); RenderingProvider before SettingsProvider so
 	 * its `brand_color` addition to the `kmd_docs_pro/settings/*` filters is
 	 * in place before SettingsProvider seeds/registers the option (AI_MEMORY.md
-	 * M3 notes); then the remaining core/feature/context providers.
+	 * M3 notes); SearchProvider after DocumentationProvider since it indexes
+	 * that layer's data (no hard ordering constraint beyond that — its own
+	 * boot() only registers hooks for later lifecycle events); then the
+	 * remaining core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
@@ -58,6 +62,7 @@ final class Plugin {
 		DatabaseProvider::class,
 		CoreProvider::class,
 		DocumentationProvider::class,
+		SearchProvider::class,
 		RenderingProvider::class,
 		SettingsProvider::class,
 		AssetProvider::class,

@@ -308,6 +308,8 @@ final class DocumentRepository {
 			'difficulty'        => Schema::META_DIFFICULTY,
 			'last_reviewed'     => Schema::META_LAST_REVIEWED,
 			'related_documents' => Schema::META_RELATED,
+			'keywords'          => Schema::META_KEYWORDS,
+			'aliases'           => Schema::META_ALIASES,
 		);
 
 		foreach ( $map as $field => $meta_key ) {
@@ -347,7 +349,9 @@ final class DocumentRepository {
 			(string) get_post_meta( $post->ID, Schema::META_LAST_REVIEWED, true ),
 			array_map( 'intval', (array) get_post_meta( $post->ID, Schema::META_RELATED, true ) ),
 			(string) get_post_meta( $post->ID, Schema::META_VERSION_GROUP, true ),
-			(bool) get_post_meta( $post->ID, Schema::META_HIDDEN, true )
+			(bool) get_post_meta( $post->ID, Schema::META_HIDDEN, true ),
+			(string) get_post_meta( $post->ID, Schema::META_KEYWORDS, true ),
+			(string) get_post_meta( $post->ID, Schema::META_ALIASES, true )
 		);
 	}
 }

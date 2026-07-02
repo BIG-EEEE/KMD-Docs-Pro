@@ -1,0 +1,354 @@
+<?php
+/**
+ * Search indexer.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+namespace KMD\DocsPro\Services;
+
+use KMD\DocsPro\Database\Schema;
+use KMD\DocsPro\Models\Document;
+use KMD\DocsPro\Repositories\DocumentRepository;
+use KMD\DocsPro\Repositories\SearchIndexRepository;
+use WP_Post;
+use WP_Query;
+
+/**
+ * Builds and maintains the inverted index in `{prefix}kmd_docs_search_index`
+ * (DATABASE.md, ROADMAP.md M4): tokenizes every indexed field of a document
+ * into normalized terms, each written as its own weighted row so a query
+ * resolves via an indexed `term IN (...)` scan rather than a `LIKE` table
+ * scan.
+ *
+ * Field weights implement the ranking requirement directly at index time
+ * (title highest, then heading, then keyword, then excerpt, then body) —
+ * {@see SearchService} only has to `SUM(weight)` per matched document, no
+ * per-query weighting logic duplicated on the read side.
+ */
+final class SearchIndexer {
+
+	/**
+	 * Field weight table (write-time ranking input; read-time scoring is a
+	 * plain `SUM(weight)` over matched rows — see {@see SearchIndexRepository::score_documents()}).
+	 * Order mirrors ROADMAP.md M4: title > heading > keyword > excerpt > body,
+	 * with alias/category/tag/slug weighted in around that spine.
+	 */
+	private const FIELD_WEIGHTS = array(
+		'title'    => 10,
+		'alias'    => 9,
+		'heading'  => 7,
+		'keyword'  => 6,
+		'excerpt'  => 4,
+		'category' => 3,
+		'tag'      => 3,
+		'slug'     => 2,
+		'body'     => 1,
+	);
+
+	/**
+	 * Common English stopwords excluded from indexing to keep the index lean
+	 * — a fixed list is a deliberate MVP scope choice (full multilingual
+	 * stopword sets are future work, see KNOWN_LIMITATIONS.md).
+	 *
+	 * @var array<string, true>
+	 */
+	private const STOPWORDS = array(
+		'a'    => true,
+		'an'   => true,
+		'and'  => true,
+		'are'  => true,
+		'as'   => true,
+		'at'   => true,
+		'be'   => true,
+		'by'   => true,
+		'for'  => true,
+		'from' => true,
+		'in'   => true,
+		'is'   => true,
+		'it'   => true,
+		'of'   => true,
+		'on'   => true,
+		'or'   => true,
+		'that' => true,
+		'the'  => true,
+		'this' => true,
+		'to'   => true,
+		'was'  => true,
+		'were' => true,
+		'with' => true,
+	);
+
+	private const REINDEX_BATCH_SIZE = 100;
+
+	private SearchIndexRepository $index;
+
+	private DocumentRepository $documents;
+
+	private HeadingProcessor $headings;
+
+	private Options $options;
+
+	public function __construct(
+		SearchIndexRepository $index,
+		DocumentRepository $documents,
+		HeadingProcessor $headings,
+		Options $options
+	) {
+		$this->index     = $index;
+		$this->documents = $documents;
+		$this->headings  = $headings;
+		$this->options   = $options;
+	}
+
+	/**
+	 * Incrementally (re)index a single document — the `save_post_kmd_doc` path.
+	 */
+	public function index_document( Document $document ): int {
+		$rows = $this->build_rows( $document );
+
+		/**
+		 * Filters the term rows about to be written for a document, so an
+		 * integration can add or remove indexed terms.
+		 *
+		 * @param list<array{term: string, field: string, weight: int, positions: list<int>}> $rows  Prepared rows.
+		 * @param int                                                                          $doc_id Document ID.
+		 */
+		$rows = (array) apply_filters( 'kmd_docs_pro/search/index_document', $rows, $document->id() );
+
+		return $this->index->replace_document( $document->id(), $rows );
+	}
+
+	/**
+	 * Remove a document from the index (trash/delete path).
+	 */
+	public function delete_document( int $doc_id ): void {
+		$this->index->delete_for_document( $doc_id );
+	}
+
+	/**
+	 * Normalize free text into a deduplicated term list using the exact same
+	 * tokenizer the index is built with — shared by {@see SearchService} so a
+	 * query is normalized identically to how the terms it needs to match were
+	 * indexed (no second, potentially-drifting normalization implementation).
+	 *
+	 * @return list<string>
+	 */
+	public function extract_terms( string $text ): array {
+		return array_values( array_unique( array_column( $this->tokenize( $text ), 'term' ) ) );
+	}
+
+	/**
+	 * Full reindex: every non-trashed `kmd_doc`, batched to bound memory.
+	 *
+	 * Synchronous — appropriate for the hundreds-of-documents scale this
+	 * plugin targets today (including the M4 demo importer's 80-150 docs).
+	 * At genuinely large corpora (10k+) this should move to a batched
+	 * WP-Cron/Action Scheduler job rather than one long request — tracked in
+	 * KNOWN_LIMITATIONS.md as a scale follow-up, not solved here.
+	 *
+	 * @return array{indexed: int, rows: int, duration: float}
+	 */
+	public function reindex_all(): array {
+		$started = microtime( true );
+
+		$this->index->truncate();
+
+		$indexed = 0;
+		$rows    = 0;
+		$paged   = 1;
+
+		do {
+			$query = new WP_Query(
+				array(
+					'post_type'              => Schema::POST_TYPE,
+					'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+					'posts_per_page'         => self::REINDEX_BATCH_SIZE,
+					'paged'                  => $paged,
+					'orderby'                => 'ID',
+					'order'                  => 'ASC',
+					'no_found_rows'          => true,
+					'update_post_meta_cache' => true,
+					'update_post_term_cache' => true,
+					'ignore_sticky_posts'    => true,
+				)
+			);
+
+			foreach ( $query->posts as $post ) {
+				if ( ! $post instanceof WP_Post ) {
+					continue;
+				}
+
+				$document = $this->documents->find( $post->ID );
+
+				if ( null === $document ) {
+					continue;
+				}
+
+				$rows += $this->index_document( $document );
+				++$indexed;
+			}
+
+			$has_more = count( $query->posts ) === self::REINDEX_BATCH_SIZE;
+			++$paged;
+		} while ( $has_more );
+
+		$duration = microtime( true ) - $started;
+
+		$this->options->set(
+			'search_index_meta',
+			array(
+				'last_reindexed_at' => gmdate( 'c' ),
+				'indexed_documents' => $indexed,
+				'indexed_rows'      => $rows,
+				'duration_seconds'  => round( $duration, 3 ),
+			)
+		);
+
+		/**
+		 * Fires after a full reindex completes.
+		 *
+		 * @param int   $indexed  Documents indexed.
+		 * @param int   $rows     Term rows written.
+		 * @param float $duration Wall-clock seconds.
+		 */
+		do_action( 'kmd_docs_pro/search/reindexed', $indexed, $rows, $duration );
+
+		return array(
+			'indexed'  => $indexed,
+			'rows'     => $rows,
+			'duration' => round( $duration, 3 ),
+		);
+	}
+
+	/**
+	 * Build every weighted term row for one document.
+	 *
+	 * @return list<array{term: string, field: string, weight: int, positions: list<int>}>
+	 */
+	private function build_rows( Document $document ): array {
+		$rows = array();
+
+		$this->append_field_rows( $rows, 'title', $document->title() );
+		$this->append_field_rows( $rows, 'alias', $document->aliases() );
+		$this->append_field_rows( $rows, 'keyword', $document->keywords() );
+		$this->append_field_rows( $rows, 'excerpt', $this->plain_excerpt( $document ) );
+		$this->append_field_rows( $rows, 'slug', str_replace( array( '-', '_' ), ' ', $document->slug() ) );
+
+		foreach ( $this->term_names( $document->id(), Schema::CATEGORY_TAXONOMY ) as $name ) {
+			$this->append_field_rows( $rows, 'category', $name );
+		}
+
+		foreach ( $this->term_names( $document->id(), Schema::TAG_TAXONOMY ) as $name ) {
+			$this->append_field_rows( $rows, 'tag', $name );
+		}
+
+		$expanded = do_shortcode( $document->content() );
+
+		foreach ( $this->headings->process( $expanded )['toc'] as $heading ) {
+			$this->append_field_rows( $rows, 'heading', (string) $heading['text'] );
+		}
+
+		$this->append_field_rows( $rows, 'body', wp_strip_all_tags( $expanded ) );
+
+		return $rows;
+	}
+
+	/**
+	 * Tokenize one field's text and merge its rows into the accumulator,
+	 * deduping same-term-same-field rows by summing their weight (a term
+	 * appearing twice in the title still only produces one indexed row, with
+	 * `positions` recording every occurrence).
+	 *
+	 * @param list<array{term: string, field: string, weight: int, positions: list<int>}> $rows Accumulator, by reference.
+	 */
+	private function append_field_rows( array &$rows, string $field, string $text ): void {
+		$weight = self::FIELD_WEIGHTS[ $field ] ?? 1;
+		$seen   = array();
+
+		foreach ( $this->tokenize( $text ) as $token ) {
+			$term = $token['term'];
+
+			if ( isset( $seen[ $term ] ) ) {
+				$rows[ $seen[ $term ] ]['positions'][] = $token['position'];
+				continue;
+			}
+
+			$seen[ $term ] = count( $rows );
+			$rows[]        = array(
+				'term'      => $term,
+				'field'     => $field,
+				'weight'    => $weight,
+				'positions' => array( $token['position'] ),
+			);
+		}
+	}
+
+	/**
+	 * Normalize text into a stream of `{term, position}` tokens: lowercased,
+	 * stripped of markup/punctuation, stopwords and sub-2-character noise
+	 * removed, each term capped to the index column's practical length.
+	 *
+	 * @return list<array{term: string, position: int}>
+	 */
+	private function tokenize( string $text ): array {
+		if ( '' === trim( $text ) ) {
+			return array();
+		}
+
+		$normalized = strtolower( wp_strip_all_tags( $text ) );
+		$normalized = (string) preg_replace( '/[^a-z0-9]+/u', ' ', $normalized );
+		$words      = preg_split( '/\s+/', trim( $normalized ), -1, PREG_SPLIT_NO_EMPTY );
+
+		if ( ! is_array( $words ) ) {
+			return array();
+		}
+
+		$tokens = array();
+
+		foreach ( $words as $position => $word ) {
+			$word = substr( $word, 0, 40 );
+
+			if ( strlen( $word ) < 2 || isset( self::STOPWORDS[ $word ] ) ) {
+				continue;
+			}
+
+			$tokens[] = array(
+				'term'     => $word,
+				'position' => $position,
+			);
+		}
+
+		return $tokens;
+	}
+
+	/**
+	 * A document's excerpt, falling back to an auto-trimmed lead paragraph
+	 * when the author never set one explicitly (mirrors what the reader UI
+	 * shows, so the indexed excerpt matches what a searcher would see).
+	 */
+	private function plain_excerpt( Document $document ): string {
+		if ( '' !== $document->excerpt() ) {
+			return $document->excerpt();
+		}
+
+		return wp_trim_words( wp_strip_all_tags( do_shortcode( $document->content() ) ), 30 );
+	}
+
+	/**
+	 * Assigned taxonomy term names for a document.
+	 *
+	 * @return list<string>
+	 */
+	private function term_names( int $doc_id, string $taxonomy ): array {
+		$terms = get_the_terms( $doc_id, $taxonomy );
+
+		if ( ! is_array( $terms ) ) {
+			return array();
+		}
+
+		return array_values( array_map( static fn ( $term ): string => (string) $term->name, $terms ) );
+	}
+}

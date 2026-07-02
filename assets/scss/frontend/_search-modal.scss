@@ -58,6 +58,35 @@
 		}
 	}
 
+	&__spinner {
+		animation: kmd-search-spin 0.6s linear infinite;
+		border: 2px solid var(--kmd-color-border);
+		border-radius: var(--kmd-radius-full);
+		border-top-color: var(--kmd-color-accent);
+		flex-shrink: 0;
+		height: 16px;
+		width: 16px;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__clear-recent {
+		color: var(--kmd-color-text-muted);
+		flex-shrink: 0;
+		font-size: var(--kmd-fs-xs);
+		text-decoration: underline;
+
+		&:hover {
+			color: var(--kmd-color-text);
+		}
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
 	&__close {
 		align-items: center;
 		display: flex;
@@ -79,6 +108,19 @@
 
 	&__recent:empty {
 		display: none;
+	}
+
+	&__group-label {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-xs);
+		font-weight: var(--kmd-fw-ui);
+		letter-spacing: 0.04em;
+		margin: var(--kmd-space-3) var(--kmd-space-3) var(--kmd-space-1);
+		text-transform: uppercase;
+
+		&:first-child {
+			margin-top: var(--kmd-space-2);
+		}
 	}
 
 	&__empty {
@@ -149,6 +191,63 @@
 		color: var(--kmd-color-text-muted);
 		flex-shrink: 0;
 	}
+
+	&--doc {
+		align-items: flex-start;
+
+		svg {
+			margin-top: 0.2em;
+		}
+	}
+
+	&__content {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	&__title-row {
+		align-items: center;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--kmd-space-2);
+	}
+
+	&__title {
+		font-weight: var(--kmd-fw-ui);
+	}
+
+	&__badge {
+		font-size: 0.7rem;
+		padding: 0.1em 0.5em;
+	}
+
+	&__breadcrumb {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-xs);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__snippet {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-sm);
+		overflow: hidden;
+		text-overflow: ellipsis;
+
+		mark {
+			background: color-mix(in srgb, var(--kmd-color-accent) 25%, transparent);
+			border-radius: 2px;
+			color: var(--kmd-color-text);
+		}
+	}
+
+	&__meta {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-xs);
+	}
 }
 
 @keyframes kmd-search-modal-in {
@@ -163,8 +262,18 @@
 	}
 }
 
+@keyframes kmd-search-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.kmd-search-modal__panel {
 		animation: none;
+	}
+
+	.kmd-search-modal__spinner {
+		animation-duration: 1.5s;
 	}
 }

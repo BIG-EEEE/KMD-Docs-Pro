@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-02 (end of M3).
+> **Last updated:** 2026-07-02 (end of M4).
 
 ## Hard rules (never violate)
 
@@ -31,7 +31,7 @@
   the register phase. Lifecycle callbacks (activate/uninstall) use it WITHOUT
   booting, so they never attach runtime hooks.
 - **Constants are the source of truth** for version/paths, defined in the
-  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.3.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
+  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.5.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
   `KMD_DOCS_PRO_MIN_PHP` (`8.2`), `KMD_DOCS_PRO_MIN_WP` (`6.4`),
   `KMD_DOCS_PRO_FILE|DIR|URL|BASENAME`. Providers read these directly.
 
@@ -284,6 +284,118 @@
       immediately above it, with a comment explaining why — don't remove
       either the docblock or the check.
 
+- **[D-025] Milestone M4 — Intelligent Search Engine + Demo Content
+  Importer.** Key calls made while turning the M2 `kmd_docs_search_index`
+  schema and the M3 UI-only search modal into a working engine, plus a demo
+  content generator to exercise it:
+  - **Write/read split, mirroring the Documents pattern.**
+    `Services\SearchIndexer` owns writing the inverted index (tokenize →
+    weight → `SearchIndexRepository::replace_document()`);
+    `Services\SearchService` only ever reads it. This is the exact same
+    division of labor as `DocumentService`/`DocumentRepository` — one class
+    per storage unit's writes, a separate class for reads/business logic —
+    applied to the search table instead of the `kmd_doc` post type.
+  - **One row per `(doc_id, term, field)`, not one row per document.** A
+    multi-term query becomes a single `WHERE term IN (...) GROUP BY doc_id,
+    SUM(weight)` query against an indexed column, never a `LIKE '%term%'`
+    scan — directly satisfying the explicit brief requirement "avoid relying
+    on `WP_Query` LIKE searches". `SearchIndexer::FIELD_WEIGHTS` is the single
+    source of truth for ranking (title=10 > alias=9 > heading=7 > keyword=6 >
+    excerpt=4 > category/tag=3 > slug=2 > body=1); `SearchService` never
+    re-implements weighting, it only sums what's already stored.
+  - **Query terms are normalized with the exact same tokenizer that built the
+    index** (`SearchIndexer::extract_terms()`, called by both
+    `SearchIndexer::build_rows()` internally and `SearchService` externally)
+    — a second, hand-rolled query-side normalizer would risk drifting out of
+    sync with the index-side one and silently missing matches.
+  - **Two new document meta fields, `_kmd_keywords`/`_kmd_aliases`**
+    (`Database\Schema::META_KEYWORDS`/`META_ALIASES`), added to `Document`,
+    `DocumentRepository`, `DocumentService::sanitize_common()`,
+    `DocumentController`'s schema, and `DocumentMetaBox` — plain
+    comma-separated free text an editor can use to widen recall beyond
+    what's literally in the title/body (e.g. "SSO" as an alias of "Single
+    Sign-On"), indexed at high weight but never displayed in the reader UI.
+    This follows the exact same "extend Document, don't create a parallel
+    metadata system" pattern every other M2 meta field used.
+  - **"Foundation for fuzzy matching, typo tolerance, partial matching"
+    (ROADMAP.md M4) is implemented as prefix expansion, not true
+    edit-distance fuzzy matching.** When an exact-term search returns fewer
+    hits than requested, `SearchService::execute()` additionally queries
+    `SearchIndexRepository::terms_starting_with()` (a `LIKE 'prefix%'`
+    left-anchored, index-friendly range scan — unlike a leading-wildcard scan)
+    for each query term and merges in those results without displacing
+    already-scored exact matches. A real Levenshtein/trigram fuzzy matcher is
+    explicitly out of scope for this milestone (see KNOWN_LIMITATIONS.md) —
+    the brief asked for a "foundation," not a complete implementation.
+  - **Reindexing is synchronous, batched via `WP_Query`, not a background
+    job.** `SearchIndexer::reindex_all()` truncates the table and re-walks
+    every non-trashed `kmd_doc` in pages of 100. This is the right tradeoff
+    at the scale this plugin targets today (hundreds of documents, including
+    the M4 demo importer's ~130) — a WP-Cron/Action Scheduler batched job is
+    the correct design once a site approaches 10k+ documents, tracked as a
+    known follow-up rather than solved speculatively now (YAGNI).
+  - **`/search` and `/search/suggestions` have no capability check beyond the
+    shared permission filter.** `SearchService` already excludes anything
+    the requester shouldn't see (published-and-not-hidden, or
+    `edit_kmd_docs` — identical to `DocumentController`'s own visibility
+    rule) before a hit is ever constructed, so there is nothing left for a
+    route-level `permission_callback` to additionally restrict; requiring a
+    capability there would just be redundant, not more secure.
+    `/search/reindex` and `/search/status` ARE capability-gated
+    (`manage_kmd_docs_settings`) since they're administrative, matching
+    REST_API.md's original M4 sketch.
+  - **Demo content is generated through the same sanitized service layer as
+    every other write path** (`CategoryService::create()`/
+    `DocumentService::create()`), never a repository directly — so demo
+    documents get the exact same slug generation, sanitization, and
+    `kmd_docs_pro/document/saved` hook firing as a real editor-authored
+    document, and nothing about the demo importer needs a parallel code
+    path. `DemoContentGenerator::generate()` calls
+    `SearchIndexer::reindex_all()` itself at the end, satisfying the brief's
+    "search must work immediately without manual steps" requirement without
+    the caller (`Admin\DemoContentTool`) needing to know indexing exists.
+  - **The demo content tool is a classic `admin-post.php` form, not
+    AJAX/REST.** It's a one-shot, infrequent, local-testing-only action —
+    the extra complexity of a REST round trip or admin JS bundle (which
+    doesn't exist until M6 anyway) buys nothing here. Result is reported via
+    a short-lived transient + redirect (the standard WordPress admin-notice
+    pattern), not a live progress bar.
+  - **Demo category creation is idempotent by name**
+    (`DemoContentGenerator::find_or_create_category()`) so running the
+    generator twice extends the existing tree instead of erroring on a
+    duplicate-term conflict or creating visually-duplicate categories.
+  - **`sidebar.ts`'s focus-trap implementation was extracted into
+    `dom.ts`'s new `trapFocus()` export**, shared by both the mobile sidebar
+    drawer and the new search-modal keyboard handling — the M3 sidebar
+    already had one, and duplicating it into `search.ts` would have
+    violated the "no duplicated logic" hard rule.
+  - **PHPCS/PHPStan gotchas found this milestone:**
+    - `WordPress.DB.PreparedSQL.NotPrepared` is reported on whichever line
+      *uses* an intermediate variable holding the result of
+      `$wpdb->prepare()` — not necessarily the `prepare()` call itself — when
+      the SQL string was itself built in a separate `$sql = "..."` variable
+      first (needed here to conditionally append an `AND field IN (...)`
+      clause). Both the `prepare()` call line and every line consuming its
+      result needed their own trailing `phpcs:ignore` comment; a single
+      ignore on one line was not sufficient. See
+      `SearchIndexRepository::score_documents()`.
+    - `WP_Query::$posts` is stubbed as `list<int|WP_Post>` (its shape
+      depends on the runtime `fields` query arg), so iterating it and
+      accessing `->ID` needs an explicit `instanceof WP_Post` guard even
+      when the query never sets `fields` and therefore always returns full
+      post objects — PHPStan can't see that runtime guarantee. See
+      `SearchIndexer::reindex_all()`.
+    - A REST controller method that does NOT override an actual
+      `WP_REST_Controller` parent method (e.g. a custom `permission_callback`
+      name like `get_search_permissions_check`, as opposed to overriding the
+      inherited `get_items_permissions_check`) needs an explicit `: bool`
+      (or whatever) return type — PHPStan's `missingType.return` only stays
+      silent when a method's return type can be inferred from a stub-typed
+      parent it overrides. `DocumentController`'s permission-check methods
+      escape this because they genuinely override
+      `WP_REST_Controller`'s own methods; a controller's custom-named routes
+      do not get that inference for free.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -305,7 +417,17 @@ both were documented in HOOKS_REFERENCE.md since M1 but only wired up now),
 (list<array{label:string,url:string}> — `templates/partials/topbar.php`),
 `kmd_docs_pro/document/popular` (list<Document> — `DocumentViewFactory`, an
 analytics-integration seam; the default implementation just filters on the
-`featured` flag).
+`featured` flag). **New in M4**: `kmd_docs_pro/search/index_document`
+(list<array{term,field,weight,positions}>, doc_id — `SearchIndexer`, lets an
+integration add/remove indexed terms for a document), `kmd_docs_pro/search/rank`
+(float $score, SearchHit $hit — per-hit score adjustment seam),
+`kmd_docs_pro/search/results` (list<SearchHit>, string $query — final ranked
+list before truncation to the requested limit; all three were documented in
+HOOKS_REFERENCE.md since M1 but only wired up now, same pattern as M3's
+rendering filters). Action: `kmd_docs_pro/search/reindexed` (int $indexed,
+int $rows, float $duration — fires after `SearchIndexer::reindex_all()`
+completes, not previously documented since reindexing itself didn't exist
+before M4).
 
 ## Container cheat-sheet
 
@@ -316,7 +438,7 @@ analytics-integration seam; the default implementation just filters on the
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M3)
+## Folder tree (M4)
 
 ```
 kmd-docs-pro/
@@ -324,7 +446,7 @@ kmd-docs-pro/
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2)
-├── package.json              # Vite/TS/SCSS build tooling (v0.4.0)
+├── package.json              # Vite/TS/SCSS build tooling (v0.5.0)
 ├── vite.config.js            # frontend/frontend-style entries only (admin/editor arrive with M5/M6)
 ├── config/
 │   └── app.php               # app config (name, slug, asset entries, rest ns)
@@ -338,8 +460,8 @@ kmd-docs-pro/
 │       └── components/        # 21 partials backing ShortcodeService's 21 shortcode tags
 ├── assets/
 │   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite
-│   ├── scss/frontend/         # M3 — tokens, base, layout, sidebar, topbar, prose, components, code, search-modal, home
-│   └── ts/frontend/           # M3 — dom, sidebar, theme, toc, search, tabs, copy, tables, video, highlight, main
+│   ├── scss/frontend/         # tokens, base, layout, sidebar, topbar, prose, components, code, search-modal (M4: result cards, spinner, group labels), home
+│   └── ts/frontend/           # dom (M4: +trapFocus), sidebar, theme, toc, search (M4: real REST wiring), tabs, copy, tables, video, highlight, main
 └── inc/
     ├── Core/
     │   ├── Plugin.php                 # composition root + lifecycle
@@ -366,7 +488,8 @@ kmd-docs-pro/
     │   │   ├── AdminProvider.php      # admin enqueue policy
     │   │   ├── RestProvider.php       # REST namespace + route seam
     │   │   ├── HealthProvider.php     # diagnostics + Site Health
-    │   │   └── RenderingProvider.php  # M3 — binds rendering services, template_redirect takeover, brand_color settings extension
+    │   │   ├── RenderingProvider.php  # M3 — binds rendering services, template_redirect takeover, brand_color settings extension
+    │   │   └── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   └── Lifecycle/
     │       ├── Installer.php          # idempotent install
     │       ├── Activator.php          # activation hook
@@ -378,22 +501,26 @@ kmd-docs-pro/
     │   ├── Migrator.php               # migration runner
     │   └── Migrations/
     │       ├── M0001_CreateVersionsTable.php
-    │       └── M0002_CreateSearchIndexTable.php
+    │       └── M0002_CreateSearchIndexTable.php   # schema since M2; SearchIndexer (M4) is the first code to actually write to it
     ├── Models/                        # M2 — immutable value objects
-    │   ├── Document.php
+    │   ├── Document.php                # M4: +keywords()/aliases()
     │   ├── DocCategory.php
-    │   └── DocVersion.php
+    │   ├── DocVersion.php
+    │   └── SearchHit.php               # M4 — ranked search result value object
     ├── Repositories/                  # M2 — all persistence for one storage unit
-    │   ├── DocumentRepository.php     # WP_Post/WP_Query, no raw SQL
+    │   ├── DocumentRepository.php     # WP_Post/WP_Query, no raw SQL — M4: +keywords/aliases meta sync
     │   ├── CategoryRepository.php     # term API, no raw SQL
-    │   └── DocVersionRepository.php   # the one repository using $wpdb->prepare()
+    │   ├── DocVersionRepository.php   # $wpdb->prepare() against kmd_docs_versions
+    │   └── SearchIndexRepository.php  # M4 — $wpdb->prepare() against kmd_docs_search_index
     ├── Rest/                          # M2
     │   ├── AbstractController.php     # shared kmd_docs_pro/rest/permission/{route} filter
-    │   ├── DocumentController.php
-    │   └── CategoryController.php
+    │   ├── DocumentController.php     # M4: +keywords/aliases schema fields
+    │   ├── CategoryController.php
+    │   └── SearchController.php       # M4 — /search, /search/suggestions, /search/recent, /search/reindex, /search/status
     ├── Admin/                         # M2 — first Bootable consumers
     │   ├── DocumentColumns.php        # columns/sort/filter/bulk actions/quick-edit UI
-    │   └── DocumentMetaBox.php        # meta box UI + the sole save_post_kmd_doc handler
+    │   ├── DocumentMetaBox.php        # meta box UI + the sole save_post_kmd_doc handler — M4: +keywords/aliases fields
+    │   └── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
     ├── Exceptions/
     │   ├── PluginException.php
     │   ├── ContainerException.php
@@ -421,7 +548,10 @@ kmd-docs-pro/
     │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
     │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time
-    │   └── ShortcodeService.php       # M3 — registers 21 content-component shortcode tags
+    │   ├── ShortcodeService.php       # M3 — registers 21 content-component shortcode tags
+    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer (the ONLY writer of kmd_docs_search_index)
+    │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads, snippet highlighting, recent searches
+    │   └── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
     ├── Support/
     │   ├── Paths.php                  # filesystem paths (traversal-safe)
     │   ├── Urls.php                   # URL builder
@@ -497,3 +627,19 @@ kmd-docs-pro/
   property names, `continue` inside alternative-syntax loops, and
   `isset()`-vs-documented-filter-shape false positives) — the same patterns
   will recur in any future template or DOM work.
+- **`SearchIndexer` is the only writer of `kmd_docs_search_index`** — same
+  invariant as "`DocumentRepository` is the only reader/writer of `kmd_doc`
+  posts." Never call `SearchIndexRepository` directly from anywhere except
+  `SearchIndexer`; if a future feature needs to read the index differently,
+  add a method to `SearchService`, don't bypass the write-owner.
+- **Query terms MUST be normalized via `SearchIndexer::extract_terms()`**,
+  never a second hand-rolled tokenizer — `SearchService` calls it internally
+  for exactly this reason. A query-side normalizer that drifts from the
+  index-side one silently breaks matching (see D-025).
+- See D-025 above for the three recurring PHPStan/PHPCS gotchas found while
+  writing the search engine this milestone (multi-line `phpcs:ignore` for
+  variable-held prepared SQL, `WP_Query::$posts`'s `int|WP_Post` stub type,
+  and REST permission-check methods needing explicit return types when they
+  don't override a real `WP_REST_Controller` parent method) — the same
+  patterns will recur in any future custom-table-repository or REST-route
+  work.

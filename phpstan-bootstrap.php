@@ -16,7 +16,7 @@
 declare(strict_types=1);
 
 if ( ! defined( 'KMD_DOCS_PRO_VERSION' ) ) {
-	define( 'KMD_DOCS_PRO_VERSION', '0.4.0' );
+	define( 'KMD_DOCS_PRO_VERSION', '0.5.0' );
 }
 
 if ( ! defined( 'KMD_DOCS_PRO_DB_VERSION' ) ) {

@@ -92,6 +92,8 @@ final class DocumentMetaBox implements Bootable {
 		$related       = array_map( 'intval', (array) get_post_meta( $post->ID, Schema::META_RELATED, true ) );
 		$version_group = (string) get_post_meta( $post->ID, Schema::META_VERSION_GROUP, true );
 		$hidden        = (bool) get_post_meta( $post->ID, Schema::META_HIDDEN, true );
+		$keywords      = (string) get_post_meta( $post->ID, Schema::META_KEYWORDS, true );
+		$aliases       = (string) get_post_meta( $post->ID, Schema::META_ALIASES, true );
 
 		?>
 		<p>
@@ -132,6 +134,16 @@ final class DocumentMetaBox implements Bootable {
 		<p>
 			<label for="kmd_doc_version_group"><?php esc_html_e( 'Version group', 'kmd-docs-pro' ); ?></label>
 			<input type="text" id="kmd_doc_version_group" name="kmd_doc_version_group" class="widefat" value="<?php echo esc_attr( $version_group ); ?>" />
+		</p>
+		<p>
+			<label for="kmd_doc_keywords"><?php esc_html_e( 'Search keywords', 'kmd-docs-pro' ); ?></label>
+			<input type="text" id="kmd_doc_keywords" name="kmd_doc_keywords" class="widefat" value="<?php echo esc_attr( $keywords ); ?>" placeholder="<?php esc_attr_e( 'comma, separated, terms', 'kmd-docs-pro' ); ?>" />
+			<span class="description"><?php esc_html_e( 'Extra search terms not in the title or body (indexed at high weight).', 'kmd-docs-pro' ); ?></span>
+		</p>
+		<p>
+			<label for="kmd_doc_aliases"><?php esc_html_e( 'Alternate titles', 'kmd-docs-pro' ); ?></label>
+			<input type="text" id="kmd_doc_aliases" name="kmd_doc_aliases" class="widefat" value="<?php echo esc_attr( $aliases ); ?>" placeholder="<?php esc_attr_e( 'e.g. SSO, single sign-on', 'kmd-docs-pro' ); ?>" />
+			<span class="description"><?php esc_html_e( 'Names this document might also be searched for.', 'kmd-docs-pro' ); ?></span>
 		</p>
 		<p>
 			<label for="kmd_doc_related"><?php esc_html_e( 'Related documents', 'kmd-docs-pro' ); ?></label>
@@ -177,7 +189,7 @@ final class DocumentMetaBox implements Bootable {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above; fields sanitized by DocumentService.
 		$post_data = wp_unslash( $_POST );
 
-		foreach ( array( 'icon', 'difficulty', 'last_reviewed', 'version_group' ) as $field ) {
+		foreach ( array( 'icon', 'difficulty', 'last_reviewed', 'version_group', 'keywords', 'aliases' ) as $field ) {
 			$key = 'kmd_doc_' . $field;
 			if ( isset( $post_data[ $key ] ) ) {
 				$raw[ $field ] = $post_data[ $key ];

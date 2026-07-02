@@ -33,11 +33,16 @@ Mobile nav toggle, filterable integrator links (`kmd_docs_pro/header/links`), th
 - `<nav aria-label="Breadcrumb">` + ordered list; last item `aria-current="page"`; emits `BreadcrumbList` JSON-LD.
 - `templates/partials/breadcrumb.php`.
 
-### 4. Search — `kmd-search` ✅ (UI foundation only — no query engine, that's M4)
-Modal overlay, Ctrl+K shortcut, recent-searches foundation. Input + results
-list; keyboard nav (↑/↓/Enter/Esc) is wired but has no results source yet.
-- A11y: combobox pattern (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`).
-- `templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`.
+### 4. Search — `kmd-search` ✅ fully wired (M4)
+Modal overlay, Ctrl/Cmd+K shortcut, focus-trapped, wired to the real
+`GET /search` REST endpoint: debounced (250ms) and `AbortController`-canceled
+input, grouped-by-category results with `<mark>`-highlighted snippets,
+reading time/last-updated/version/difficulty badges per result, loading and
+"no results" states, and a `localStorage` recent-searches list (with a
+"Clear" control) shown when the input is empty. Full keyboard navigation
+(↑/↓ to move, Enter to select, Esc to close).
+- A11y: combobox pattern (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` tracking the highlighted result).
+- `templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`. Server-side: `Rest\SearchController`, `Services\SearchService`.
 
 ### 5. On-page Table of Contents — `kmd-toc` ✅
 Auto-built from `h2`-`h6` via `Services\HeadingProcessor`; scroll-spy active
@@ -70,6 +75,13 @@ version-set data are M7 scope (full Version Engine).
 
 ### 11. Admin Settings Panels — `kmd-admin-panel` ⬜
 Sectioned settings forms with validation + toasts. M6 scope.
+
+### 11a. Demo Content Tool ✅ (M4, admin-only, not a reader component)
+"KMD Docs Pro → Documentation → Demo Content" — a single-button admin page
+(`Admin\DemoContentTool`) that generates 10 categories and ~130 nested demo
+documents, then automatically reindexes. Plain WordPress admin markup (a
+form + `submit_button()`), not a themed reader component — listed here for
+completeness since it's part of the M4 deliverable.
 
 ## Content components (shortcodes)
 

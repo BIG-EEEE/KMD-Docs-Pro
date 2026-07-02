@@ -1,0 +1,195 @@
+<?php
+/**
+ * Search index repository.
+ *
+ * @package KMD\DocsPro
+ */
+
+declare(strict_types=1);
+
+namespace KMD\DocsPro\Repositories;
+
+use KMD\DocsPro\Database\Schema;
+use wpdb;
+
+/**
+ * All persistence for `{prefix}kmd_docs_search_index` (DATABASE.md) — the
+ * inverted index {@see \KMD\DocsPro\Services\SearchIndexer} writes to and
+ * {@see \KMD\DocsPro\Services\SearchService} reads from. Every query uses
+ * `$wpdb->prepare()` (CODING_STANDARDS.md: "No SQL outside repositories"),
+ * matching {@see DocVersionRepository}'s pattern for the plugin's other
+ * custom table.
+ *
+ * One row per (document, term, field) — not one row per document — so a
+ * multi-term query resolves to a single indexed `WHERE term IN (...)` scan
+ * plus a `GROUP BY doc_id` aggregation instead of a `LIKE '%term%'` table
+ * scan (ROADMAP.md M4: "Avoid relying on WP_Query LIKE searches").
+ */
+final class SearchIndexRepository {
+
+	private wpdb $wpdb;
+
+	public function __construct( wpdb $wpdb ) {
+		$this->wpdb = $wpdb;
+	}
+
+	/**
+	 * Replace every indexed row for one document (delete-then-insert keeps a
+	 * single write path for both the incremental and full-reindex cases).
+	 *
+	 * @param list<array{term: string, field: string, weight: int, positions: list<int>}> $rows Rows to insert.
+	 */
+	public function replace_document( int $doc_id, array $rows ): int {
+		$this->delete_for_document( $doc_id );
+
+		return $this->insert_rows( $doc_id, $rows );
+	}
+
+	/**
+	 * Delete every indexed row for one document (stale-entry removal on
+	 * trash/delete, or before a fresh incremental write).
+	 */
+	public function delete_for_document( int $doc_id ): void {
+		$this->wpdb->delete(
+			Schema::search_index_table( $this->wpdb->prefix ),
+			array( 'doc_id' => $doc_id ),
+			array( '%d' )
+		);
+	}
+
+	/**
+	 * Delete the whole index (used by a full reindex before rebuilding).
+	 */
+	public function truncate(): void {
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+
+		// @phpstan-ignore-next-line argument.type (prepare() only returns null for an empty $query, never for this literal).
+		$wpdb->query( $wpdb->prepare( 'TRUNCATE TABLE %i', $table ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- %i is the identifier placeholder (WP 6.2+).
+	}
+
+	/**
+	 * Batch-insert term rows for one document.
+	 *
+	 * @param list<array{term: string, field: string, weight: int, positions: list<int>}> $rows Rows to insert.
+	 */
+	private function insert_rows( int $doc_id, array $rows ): int {
+		if ( array() === $rows ) {
+			return 0;
+		}
+
+		$wpdb     = $this->wpdb;
+		$table    = Schema::search_index_table( $wpdb->prefix );
+		$inserted = 0;
+
+		foreach ( $rows as $row ) {
+			$encoded_positions = wp_json_encode( array_values( $row['positions'] ) );
+
+			$result = $wpdb->insert(
+				$table,
+				array(
+					'doc_id'    => $doc_id,
+					'term'      => $row['term'],
+					'field'     => $row['field'],
+					'weight'    => $row['weight'],
+					'positions' => false !== $encoded_positions ? $encoded_positions : '[]',
+				),
+				array( '%d', '%s', '%s', '%d', '%s' )
+			);
+
+			if ( false !== $result ) {
+				++$inserted;
+			}
+		}
+
+		return $inserted;
+	}
+
+	/**
+	 * Aggregate weighted scores per document for a set of normalized terms.
+	 *
+	 * @param list<string> $terms  Normalized (lowercased) terms to match exactly.
+	 * @param list<string> $fields Restrict matching to these `field` values (empty = all fields — used by
+	 *                             {@see \KMD\DocsPro\Services\SearchService::suggestions()} to match titles/aliases only).
+	 * @return array<int, float> `doc_id => score`, highest first.
+	 */
+	public function score_documents( array $terms, int $limit, array $fields = array() ): array {
+		if ( array() === $terms ) {
+			return array();
+		}
+
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+
+		$term_placeholders = implode( ', ', array_fill( 0, count( $terms ), '%s' ) );
+		$values            = array_merge( array( $table ), $terms );
+		$field_clause      = '';
+
+		if ( array() !== $fields ) {
+			$field_clause = ' AND field IN (' . implode( ', ', array_fill( 0, count( $fields ), '%s' ) ) . ')';
+			$values       = array_merge( $values, $fields );
+		}
+
+		$values[] = $limit;
+
+		$sql = "SELECT doc_id, SUM(weight) AS score FROM %i WHERE term IN ({$term_placeholders}){$field_clause} GROUP BY doc_id ORDER BY score DESC LIMIT %d"; // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $term_placeholders/$field_clause are runs of %s placeholders filled by the prepare() call below.
+
+		$prepared = $wpdb->prepare( $sql, $values ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built entirely from literal SQL plus a run of %s/%i/%d placeholders (see the ignore two lines above); $values supplies exactly one value per placeholder.
+
+		$rows = $wpdb->get_results( $prepared, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $prepared is the direct, unmodified result of $wpdb->prepare() one line above; phpcs cannot trace that through the intermediate variable.
+
+		if ( ! is_array( $rows ) ) {
+			return array();
+		}
+
+		$scores = array();
+
+		foreach ( $rows as $row ) {
+			$scores[ (int) ( $row['doc_id'] ?? 0 ) ] = (float) ( $row['score'] ?? 0 );
+		}
+
+		return $scores;
+	}
+
+	/**
+	 * Distinct indexed terms starting with a prefix — the "partial matching"
+	 * foundation (ROADMAP.md M4): a `LIKE 'prefix%'` scan against the indexed
+	 * `term` column uses a left-anchored range scan (unlike a leading-wildcard
+	 * `%term%` scan, which cannot use the index).
+	 *
+	 * @return list<string>
+	 */
+	public function terms_starting_with( string $prefix, int $limit ): array {
+		if ( '' === $prefix ) {
+			return array();
+		}
+
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+		$like  = $wpdb->esc_like( $prefix ) . '%';
+
+		$terms = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT term FROM %i WHERE term LIKE %s LIMIT %d', $table, $like, $limit ) );
+
+		return is_array( $terms ) ? array_values( array_map( 'strval', $terms ) ) : array();
+	}
+
+	/**
+	 * Total number of distinct indexed documents.
+	 */
+	public function indexed_document_count(): int {
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(DISTINCT doc_id) FROM %i', $table ) );
+	}
+
+	/**
+	 * Total number of indexed term rows.
+	 */
+	public function row_count(): int {
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
+	}
+}
