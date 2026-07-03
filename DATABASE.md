@@ -65,8 +65,10 @@ ROADMAP.md M4 calls for; true edit-distance fuzzy matching is not implemented (K
 Results are cached 60 seconds per `(query, limit, can-see-drafts)` tuple via the existing `Services\Cache`.
 
 ### `{prefix}kmd_docs_versions`
-Doc version snapshots (table + read/write path created in M2 via `Repositories\DocVersionRepository` and
-`Services\VersionManager`; restore/diff UI is M7).
+Doc version snapshots — a single document's immutable content-revision history (table + read/write
+path created in M2 via `Repositories\DocVersionRepository` and `Services\VersionManager`; restore/
+diff of an individual snapshot remains unbuilt). Distinct from `kmd_docs_version_groups` below (a
+named collection of *many* documents — see AI_MEMORY D-029 for why these are two separate tables).
 | Column | Type | Notes |
 |---|---|---|
 | `id` | BIGINT UNSIGNED AUTO_INCREMENT | PK |
@@ -80,20 +82,64 @@ Indexes: PK(`id`), KEY(`doc_id`), KEY(`created_at`).
 
 Versions are append-only: `DocVersionRepository` intentionally exposes no update/delete method.
 
+### `{prefix}kmd_docs_version_groups` (M8)
+Named documentation streams (e.g. "v1.0", "beta") that a document's `_kmd_version_group` meta value
+refers to by slug — see `Models\VersionGroup`/`Repositories\VersionGroupRepository`/
+`Services\VersionGroupService`.
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGINT UNSIGNED AUTO_INCREMENT | PK |
+| `slug` | VARCHAR(64) | unique |
+| `label` | VARCHAR(190) | display label |
+| `status` | VARCHAR(20) | `draft`/`beta`/`stable`/`latest`/`archived` — `VARCHAR` not `ENUM` for the same `dbDelta()` re-run reason as the search index's `field` column; enforced in `Database\Schema::VERSION_STATUSES` |
+| `is_default` | TINYINT(1) UNSIGNED | at most one row should have this set (`VersionGroupRepository::clear_default()` enforces it at write time, not a DB constraint) |
+| `sort_order` | INT | display order |
+| `created_at` / `updated_at` | DATETIME | UTC |
+Indexes: PK(`id`), UNIQUE KEY(`slug`), KEY(`status`).
+
+A cloned version's documents carry an internal `_kmd_cloned_from` post meta (not part of the public
+`Document` schema, not registered via `Schema::meta_fields()`) pointing at their source document —
+the match key `VersionGroupService::compare()` uses, since `kmd_doc`'s single flat slug namespace
+means a cloned document's slug is never the same as its source's (AI_MEMORY D-029).
+
+### `{prefix}kmd_docs_redirects` (M8)
+Source path → target (a `kmd_doc` post or an arbitrary URL) mappings, resolved on a 404 — see
+`Models\Redirect`/`Repositories\RedirectRepository`/`Services\RedirectService`.
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGINT UNSIGNED AUTO_INCREMENT | PK |
+| `source_path` | VARCHAR(255) | unique, leading-slash-normalized relative path |
+| `target_type` | VARCHAR(10) | `post` or `url` |
+| `target_value` | VARCHAR(255) | a post ID (as a string) or an absolute/relative URL |
+| `status_code` | SMALLINT UNSIGNED | `301` or `302` |
+| `hit_count` | BIGINT UNSIGNED | incremented each time the redirect is followed |
+| `created_at` / `updated_at` | DATETIME | UTC |
+Indexes: PK(`id`), UNIQUE KEY(`source_path`).
+
+A `post`-type redirect's target URL is resolved fresh via `get_permalink()` on every hit, never
+cached at creation time, so it keeps working even if that document's slug changes again later.
+`DocumentService::update()` auto-creates a row here whenever a document's live permalink actually
+changes (gated by the `redirects_enabled` Navigation setting).
+
 ## Options
 - `kmd_docs_pro_settings` — single serialized array, schema-validated by SettingsService.
-- `kmd_docs_pro_db_version` — migration version marker (currently `2`).
+- `kmd_docs_pro_db_version` — migration version marker (currently `3`).
+- `kmd_docs_pro_navigation_overrides` — the Sidebar Builder's per-version manual override tree
+  (M8), a single serialized array keyed by version slug (`''` = the default/unversioned tree). See
+  `Services\NavigationBuilder`. Not a table: a small, nested tree is a natural fit for one option,
+  the same reasoning `kmd_docs_pro_settings` already established.
 
 ## Migrations
 - `Migrator` compares `kmd_docs_pro_db_version` to `KMD_DOCS_PRO_DB_VERSION` and runs ordered migration
   classes in `inc/Database/Migrations/`: `M0001_CreateVersionsTable` (version 1), `M0002_CreateSearchIndexTable`
-  (version 2). Both are registered with the `Migrator` by `DatabaseProvider::boot()`, which runs before
-  `CoreProvider::boot()`'s in-place upgrade check (AI_MEMORY D-018).
+  (version 2), `M0003_CreateNavigationTables` (version 3 — `kmd_docs_version_groups` +
+  `kmd_docs_redirects`). All three are registered with the `Migrator` by `DatabaseProvider::boot()`,
+  which runs before `CoreProvider::boot()`'s in-place upgrade check (AI_MEMORY D-018).
 - Idempotent; use `dbDelta()` for table creation; each migration's `down()` uses
   `$wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table )` (the `%i` identifier placeholder, WP 6.2+) rather than
   string-interpolating the table name.
 
 ## Uninstall
-`uninstall.php` drops both custom tables (via each migration's `down()`, injected directly into
+`uninstall.php` drops all four custom tables (via each migration's `down()`, injected directly into
 `Uninstaller` since migrations are never registered with the `Migrator` during an uninstall request) and
 deletes options **only if** `settings.delete_data_on_uninstall` is true.

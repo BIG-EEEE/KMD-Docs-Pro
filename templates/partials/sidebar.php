@@ -1,31 +1,41 @@
 <?php
 /**
  * Left sidebar navigation (COMPONENT_LIBRARY.md #1): logo area, search
- * entry, version-selector foundation, and the collapsible, unlimited-depth
- * document tree. One markup tree serves both the static desktop column and
+ * entry, a real version selector, and the collapsible, unlimited-depth
+ * navigation tree. One markup tree serves both the static desktop column and
  * the mobile drawer — `assets/ts/frontend/sidebar.ts` only toggles a class
  * and manages focus; there is no separate mobile markup to keep in sync.
  *
- * @var list<array{document: \KMD\DocsPro\Models\Document, children: array<mixed>}> $tree              Document tree.
- * @var int                                                                          $current_id        Current document ID (0 on the archive).
- * @var string                                                                       $site_name         Site/brand name.
- * @var string                                                                       $home_url          Documentation home URL.
- * @var string                                                                       $version           Current version label, if any.
- * @var string                                                                       $logo_url          Configured logo attachment URL, or ''.
- * @var string                                                                       $logo_dark_url     Configured dark-mode logo attachment URL, or ''.
- * @var bool                                                                         $sticky            Whether the sidebar should render `position: sticky`.
- * @var bool                                                                         $collapsed_default Whether non-active branches start collapsed (Navigation setting).
+ * M8: `$tree` nodes now come from `Services\NavigationService::tree_for()` —
+ * either the fully automatic hierarchy tree or a manually configured
+ * `Services\NavigationBuilder` override — normalized to one shape covering
+ * documents, categories, external links, and section headings alike.
+ *
+ * @var list<array{type: string, document: ?\KMD\DocsPro\Models\Document, label: string, url: string, icon: string, children: array<mixed>}> $tree Navigation tree.
+ * @var int                                                                          $current_id             Current document ID (0 on the archive).
+ * @var string                                                                       $site_name              Site/brand name.
+ * @var string                                                                       $home_url               Documentation home URL.
+ * @var string                                                                       $version                Current version label, if any.
+ * @var list<array{slug: string, label: string}>                                     $version_options        Selectable versions (non-archived).
+ * @var string                                                                       $current_version_slug   The active version's slug, or ''.
+ * @var bool                                                                         $version_selector_enabled Whether to render the version `<select>`.
+ * @var string                                                                       $logo_url               Configured logo attachment URL, or ''.
+ * @var string                                                                       $logo_dark_url          Configured dark-mode logo attachment URL, or ''.
+ * @var bool                                                                         $sticky                 Whether the sidebar should render `position: sticky`.
+ * @var bool                                                                         $collapsed_default      Whether non-active branches start collapsed (Navigation setting).
  *
  * @package KMD\DocsPro
  */
 
 declare(strict_types=1);
 
+$kmd_home_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+
 // Recursively render one level of the nav tree. $nodes: tree nodes at this
 // level; $depth: nesting depth (0 = top level, unused but documents intent
 // for overrides); $ancestors: ancestor IDs of the current document (the
 // branch to auto-expand, unless $collapsed_default forces everything shut).
-$kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) use ( &$kmd_render_nav_level, $current_id, $collapsed_default ): string {
+$kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) use ( &$kmd_render_nav_level, $current_id, $collapsed_default, $kmd_home_host ): string {
 	if ( array() === $nodes ) {
 		return '';
 	}
@@ -33,16 +43,21 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 	$html = '<ul class="kmd-sidebar__group" role="group">';
 
 	foreach ( $nodes as $node ) {
+		$type = $node['type'];
+
+		if ( 'heading' === $type ) {
+			$html .= '<li class="kmd-sidebar__item kmd-sidebar__item--heading" role="presentation">' . esc_html( $node['label'] ) . '</li>';
+			continue;
+		}
+
 		$doc          = $node['document'];
 		$children     = $node['children'];
 		$has_children = array() !== $children;
-		$is_current   = $doc->id() === $current_id;
-		$is_ancestor  = in_array( $doc->id(), $ancestors, true );
+		$node_id      = 'document' === $type && null !== $doc ? $doc->id() : abs( crc32( $node['url'] . $node['label'] ) );
+		$is_current   = null !== $doc && $doc->id() === $current_id;
+		$is_ancestor  = null !== $doc && in_array( $doc->id(), $ancestors, true );
 		$expanded     = ! $collapsed_default && ( $is_current || $is_ancestor );
-
-		if ( $doc->is_hidden() ) {
-			continue;
-		}
+		$is_external  = 'link' === $type && '' !== (string) wp_parse_url( $node['url'], PHP_URL_HOST ) && wp_parse_url( $node['url'], PHP_URL_HOST ) !== $kmd_home_host;
 
 		$html .= '<li class="kmd-sidebar__item' . ( $has_children ? ' kmd-sidebar__item--parent' : '' ) . '">';
 		$html .= '<div class="kmd-sidebar__row">';
@@ -51,21 +66,19 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 			$html .= sprintf(
 				'<button type="button" class="kmd-sidebar__toggle" aria-expanded="%s" aria-controls="kmd-sidebar-group-%d" aria-label="%s"><svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-right"></use></svg></button>',
 				$expanded ? 'true' : 'false',
-				$doc->id(),
+				$node_id,
 				esc_attr__( 'Toggle section', 'kmd-docs-pro' )
 			);
 		}
 
-		$doc_link = get_permalink( $doc->id() );
-		$doc_link = is_string( $doc_link ) && '' !== $doc_link ? $doc_link : '#';
-
 		$html .= sprintf(
-			'<a class="kmd-sidebar__link%s" href="%s"%s>%s<span>%s</span></a>',
+			'<a class="kmd-sidebar__link%s" href="%s"%s%s>%s<span>%s</span></a>',
 			$is_current ? ' kmd-sidebar__link--current' : '',
-			esc_url( $doc_link ),
+			esc_url( '' !== $node['url'] ? $node['url'] : '#' ),
 			$is_current ? ' aria-current="page"' : '',
-			'' !== $doc->icon() ? '<span class="dashicons ' . esc_attr( $doc->icon() ) . '" aria-hidden="true"></span>' : '',
-			esc_html( $doc->title() )
+			$is_external ? ' target="_blank" rel="noopener noreferrer"' : '',
+			'' !== $node['icon'] ? '<span class="dashicons ' . esc_attr( $node['icon'] ) . '" aria-hidden="true"></span>' : '',
+			esc_html( $node['label'] )
 		);
 
 		$html .= '</div>';
@@ -73,7 +86,7 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 		if ( $has_children ) {
 			$html .= sprintf(
 				'<div class="kmd-sidebar__children" id="kmd-sidebar-group-%d"%s>',
-				$doc->id(),
+				$node_id,
 				$expanded ? '' : ' hidden'
 			);
 			$html .= $kmd_render_nav_level( $children, $depth + 1, $ancestors );
@@ -119,11 +132,19 @@ while ( $kmd_cursor > 0 ) {
 				<span><?php echo esc_html( $site_name ); ?></span>
 			<?php endif; ?>
 		</a>
-		<?php if ( '' !== $version ) : ?>
-			<button type="button" class="kmd-sidebar__version" data-kmd-component="version-selector" aria-haspopup="true">
+		<?php if ( $version_selector_enabled && count( $version_options ) > 1 ) : ?>
+			<div class="kmd-sidebar__version-select-wrap" data-kmd-component="version-selector" data-kmd-version-home="<?php echo esc_url( $home_url ); ?>">
+				<svg class="kmd-sidebar__version-icon" width="14" height="14" aria-hidden="true"><use href="#kmd-icon-exchange"></use></svg>
+				<select class="kmd-sidebar__version-select" data-kmd-version-select aria-label="<?php esc_attr_e( 'Documentation version', 'kmd-docs-pro' ); ?>">
+					<?php foreach ( $version_options as $kmd_version_option ) : ?>
+						<option value="<?php echo esc_attr( $kmd_version_option['slug'] ); ?>" <?php selected( $kmd_version_option['slug'], $current_version_slug ); ?>><?php echo esc_html( $kmd_version_option['label'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</div>
+		<?php elseif ( '' !== $version ) : ?>
+			<span class="kmd-sidebar__version" data-kmd-component="version-label">
 				<?php echo esc_html( $version ); ?>
-				<svg width="12" height="12" aria-hidden="true"><use href="#kmd-icon-chevron-down"></use></svg>
-			</button>
+			</span>
 		<?php endif; ?>
 		<button type="button" class="kmd-sidebar__close" data-kmd-sidebar-close aria-label="<?php esc_attr_e( 'Close navigation', 'kmd-docs-pro' ); ?>">
 			<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-x"></use></svg>

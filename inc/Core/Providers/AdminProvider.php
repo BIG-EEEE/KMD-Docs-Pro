@@ -12,9 +12,13 @@ namespace KMD\DocsPro\Core\Providers;
 use KMD\DocsPro\Admin\AdminMenu;
 use KMD\DocsPro\Admin\DashboardPage;
 use KMD\DocsPro\Admin\HealthPage;
+use KMD\DocsPro\Admin\LinkAuditPage;
+use KMD\DocsPro\Admin\NavigationBuilderPage;
+use KMD\DocsPro\Admin\RedirectManagerPage;
 use KMD\DocsPro\Admin\Screens;
 use KMD\DocsPro\Admin\SettingsPage;
 use KMD\DocsPro\Admin\ToolsPage;
+use KMD\DocsPro\Admin\VersionsPage;
 use KMD\DocsPro\Core\Config;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Core\ErrorHandler;
@@ -40,6 +44,10 @@ final class AdminProvider extends AbstractServiceProvider {
 		$container->singleton( SettingsPage::class );
 		$container->singleton( ToolsPage::class );
 		$container->singleton( HealthPage::class );
+		$container->singleton( VersionsPage::class );
+		$container->singleton( NavigationBuilderPage::class );
+		$container->singleton( RedirectManagerPage::class );
+		$container->singleton( LinkAuditPage::class );
 		$container->singleton( AdminMenu::class );
 	}
 
@@ -54,6 +62,10 @@ final class AdminProvider extends AbstractServiceProvider {
 		$container->get( AdminMenu::class )->register_hooks();
 		$container->get( SettingsPage::class )->register_hooks();
 		$container->get( ToolsPage::class )->register_hooks();
+		$container->get( VersionsPage::class )->register_hooks();
+		$container->get( NavigationBuilderPage::class )->register_hooks();
+		$container->get( RedirectManagerPage::class )->register_hooks();
+		$container->get( LinkAuditPage::class )->register_hooks();
 
 		add_filter( 'kmd_docs_pro/admin/screens', array( self::class, 'add_plugin_screens' ) );
 
@@ -106,6 +118,10 @@ final class AdminProvider extends AbstractServiceProvider {
 				self::SETTINGS_SUFFIX,
 				'kmd-docs-pro-dashboard_page_' . Screens::TOOLS,
 				'kmd-docs-pro-dashboard_page_' . Screens::HEALTH,
+				'kmd-docs-pro-dashboard_page_' . Screens::VERSIONS,
+				'kmd-docs-pro-dashboard_page_' . Screens::NAVIGATION,
+				'kmd-docs-pro-dashboard_page_' . Screens::REDIRECTS,
+				'kmd-docs-pro-dashboard_page_' . Screens::LINK_AUDIT,
 			)
 		);
 	}

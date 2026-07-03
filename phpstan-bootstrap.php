@@ -16,11 +16,11 @@
 declare(strict_types=1);
 
 if ( ! defined( 'KMD_DOCS_PRO_VERSION' ) ) {
-	define( 'KMD_DOCS_PRO_VERSION', '0.8.0' );
+	define( 'KMD_DOCS_PRO_VERSION', '0.9.0' );
 }
 
 if ( ! defined( 'KMD_DOCS_PRO_DB_VERSION' ) ) {
-	define( 'KMD_DOCS_PRO_DB_VERSION', 2 );
+	define( 'KMD_DOCS_PRO_DB_VERSION', 3 );
 }
 
 if ( ! defined( 'KMD_DOCS_PRO_MIN_PHP' ) ) {

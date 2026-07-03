@@ -13,12 +13,14 @@ import { initCopyButtons } from './copy';
 import { initGalleryCarousels } from './gallery';
 import { initHighlighting } from './highlight';
 import { initLightbox } from './lightbox';
+import { initReadingHistory } from './reading-history';
 import { initSearch } from './search';
 import { initSidebar } from './sidebar';
 import { initResponsiveTables } from './tables';
 import { initTabs } from './tabs';
 import { initTheme } from './theme';
 import { initToc } from './toc';
+import { initVersionSelector } from './version-selector';
 import { initVideoFacades } from './video';
 
 function init(): void {
@@ -34,6 +36,8 @@ function init(): void {
 	initGalleryCarousels();
 	initLightbox();
 	initImageCompare();
+	initVersionSelector();
+	initReadingHistory();
 }
 
 if ( 'loading' === document.readyState ) {

@@ -1,0 +1,116 @@
+// Navigation Intelligence & Version Management (ROADMAP.md M8): sidebar
+// version selector, section headings, related articles, continue-reading
+// prompt, and the reading-completion badge. Base sidebar/TOC/breadcrumb
+// rules stay in their existing partials (_sidebar.scss et al.) — this file
+// only adds M8's new pieces.
+
+// ---- Sidebar version selector -------------------------------------------
+
+.kmd-sidebar__version-select-wrap {
+	align-items: center;
+	display: flex;
+	gap: var(--kmd-space-1);
+	position: relative;
+}
+
+.kmd-sidebar__version-icon {
+	color: var(--kmd-color-text-muted);
+	flex-shrink: 0;
+	left: var(--kmd-space-2);
+	pointer-events: none;
+	position: absolute;
+}
+
+.kmd-sidebar__version-select {
+	appearance: none;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-sm);
+	color: var(--kmd-color-text);
+	cursor: pointer;
+	font-size: var(--kmd-fs-xs);
+	font-weight: var(--kmd-fw-ui);
+	padding: 0.3em 1.5em 0.3em 1.8em;
+
+	&:hover {
+		border-color: var(--kmd-color-accent);
+	}
+}
+
+// ---- Sidebar section heading (Navigation Builder "heading" node) -------
+
+.kmd-sidebar__item--heading {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-xs);
+	font-weight: var(--kmd-fw-ui);
+	letter-spacing: 0.04em;
+	margin-top: var(--kmd-space-3);
+	padding: var(--kmd-space-2) var(--kmd-space-3);
+	text-transform: uppercase;
+}
+
+// ---- Related Articles ----------------------------------------------------
+
+.kmd-related {
+	margin-top: var(--kmd-space-7);
+}
+
+.kmd-related__title {
+	font-size: var(--kmd-fs-lg);
+	font-weight: var(--kmd-fw-heading);
+	margin: 0 0 var(--kmd-space-4);
+}
+
+// ---- Continue Reading ----------------------------------------------------
+
+.kmd-continue-reading {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-md);
+	display: flex;
+	gap: var(--kmd-space-3);
+	margin-bottom: var(--kmd-space-6);
+	padding: var(--kmd-space-4);
+
+	&[hidden] {
+		display: none;
+	}
+
+	&__label {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-sm);
+	}
+
+	&__link {
+		align-items: center;
+		color: var(--kmd-color-accent);
+		display: inline-flex;
+		font-weight: var(--kmd-fw-ui);
+		gap: var(--kmd-space-1);
+		margin-left: auto;
+
+		&:hover {
+			color: var(--kmd-color-accent-hover);
+		}
+	}
+}
+
+// ---- Reading-progress completion badge -----------------------------------
+
+.kmd-reading-progress__complete {
+	align-items: center;
+	background: var(--kmd-color-bg);
+	border-radius: var(--kmd-radius-full);
+	color: var(--kmd-color-success);
+	display: flex;
+	justify-content: center;
+	padding: 2px;
+	position: absolute;
+	right: var(--kmd-space-3);
+	top: var(--kmd-space-1);
+
+	&[hidden] {
+		display: none;
+	}
+}

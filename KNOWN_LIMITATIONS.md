@@ -2,6 +2,55 @@
 
 Honest, living list of constraints and deferred scope. Update as decisions are made.
 
+## Current (end of M8)
+- **Version-group `compare()` only recognizes documents cloned from one
+  another.** `VersionGroupService::clone_version()` tags every duplicate
+  with an internal `_kmd_cloned_from` post meta; `compare()` uses that as
+  its match key. Two version groups that were never cloned from one
+  another (independently authored, or documents manually reassigned
+  between versions) compare as fully disjoint sets — added/removed with
+  nothing recognized as "changed," even if the content is functionally the
+  same page. Slug matching was considered and rejected: `kmd_doc` is one
+  flat slug namespace, so `wp_unique_post_slug()` always renames a cloned
+  document's slug away from its source (AI_MEMORY.md D-029).
+- **Version-group compare is structural, not a line-by-line text diff.**
+  A document is marked "changed" if its title or content string differs
+  at all — there's no word/line-level diff view showing exactly what
+  changed, only which documents changed.
+- **Broken-link detection doesn't check external links.** `LinkAuditService::scan()`
+  only verifies internal `<a href>` targets (via `url_to_postid()`) and
+  Media Framework shortcode attachment references (via `get_post_status()`)
+  — both local database lookups. A link to a now-dead third-party page is
+  never flagged; checking that would mean one HTTP request per link across
+  a scan that could span thousands of documents, which doesn't fit in a
+  single admin-triggered request.
+- **The Navigation Builder's re-nesting (moving an item under a different
+  parent) is drag-only.** Same-level reordering has a keyboard-operable
+  move-up/move-down button pair; changing which parent an item nests
+  under currently requires a mouse/touch drag gesture.
+- **Reading history and "Continue reading" have no server-side storage —
+  entirely `localStorage`, scoped to one browser.** A visitor who reads on
+  their phone and later opens the site on a laptop sees no continuity;
+  WordPress has no concept of an anonymous visitor's identity to key
+  server-side history against, so this mirrors the M4 recent-searches
+  feature's same client-side-only scope.
+- **"Frequently Read Together" has no bundled co-view tracking.**
+  `RelatedContentService::frequently_read_together()` is a real, hookable
+  filter (`kmd_docs_pro/related/frequently_read_together`) returning an
+  empty list until an integration supplies real co-view data — the same
+  "honest empty state over a bundled tracker" pattern M6's Analytics and
+  M7's download-count seam established.
+- **Related Articles ranking doesn't factor in real traffic/click data.**
+  It ranks by shared categories/tags/indexed heading and keyword terms
+  only — a genuinely useful signal, but not personalized or
+  popularity-weighted (that would need the same analytics integration
+  "Frequently Read Together" and the Dashboard's "Most Viewed" card both
+  already wait on).
+- **No REST controller for versions, navigation, redirects, or link audit
+  results.** All of M8's admin surfaces are `admin_post.php`-form-driven,
+  same shape as every M6 admin page — nothing here is exposed for a
+  headless/JS-driven admin client yet (M9).
+
 ## Current (end of M7)
 - **Download count and PDF page count have no bundled tracking backend.**
   `Services\Media\DownloadService::download_count()`/`pdf_page_count()` are

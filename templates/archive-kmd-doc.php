@@ -18,6 +18,7 @@
  * @var string                                                                       $debug_comment    Render-timing HTML comment when debug mode is on, or ''.
  * @var string                                                                       $topbar_html      Rendered top bar.
  * @var string                                                                       $sidebar_html     Rendered sidebar.
+ * @var bool                                                                         $continue_reading_enabled Whether to render the "Continue reading" prompt slot.
  *
  * @package KMD\DocsPro
  */
@@ -65,6 +66,17 @@ declare(strict_types=1);
 					<h1 class="kmd-home__title"><?php echo esc_html( $site_name ); ?></h1>
 					<p class="kmd-home__subtitle"><?php esc_html_e( 'Everything you need to get the most out of the product.', 'kmd-docs-pro' ); ?></p>
 				</header>
+
+				<?php if ( $continue_reading_enabled ) : ?>
+					<div class="kmd-continue-reading" data-kmd-component="continue-reading" hidden>
+						<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-clock"></use></svg>
+						<span class="kmd-continue-reading__label"><?php esc_html_e( 'Continue reading', 'kmd-docs-pro' ); ?></span>
+						<a class="kmd-continue-reading__link" href="" data-kmd-continue-reading-link>
+							<span data-kmd-continue-reading-title></span>
+							<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-arrow-right"></use></svg>
+						</a>
+					</div>
+				<?php endif; ?>
 
 				<?php if ( array() === $tree ) : ?>
 					<div class="kmd-empty-state" data-kmd-component="empty-state">

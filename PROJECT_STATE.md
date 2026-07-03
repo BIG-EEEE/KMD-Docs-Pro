@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-03 (end of M7).
+> **Last updated:** 2026-07-04 (end of M8).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.8.0` |
-| Current milestone | **M7 — Media & Asset Experience Platform** ✅ complete |
-| Next milestone | M8 — REST API surface |
-| DB schema version | `2` (`kmd_docs_versions`, `kmd_docs_search_index`) — unchanged this milestone; Media Framework relationships (attached documents, category, version history) live in attachment post meta, no schema involvement |
+| Current version | `0.9.0` |
+| Current milestone | **M8 — Navigation Intelligence & Version Management** ✅ complete |
+| Next milestone | M9 — REST API surface (Documents/Categories/Search now shipped; Versions/Navigation/Redirects/Settings/Feedback controllers remain — see "Known follow-ups") |
+| DB schema version | `3` (`kmd_docs_versions`, `kmd_docs_search_index`, `kmd_docs_version_groups`, `kmd_docs_redirects` — the latter two new this milestone) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -28,10 +28,19 @@
 | M5 | Premium Gutenberg Experience & Native Documentation Blocks | ✅ Complete |
 | M6 | Premium Admin Experience & Settings Engine | ✅ Complete |
 | M7 | Media & Asset Experience Platform | ✅ Complete |
-| M8 | REST API surface | ⏭️ Next (Documents/Categories/Search now shipped; Versions/Settings/Feedback controllers remain) |
-| M9+ | See ROADMAP.md | ⬜ Planned |
+| M8 | Navigation Intelligence & Version Management | ✅ Complete |
+| M9 | REST API surface | ⏭️ Next |
+| M10+ | See ROADMAP.md | ⬜ Planned |
 
-## What exists now (M1 + M2 + M3 + M4 + M5 + M6)
+> **Milestone-numbering note**: as with M7 (whose brief redefined the
+> placeholder "M7 — Theme & Version Engines" into "Media & Asset Experience
+> Platform"), this M8 brief superseded `ROADMAP.md`/the prior snapshot's
+> placeholder "M8 — REST API surface." That work is real and still needed —
+> it now becomes M9. The live brief given at milestone time is always
+> authoritative over the static `ROADMAP.md` template; this file is kept in
+> sync with reality, not the template.
+
+## What exists now (M1 through M8)
 
 The plugin boots through a dependency-injection container and a two-phase
 service-provider system (M1), has a working documentation data layer (M2),
@@ -262,6 +271,97 @@ existing shortcodes (M5):
   `chevron-left`, `list`, `split`, `pdf` added to the self-authored inline
   SVG sprite (`assets/icons/sprite.svg`) — still no third-party icon font or
   Dashicons on the frontend.
+- **Version Groups (M8)**: a new `kmd_docs_version_groups` table
+  (`Models\VersionGroup`, `Repositories\VersionGroupRepository`,
+  `Services\VersionGroupService`) — named documentation streams (e.g.
+  "v1.0", "beta") with a status (draft/beta/stable/latest/archived) and an
+  is-default flag, distinct from the M2 `DocVersion`/`VersionManager`
+  per-document content-snapshot mechanism (unchanged). Real create, clone
+  (full document-tree duplication preserving hierarchy/related-document
+  links via a parent-before-child ID remap, tagged with an internal
+  `_kmd_cloned_from` post-meta lineage marker), archive/restore,
+  set-default, and a structural compare (added/removed/changed/unchanged,
+  matched via that same clone-lineage marker) between two versions. An
+  untagged document (`version_group() === ''`) is treated as belonging to
+  whichever version is currently default, so existing M1–M7 content needs
+  no migration and keeps appearing exactly as before even after version
+  groups are configured.
+- **Redirect Manager (M8)**: a new `kmd_docs_redirects` table
+  (`Models\Redirect`, `Repositories\RedirectRepository`,
+  `Services\RedirectService`). `DocumentService::update()` now records an
+  automatic 301 redirect whenever a document's live permalink actually
+  changes (slug or hierarchy move) — gated by the new
+  `redirects_enabled` Navigation setting. `Core\Providers\NavigationProvider`
+  resolves redirects on a genuine 404 (never intercepting a request
+  `RenderingProvider` would otherwise render) and re-resolves a `post`-type
+  target's URL fresh on every hit, so a redirect keeps working even if that
+  document's slug changes *again* later.
+- **Sidebar Builder / Navigation Service (M8)**: `Services\NavigationBuilder`
+  stores an optional, hand-edited override tree per version (unlimited
+  nesting, hidden items, external links, section headings, drag-and-drop
+  reordering) as a validated/sanitized JSON option; `Services\NavigationService`
+  is the sidebar's actual read path — it uses the override when one exists
+  for the active version, otherwise auto-generates from the existing
+  `HierarchyManager::tree()` filtered to that version. A version with no
+  override configured needs zero admin interaction; navigation just works,
+  exactly as before M8.
+- **Related Content Engine (M8)**: `Services\RelatedContentService::related()`
+  ranks other documents by shared categories, shared tags, and shared
+  indexed heading/keyword terms (reusing the M4 search index rather than
+  re-tokenizing content), bounded to a handful of taxonomy queries per call.
+  Rendered as a new "Related Articles" section on every document (Navigation
+  setting `show_related_articles`, default on). "Frequently Read Together"
+  is a real, hookable seam with no bundled co-view tracking (the same
+  "honest empty state" pattern M6's Analytics established); "Popular
+  Guides"/"Recently Updated" reuse the existing M3
+  `DocumentViewFactory::popular()`/`recently_updated()` methods unchanged.
+- **Broken Link Detector (M8)**: `Services\LinkAuditService::scan()`, an
+  admin-triggered (Tools-page-style) scan across every published document's
+  raw content for internal `<a href>` links that don't resolve to a real
+  post and Media Framework shortcode (`kmd_download`/`kmd_file`/`kmd_image`/
+  `kmd_gallery_item`/`kmd_asset`) attachment references whose target no
+  longer exists. Results cache for 24 hours via `Services\Transients`.
+  External link rot is out of scope (would need a network request per link
+  — see KNOWN_LIMITATIONS.md).
+- **Breadcrumb upgrade (M8)**: `Services\BreadcrumbService::items_for()`
+  now assembles the full trail (Home → version, when non-default → primary
+  category, when assigned → hierarchy ancestors → current document) in one
+  place; `templates/partials/breadcrumb.php` only renders the list it's
+  given instead of building it inline. A new `kmd_docs_pro/breadcrumb/items`
+  filter lets an integration fully customize the trail.
+- **Real version selector (M8)**: the sidebar's version button (a static
+  label since M3) is now a working `<select>` populated from every
+  non-archived version group; switching versions navigates to the
+  documentation home with a `?kmd_version=` query var
+  (`Core\Providers\NavigationProvider` registers the query var;
+  `RenderingProvider` resolves the "active version" — a document's own
+  version when reading one, else the requested/default version on the
+  archive — and asks `NavigationService` for that version's tree).
+- **Reading History / Continue Reading (M8)**: entirely client-side
+  (`assets/ts/frontend/reading-history.ts`, `localStorage`, the same
+  "client-side for anonymous visitors" pattern the M4 recent-searches
+  feature established) — no server-side per-visitor storage exists or is
+  planned, since WordPress has no concept of an anonymous visitor's
+  identity to key it against. Tracks recently-viewed documents, a reading-
+  completion indicator (`IntersectionObserver` on the end of the article,
+  a checkmark badge next to the reading-progress bar), and a "Continue
+  reading" prompt on the documentation home. `Services\ReadingHistoryService`
+  is a thin settings gate (`reading_history_enabled`/`continue_reading_enabled`),
+  not a storage layer.
+- **6 new Navigation settings (M8)**: the existing `NavigationSection` (6
+  M6 fields, 12 total now) gained `show_related_articles`,
+  `related_articles_count`, `version_selector_enabled`, `redirects_enabled`,
+  `reading_history_enabled`, and `continue_reading_enabled` — no new
+  section.
+- **4 new admin pages (M8)**: Versions (create/clone/archive/restore/
+  set-default/delete/compare), Navigation (the drag-and-drop Sidebar
+  Builder, `assets/ts/admin/navigation-builder.ts` — vanilla TS, no
+  third-party sortable library), Redirects (list/create/delete), and Link
+  Audit (run scan / view cached results) — all under the existing "KMD Docs
+  Pro" top-level menu, following the exact `AbstractAdminPage`/`Screens`/
+  `admin_post.php` pattern every M6 admin page already established.
+- **1 new icon (M8)**: `grip` (a drag-handle glyph for the Navigation
+  Builder's draggable rows) added to the sprite — 59 symbols total.
 
 ## What does NOT exist yet
 
@@ -279,12 +379,25 @@ count are hookable seams
 with no bundled tracking backend — an integration supplies the numbers,
 same pattern as M6's Analytics cards. Video chapters only work for
 self-hosted video (YouTube/Vimeo would need their own JS SDKs — out of
-scope, see KNOWN_LIMITATIONS.md). No Version restore/diff UI (M7 originally
-scoped this too, but the milestone's actual brief was media/asset-only —
-`Services\VersionManager` still only snapshots and lists; unchanged, tracked
-for a future milestone). No `Rest\SettingsController`/`VersionController`/
-`FeedbackController`/`MediaController` (M8) — the Settings Engine and Media
-Framework are both admin/shortcode-only for now, not yet exposed over REST.
+scope, see KNOWN_LIMITATIONS.md). `Services\VersionManager`'s original
+per-document snapshot mechanism (distinct from M8's version *groups*, see
+above) still only snapshots and lists — no restore/diff UI for an
+individual `DocVersion` content snapshot exists yet, unchanged, tracked for
+a future milestone. Version-group `compare()` is a structural (added/
+removed/changed-by-content-equality) comparison, not a line-by-line text
+diff, and only recognizes two versions as comparable via the clone-lineage
+meta `clone_version()` writes — two independently authored version groups
+compare as fully disjoint sets (see KNOWN_LIMITATIONS.md). The Navigation
+Builder's drag-and-drop reorders and nests; it has no undo/redo or a
+"preview before save" step — a bad save can be undone by simply re-editing
+or hitting "Reset to automatic navigation." Broken-link detection covers
+internal links and Media Framework attachment references only — external
+link rot (a link to a now-dead third-party page) isn't checked (would need
+a network request per link — see KNOWN_LIMITATIONS.md). No
+`Rest\SettingsController`/`VersionController`/`VersionGroupController`/
+`RedirectController`/`FeedbackController`/`MediaController` (M9) — the
+Settings Engine, Media Framework, and M8's whole Navigation/Version layer
+are all admin/shortcode-only for now, not yet exposed over REST.
 No admin JS bundle for the M2 Quick Edit fields' pre-fill (still tracked,
 unrelated to the M6 admin bundle, which only loads on the top-level menu's
 own screens). No self-hosted fonts yet (system-ui font stack in effect —
@@ -312,7 +425,7 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   (already includes every M6 class automatically), `templates`, and
   `kmd-docs-pro.php`; `admin`/`frontend` source-directory entries were never
   needed there in the first place — those are TS/SCSS trees, not PHP.
-- Every M1–M7 file is clean under both tools at the versions currently
+- Every M1–M8 file is clean under both tools at the versions currently
   installed (`squizlabs/php_codesniffer` 3.13.5, `phpstan/phpstan` 1.12.33,
   `wp-coding-standards/wpcs` 3.3.0, `php-stubs/wordpress-stubs` 6.9.4;
   `composer.json`'s `analyse` script passes `--memory-limit=1G`, added in
@@ -320,16 +433,44 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   than a real bug, it's a narrowly-scoped, commented ignore — never a
   blanket suppression — in `.phpstan.neon` or an inline
   `phpcs:ignore`/`@phpstan-ignore-next-line`; M7 added one such ignore
-  (`DOMElement`/`DOMAttr::$localName` isn't ours to rename to snake_case).
+  (`DOMElement`/`DOMAttr::$localName` isn't ours to rename to snake_case);
+  M8 added the same "`prepare()` only returns null for an empty query"
+  pattern (`VersionGroupRepository::clear_default()`,
+  `RedirectRepository::increment_hits()`) already used throughout the
+  repository layer since M2.
 - Frontend build is clean: `npm run lint:js` (ESLint), `npm run lint:css`
   (Stylelint), `npm run typecheck` (`tsc --noEmit`), and `npm run build`
   (Vite production build) all pass with zero errors, producing
-  `dist/manifest.json`, `dist/js/frontend.*.js` (~71kB / ~25kB gzip, grew
-  in M7 with `lightbox.ts`/`gallery.ts`/`compare.ts`), `dist/js/editor.*.js`
-  (~8.4kB / ~2.3kB gzip, M5), `dist/js/admin.*.js` (~2.1kB / ~1kB gzip, M6),
-  `dist/css/frontend-style.*.css` (~52kB / ~9kB gzip, grew in M7 with
-  `_media.scss`), `dist/css/editor-style.*.css` (~0.6kB, M5), and
-  `dist/css/admin-style.*.css` (~10kB / ~2.3kB gzip, M6).
+  `dist/manifest.json`, `dist/js/frontend.*.js` (~73kB / ~26kB gzip, grew
+  in M8 with `version-selector.ts`/`reading-history.ts`),
+  `dist/js/editor.*.js` (~8.4kB / ~2.3kB gzip, M5), `dist/js/admin.*.js`
+  (~8.3kB / ~2.8kB gzip, grew in M8 with `navigation-builder.ts`),
+  `dist/css/frontend-style.*.css` (~54kB / ~9.2kB gzip, grew in M8 with
+  `_navigation.scss`), `dist/css/editor-style.*.css` (~0.6kB, M5), and
+  `dist/css/admin-style.*.css` (~11.6kB / ~2.6kB gzip, grew in M8 with
+  `_navigation-builder.scss`).
+- The M8 Navigation/Version layer was verified with standalone PHP
+  harnesses (no WordPress/MySQL runtime available in this sandbox, same
+  strategy as M5–M7): one exercises `NavigationBuilder::save_tree()`/
+  `get_tree()`/`has_override()`/`delete_tree()` against a stubbed
+  `get_option()`/`update_option()` in-memory store (confirms recursive node
+  sanitization, an unknown `type` string falling back to `document`, and
+  the override round-trip); one exercises the exact regex patterns
+  `LinkAuditService::find_broken_links()`/`find_broken_attachments()` use,
+  copied inline, against a synthetic mixed internal/external/anchor/mailto
+  link sample and a multi-shortcode-tag sample (confirms external links and
+  non-`href`-bearing shortcodes are correctly excluded); one exercises
+  `VersionGroupService::clone_version()`'s parent-before-child topological
+  remap loop in isolation against a synthetic 4-document tree with a
+  cross-branch `related_documents` reference (confirms creation order,
+  parent-ID remapping to the *new* IDs, and that a related-doc reference
+  outside the cloned set is dropped rather than left dangling). The
+  Reflection-based DI-cycle harness (M6) was re-run with all eight new M8
+  services/repositories, the 4 new admin pages, and `DocumentService`'s new
+  `RedirectService` dependency added to its checked-class list (37 classes
+  total, was 22 at the M7 checkpoint); no circular dependency was
+  introduced. The settings-engine functional harness (M6) was re-run and
+  now reports 54 fields across 11 sections (was 48 after M7).
 - The M7 Media Framework was verified with three standalone PHP harnesses
   (no WordPress runtime available, same strategy as M5/M6): one exercises
   `VideoService::detect_provider()`/`parse_chapters()`/`format_timestamp()`
@@ -370,11 +511,15 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   needs directly via `Services\Options` rather than the full
   `SettingsService` (which sits downstream of the same registry).
 - No WordPress runtime was available in this build sandbox to click through
-  the actual admin screens, the reader page, or the block editor — all are
-  verified by static analysis, a successful production build, and (for the
-  settings engine, shortcode migrator, and block patterns) hand-built logic
-  harnesses, not by manual browser testing. State this plainly rather than
-  claiming the UI was clicked through.
+  the actual admin screens (including M8's 4 new ones), the reader page, or
+  the block editor — all are verified by static analysis, a successful
+  production build, and (for the settings engine, shortcode migrator, block
+  patterns, and M8's navigation/version/link-audit logic) hand-built logic
+  harnesses, not by manual browser testing. In particular, the Navigation
+  Builder's actual drag-and-drop interaction and the Versions page's
+  clone/compare admin-post round-trip were never exercised against a real
+  `kmd_doc` post table — only their pure logic was. State this plainly
+  rather than claiming the UI was clicked through.
 - No PHPUnit test suite exists yet (`tests/` is not created) — that is M11's
   scope per ROADMAP.md, unchanged by this milestone.
 
@@ -383,7 +528,7 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
 - Provide `phpcs.xml.dist` / `phpstan.neon.dist` if not already present, and
   wire CI to run lint + analyse + test on push. `phpstan-bootstrap.php` must
   stay in sync with the `define()` calls in `kmd-docs-pro.php` if the
-  version/DB-version constants change (updated for the M7 version bump).
+  version/DB-version constants change (updated for the M8 version bump).
 - Build the remaining 10 M3 content components, plus M7's 4 new components
   (Image Card, File Attachment, Asset Grid/File List, Image Comparison), as
   blocks whenever a future milestone picks this up — the
@@ -398,9 +543,31 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   extending this to YouTube/Vimeo would mean depending on each provider's
   own JS SDK just for seek support, deliberately out of scope for a
   "foundation" (KNOWN_LIMITATIONS.md).
-- No Media REST controller yet — the Media Framework is shortcode/admin
-  Media-Library-only for now (M8, alongside Settings/Version/Feedback
-  controllers).
+- No Media, Settings, Version(-group), Navigation, or Redirect REST
+  controller yet — all of M7's Media Framework and M8's whole Navigation/
+  Version layer are admin/shortcode-only for now (M9).
+- "Frequently Read Together" is a real, hookable seam
+  (`kmd_docs_pro/related/frequently_read_together`) with no bundled
+  co-view tracking — an integration supplies the list; a first-party
+  tracker is unscoped future work (same pattern as M6's Analytics cards
+  and M7's download-count seam).
+- Broken-link detection doesn't check external links (would need a
+  network request per link, per-document, across a scan that could span
+  thousands of documents — genuinely out of scope for a single
+  admin-triggered request; a future milestone could move this to a queued/
+  cron-driven background check).
+- Version-group `compare()` only recognizes two versions as the same
+  underlying pages via the `_kmd_cloned_from` lineage meta `clone_version()`
+  writes — comparing two independently authored version groups (never
+  cloned from one another) returns everything as added/removed, since
+  nothing establishes they represent the same content. A slug-based match
+  was considered and rejected: `kmd_doc` is a single flat slug namespace,
+  so `wp_unique_post_slug()` always renames a cloned document's slug away
+  from its source, making slug matching unusable here (AI_MEMORY.md D-029).
+- The Navigation Builder's drag-and-drop (HTML5 Drag and Drop API) is the
+  only way to *re-nest* an item under a different parent — reordering
+  within the same level has a keyboard-operable move-up/move-down button
+  pair alongside it, so only cross-level moves require a pointer.
 - `.htaccess`/`index.html` hardening for `logs/` is created at runtime by the
   Logger; the shipped `logs/` contains only `.gitkeep`.
 - Quick Edit field pre-fill (reading the row's current values into the inline

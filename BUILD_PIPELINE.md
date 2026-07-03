@@ -19,28 +19,31 @@ npm run build                                      # compiles assets → dist/ +
 ## What Vite produces
 Six entries exist as of M6 (`vite.config.js`'s `build.rollupOptions.input`):
 `frontend`/`frontend-style` (M3, reader; grew in M7 with the Media
-Framework's TS/SCSS), `editor`/`editor-style` (M5, block editor), and
-`admin`/`admin-style` (M6, the top-level admin experience). Every entry
-must point at a source directory that already exists — Vite fails the
-whole build on a missing entry point.
-- `dist/js/frontend.[hash].js` (~71KB / ~25KB gzip) — reader TS: theme
+Framework's TS/SCSS, and in M8 with the Navigation/Version layer's),
+`editor`/`editor-style` (M5, block editor), and `admin`/`admin-style` (M6,
+the top-level admin experience; grew in M8 with the Navigation Builder).
+Every entry must point at a source directory that already exists — Vite
+fails the whole build on a missing entry point.
+- `dist/js/frontend.[hash].js` (~73KB / ~26KB gzip) — reader TS: theme
   toggle, sidebar, TOC scroll-spy, search modal, tabs, copy buttons, Prism
   highlighting, table wrapping, video facade (M7: +chapter-seek, captions
   track), lightbox (M7), gallery carousel nav (M7), image comparison drag
-  handle (M7).
+  handle (M7), version-selector.ts (M8), reading-history.ts (M8).
 - `dist/js/editor.[hash].js` (~8.4KB / ~2.3KB gzip) — registers all 12
   M5 blocks. Deliberately tiny: it imports `@wordpress/blocks`,
   `@wordpress/block-editor`, `@wordpress/components`, `@wordpress/element`,
   `@wordpress/i18n`, but none of those packages are actually bundled — see
   "WordPress package externalization" below.
-- `dist/js/admin.[hash].js` (~2.1KB / ~1KB gzip) — settings-tab switching,
-  the color-field sync, and the logo/favicon media picker (wraps WordPress
-  core's own `wp.media()`, enqueued via `wp_enqueue_media()` only on the
-  Settings screen). No third-party admin UI framework.
-- `dist/css/frontend-style.[hash].css` (~52KB / ~9KB gzip, grew in M7 with
-  `_media.scss` — gallery layouts, Image Card, Lightbox, video chapters/
-  transcript, Download Card layout variants, File Attachment, Asset Grid,
-  Image Comparison) / `dist/css/editor-style.[hash].css`
+- `dist/js/admin.[hash].js` (~8.3KB / ~2.8KB gzip, grew in M8 with
+  `navigation-builder.ts`'s drag-and-drop tree editor) — settings-tab
+  switching, the color-field sync, the logo/favicon media picker (wraps
+  WordPress core's own `wp.media()`, enqueued via `wp_enqueue_media()`
+  only on the Settings screen), and the Sidebar Builder. No third-party
+  admin UI framework or sortable library.
+- `dist/css/frontend-style.[hash].css` (~54KB / ~9.2KB gzip, grew in M7
+  with `_media.scss` and in M8 with `_navigation.scss` — version selector,
+  sidebar section headings, related articles, continue-reading, reading-
+  complete badge) / `dist/css/editor-style.[hash].css`
   — compiled SCSS. `frontend-style` is the one CSS handle referenced by
   every block's `block.json` `style` field, so it loads into both the
   reader page and the block-editor canvas iframe automatically (WordPress
@@ -48,11 +51,12 @@ whole build on a missing entry point.
   no duplication. `editor-style` only carries editing-surface-specific
   affordances (RichText/PlainText placeholder legibility, inline-edit field
   spacing) that have no reason to ship to the frontend.
-- `dist/css/admin-style.[hash].css` (~10KB / ~2.3KB gzip) — the M6 admin
-  experience, entirely scoped under `.kmd-admin`. Declares its own fresh
-  token set rather than importing `assets/scss/frontend/_tokens.scss` — the
-  admin and frontend bundles are deliberately separate builds, so nothing
-  from one leaks into the other.
+- `dist/css/admin-style.[hash].css` (~11.6KB / ~2.6KB gzip, grew in M8
+  with `_navigation-builder.scss`) — the M6 admin experience, entirely
+  scoped under `.kmd-admin`. Declares its own fresh token set rather than
+  importing `assets/scss/frontend/_tokens.scss` — the admin and frontend
+  bundles are deliberately separate builds, so nothing from one leaks into
+  the other.
 - `dist/manifest.json` — logical-name → hashed-file map, read by `AssetService`.
 
 ## WordPress package externalization

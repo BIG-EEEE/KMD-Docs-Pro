@@ -73,6 +73,11 @@ or compact).
 Sidebar collapse behavior (collapse every branch except the active one, or leave everything
 open by default), sticky vs. static sidebar, table-of-contents scroll-tracking on/off,
 breadcrumbs on/off, the previous/next pager on/off, and the reading-progress bar on/off.
+**M8 additions**: Related Articles on/off and how many to show; the version selector on/off
+(only ever appears once more than one version exists under Versions); whether a document's
+slug/hierarchy change automatically creates a 301 redirect; and recently-viewed tracking /
+"Continue reading" on/off (both entirely client-side — see Versions/Navigation/Redirects/
+Link Audit below).
 
 ### Performance
 Search result cache duration, whether the document tree is cached at all (leave this on;
@@ -115,6 +120,61 @@ Checks: environment requirements, compiled asset manifest, log directory writabi
 schema version, both custom database tables' existence, search index coverage, pretty
 permalinks, uploads directory writability, WP-Cron status, and REST API reachability (a
 loopback request to a plugin route).
+
+## Versions (M8)
+
+Manage documentation version streams — separate from a single document's revision history (that
+remains a plain WordPress post-revision-style snapshot, unaffected by this page). A version has a
+slug, a label, and a status (Draft/Beta/Stable/Latest/Archived).
+
+- **Create** a new, empty version — documents are assigned to it individually via their own
+  "Version" field, the same field that has existed since M2.
+- **Clone** duplicates every document currently in a version into a brand-new version, preserving
+  parent/child structure. The clone starts as Draft so you can review it before publishing.
+- **Archive** hides a version from the frontend version selector without deleting anything;
+  **Restore** reverses this.
+- **Set Default** marks which version untagged/unversioned documents (including everything created
+  before you started using versions) are treated as belonging to — so turning on versioning never
+  makes existing content disappear from the sidebar.
+- **Delete** is refused if any document is still assigned to that version, to prevent silently
+  orphaning content.
+- **Compare** picks two versions and shows which documents were added, removed, or changed between
+  them — matched by tracking which document a clone came from, not by name or slug (two versions
+  that were never cloned from one another can't be meaningfully compared this way, and will show
+  as entirely different document sets).
+
+## Navigation (M8)
+
+The Sidebar Builder — a drag-and-drop editor for the left sidebar's navigation tree, per version.
+By default, every version's sidebar is generated automatically from your document hierarchy; you
+never have to open this page for navigation to work.
+
+If you do want manual control: pick a version at the top, then drag items to reorder them, drag
+onto another item to nest it as a child, or use the up/down arrow buttons for keyboard-only
+reordering (nesting under a different parent currently requires a mouse/touch drag). Add
+documents, categories, external links, or plain section headings via the controls below the tree;
+hide an item without deleting it via its checkbox. **Save** stores your changes; **Reset to
+automatic navigation** discards them and reverts that version to the default, hierarchy-based tree.
+
+## Redirects (M8)
+
+A list of "old address → new address" redirects. Most of these are created automatically:
+whenever you change a document's slug (or move it to a different parent, changing its URL), the
+old address starts 301-redirecting to the new one so existing links and bookmarks keep working —
+you can turn this off under Settings → Navigation if you'd rather manage redirects entirely by
+hand. You can also add a redirect manually (e.g. for a page that used to exist outside this
+plugin), pointing either at a specific document or an arbitrary external URL, and delete any
+redirect you no longer need.
+
+## Link Audit (M8)
+
+Click "Run Scan" to check every published document for two things: internal links that no longer
+point anywhere (a link to a document that was deleted or moved without a redirect), and
+`[kmd_download]`/`[kmd_file]`/`[kmd_image]`/`[kmd_gallery_item]`/`[kmd_asset]` shortcodes
+referencing a Media Library attachment that no longer exists. Results are cached for a day, so
+re-opening this page shows your last scan instead of re-scanning automatically. External links (to
+other websites) are not checked — verifying those would mean a network request per link, which
+doesn't fit in a single scan across potentially thousands of documents.
 
 ## Import / Export
 

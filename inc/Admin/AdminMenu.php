@@ -31,16 +31,32 @@ final class AdminMenu implements Bootable {
 
 	private HealthPage $health;
 
+	private VersionsPage $versions;
+
+	private NavigationBuilderPage $navigation;
+
+	private RedirectManagerPage $redirects;
+
+	private LinkAuditPage $link_audit;
+
 	public function __construct(
 		DashboardPage $dashboard,
 		SettingsPage $settings,
 		ToolsPage $tools,
-		HealthPage $health
+		HealthPage $health,
+		VersionsPage $versions,
+		NavigationBuilderPage $navigation,
+		RedirectManagerPage $redirects,
+		LinkAuditPage $link_audit
 	) {
-		$this->dashboard = $dashboard;
-		$this->settings  = $settings;
-		$this->tools     = $tools;
-		$this->health    = $health;
+		$this->dashboard  = $dashboard;
+		$this->settings   = $settings;
+		$this->tools      = $tools;
+		$this->health     = $health;
+		$this->versions   = $versions;
+		$this->navigation = $navigation;
+		$this->redirects  = $redirects;
+		$this->link_audit = $link_audit;
 	}
 
 	/**
@@ -98,6 +114,42 @@ final class AdminMenu implements Bootable {
 			self::CAPABILITY,
 			Screens::HEALTH,
 			array( $this->health, 'render' )
+		);
+
+		add_submenu_page(
+			Screens::DASHBOARD,
+			__( 'Versions', 'kmd-docs-pro' ),
+			__( 'Versions', 'kmd-docs-pro' ),
+			self::CAPABILITY,
+			Screens::VERSIONS,
+			array( $this->versions, 'render' )
+		);
+
+		add_submenu_page(
+			Screens::DASHBOARD,
+			__( 'Navigation', 'kmd-docs-pro' ),
+			__( 'Navigation', 'kmd-docs-pro' ),
+			self::CAPABILITY,
+			Screens::NAVIGATION,
+			array( $this->navigation, 'render' )
+		);
+
+		add_submenu_page(
+			Screens::DASHBOARD,
+			__( 'Redirects', 'kmd-docs-pro' ),
+			__( 'Redirects', 'kmd-docs-pro' ),
+			self::CAPABILITY,
+			Screens::REDIRECTS,
+			array( $this->redirects, 'render' )
+		);
+
+		add_submenu_page(
+			Screens::DASHBOARD,
+			__( 'Link Audit', 'kmd-docs-pro' ),
+			__( 'Link Audit', 'kmd-docs-pro' ),
+			self::CAPABILITY,
+			Screens::LINK_AUDIT,
+			array( $this->link_audit, 'render' )
 		);
 	}
 }

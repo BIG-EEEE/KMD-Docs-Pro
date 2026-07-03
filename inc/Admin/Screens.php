@@ -26,6 +26,14 @@ final class Screens {
 
 	public const HEALTH = 'kmd-docs-pro-health';
 
+	public const VERSIONS = 'kmd-docs-pro-versions';
+
+	public const NAVIGATION = 'kmd-docs-pro-navigation';
+
+	public const REDIRECTS = 'kmd-docs-pro-redirects';
+
+	public const LINK_AUDIT = 'kmd-docs-pro-link-audit';
+
 	/**
 	 * Build an admin URL for one of this plugin's top-level pages.
 	 *

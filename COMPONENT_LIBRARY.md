@@ -23,10 +23,14 @@ exact same partial — the shortcode keeps working unchanged either way.
 ### 1. Sidebar Navigation — `kmd-sidebar` ✅
 Hierarchical doc tree; collapsible sections; current-item highlight (with
 auto-expand of the current branch); drawer on mobile with focus trap; logo
-area; search entry; version-selector foundation.
-- Parts: `__header`, `__logo`, `__version`, `__search`, `__nav`, `__group`, `__item`, `__row`, `__toggle`, `__link`, `__children`.
-- A11y: `<nav aria-label="Documentation">`, `aria-current="page"`, expandable groups use `aria-expanded`/`aria-controls`.
-- `templates/partials/sidebar.php` + `assets/ts/frontend/sidebar.ts`.
+area; search entry; a real version selector (M8). **M8**: nodes now come
+from `Services\NavigationService::tree_for()` — a fully automatic tree by
+default, or a manually configured `Services\NavigationBuilder` override
+(Sidebar Builder, #11g) — covering four node types: document, category,
+external link, and section heading.
+- Parts: `__header`, `__logo`, `__version-select-wrap`, `__version-select`, `__search`, `__nav`, `__group`, `__item`, `__item--heading`, `__row`, `__toggle`, `__link`, `__children`.
+- A11y: `<nav aria-label="Documentation">`, `aria-current="page"`, expandable groups use `aria-expanded`/`aria-controls`, version `<select>` has an `aria-label`.
+- `templates/partials/sidebar.php` + `assets/ts/frontend/sidebar.ts` + `assets/ts/frontend/version-selector.ts` (M8).
 
 ### 2. Top Bar — `kmd-topbar` ✅
 Mobile nav toggle, filterable integrator links (`kmd_docs_pro/header/links`), theme toggle.
@@ -34,6 +38,11 @@ Mobile nav toggle, filterable integrator links (`kmd_docs_pro/header/links`), th
 
 ### 3. Breadcrumb — `kmd-breadcrumb` ✅
 - `<nav aria-label="Breadcrumb">` + ordered list; last item `aria-current="page"`; emits `BreadcrumbList` JSON-LD.
+  **M8**: the trail can now include a version crumb (when the document
+  belongs to a non-default version) and a primary-category crumb, assembled
+  by `Services\BreadcrumbService::items_for()` rather than built inline —
+  the template only renders the list it's given. A new
+  `kmd_docs_pro/breadcrumb/items` filter customizes the full assembled trail.
 - `templates/partials/breadcrumb.php`.
 
 ### 4. Search — `kmd-search` ✅ fully wired (M4)
@@ -49,8 +58,10 @@ reading time/last-updated/version/difficulty badges per result, loading and
 
 ### 5. On-page Table of Contents — `kmd-toc` ✅
 Auto-built from `h2`-`h6` via `Services\HeadingProcessor`; scroll-spy active
-state (`IntersectionObserver`); reading progress bar; back-to-top; reading
-time; last-updated; version/difficulty badges.
+state (`IntersectionObserver`); reading progress bar (**M8**: gains a
+reading-completion checkmark badge, `assets/ts/frontend/reading-history.ts`
+via an `IntersectionObserver` on the end of the article); back-to-top;
+reading time; last-updated; version/difficulty badges.
 - A11y: `<nav aria-label="On this page">`.
 - `templates/partials/toc-rail.php` + `assets/ts/frontend/toc.ts`.
 
@@ -68,13 +79,36 @@ FOUC-prevention bootstrap script (`ThemeService::bootstrap_script()`).
 - A11y: `aria-pressed` per option, announces state.
 - `assets/ts/frontend/theme.ts`.
 
-### 9. Version Switcher — `kmd-versions` ⬜ (foundation only)
-Sidebar carries a version-label button (`__version`); the dropdown itself and
-version-set data are M7 scope (full Version Engine).
-- A11y: listbox pattern.
+### 9. Version Switcher — `kmd-versions` ✅ (M8)
+A real `<select>` in the sidebar header, populated from every non-archived
+`Services\VersionGroupService::list()` entry; switching versions navigates
+to the documentation home with `?kmd_version=slug`
+(`Core\Providers\NavigationProvider` registers the query var,
+`RenderingProvider` resolves the "active version" and asks
+`NavigationService` for that version's tree). Only rendered when more than
+one version exists (Navigation setting `version_selector_enabled`); a
+single-version/no-version site sees the same static label as before M8.
+- A11y: native `<select>`, keyboard-operable by definition; `aria-label`.
+- `templates/partials/sidebar.php` + `assets/ts/frontend/version-selector.ts`.
 
 ### 10. Feedback — `kmd-feedback` ⬜
-"Was this helpful?" yes/no; posts to REST. Not yet built — no REST endpoint exists for it (M8).
+"Was this helpful?" yes/no; posts to REST. Not yet built — no REST endpoint exists for it (M9).
+
+### 10a. Related Articles — `kmd-related` ✅ (M8)
+A 3-column card grid (reusing the Card Grid/Card visual language) below a
+document's content, ranked by shared categories/tags/indexed heading and
+keyword terms. Hidden entirely when nothing scores above zero.
+- Navigation setting: `show_related_articles` (default on), `related_articles_count`.
+- `templates/partials/related-articles.php`, rendered by `Services\RelatedContentService::related()`.
+
+### 10b. Continue Reading — `kmd-continue-reading` ✅ (M8)
+A prompt on the documentation home linking back to the visitor's most
+recently viewed document (client-side `localStorage`, populated by
+`assets/ts/frontend/reading-history.ts`). Hidden (`hidden` attribute)
+until JS finds a history entry — never a broken/empty box for a
+first-time visitor or with JS disabled.
+- Navigation setting: `continue_reading_enabled` (default on).
+- `templates/archive-kmd-doc.php` (static markup slot) + `reading-history.ts`.
 
 ### 11. Admin Settings Panels — `kmd-settings` ✅ (M6)
 Sectioned settings forms with validation — one `<form>` for all 12
@@ -114,6 +148,33 @@ optional registered-REST-routes list (Developer setting).
 Export button (JSON download: settings/categories/documents/versions) and
 an import upload form with per-data-type checkboxes.
 - `Admin\ImportExportTool`, reached via the Import/Export settings tab's `custom_html()`.
+
+### 11f. Versions Page ✅ (M8)
+A version-groups table (label/slug/status/default, with set-default/
+archive-restore/edit-navigation/clone/delete row actions), a create form,
+and a compare tool (two `<select>`s + a structural added/removed/changed
+result).
+- `Admin\VersionsPage`.
+
+### 11g. Navigation Builder Page ✅ (M8)
+The Sidebar Builder: a per-version drag-and-drop tree editor
+(`#kmd-nav-builder`) with add-document/add-category/add-link/add-heading
+controls, a hide toggle and keyboard-operable move-up/move-down buttons
+per row (drag is used for re-nesting only), and save/reset actions.
+- A11y: every capability except cross-level re-nesting is keyboard-operable
+  (buttons, not solely `draggable` rows).
+- `Admin\NavigationBuilderPage` + `assets/ts/admin/navigation-builder.ts`.
+
+### 11h. Redirect Manager Page ✅ (M8)
+A redirects table (source/target/status code/hit count) with a create
+form (document-ID or arbitrary-URL target) and per-row delete.
+- `Admin\RedirectManagerPage`.
+
+### 11i. Link Audit Page ✅ (M8)
+A "Run Scan" action card plus cached results: broken internal links and
+missing Media Framework attachment references, each linking to the
+offending document's editor.
+- `Admin\LinkAuditPage`.
 
 ## Content components (shortcodes)
 

@@ -63,3 +63,16 @@ Types: **A** = action, **F** = filter.
 | `kmd_docs_pro/analytics/most_viewed` | F | `list<array{id:int,title:string,views:int,url:string}> $items, int $limit` — empty until an analytics integration supplies data |
 | `kmd_docs_pro/analytics/searches_today` | F | `int|null $count` — null until an analytics integration supplies data |
 | `kmd_docs_pro/analytics/failed_searches_today` | F | `int|null $count` — null until an analytics integration supplies data |
+
+## Media Framework (M7)
+| Hook | Type | Args |
+|---|---|---|
+| `kmd_docs_pro/media/download_count` | F | `int|null $count, int $attachment_id` — null until a download-tracking integration supplies data |
+| `kmd_docs_pro/media/pdf_page_count` | F | `int|null $count, int $attachment_id` — null until an integration supplies a PDF's page count |
+
+## Navigation & Version Management (M8)
+| Hook | Type | Args |
+|---|---|---|
+| `kmd_docs_pro/version_group/created` | A | `VersionGroup|null $version` — fires after `VersionGroupService::create()` |
+| `kmd_docs_pro/breadcrumb/items` | F | `list<array{label:string,url:string}> $items, Document $document` — the fully assembled trail `BreadcrumbService::items_for()` returns (Home → version → category → ancestors → current); richer than the pre-existing ancestor-only `kmd_docs_pro/document/breadcrumb` |
+| `kmd_docs_pro/related/frequently_read_together` | F | `list<Document> $documents, Document $document, int $limit` — empty until a co-view-tracking integration supplies data |

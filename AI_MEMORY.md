@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-03 (end of M7).
+> **Last updated:** 2026-07-04 (end of M8).
 
 ## Hard rules (never violate)
 
@@ -31,7 +31,7 @@
   the register phase. Lifecycle callbacks (activate/uninstall) use it WITHOUT
   booting, so they never attach runtime hooks.
 - **Constants are the source of truth** for version/paths, defined in the
-  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.8.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
+  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.9.0`), `KMD_DOCS_PRO_DB_VERSION` (`3`),
   `KMD_DOCS_PRO_MIN_PHP` (`8.2`), `KMD_DOCS_PRO_MIN_WP` (`6.4`),
   `KMD_DOCS_PRO_FILE|DIR|URL|BASENAME`. Providers read these directly.
 
@@ -724,6 +724,111 @@
     attribute contract keeps working unchanged — existing M3 content using
     these shortcodes renders identically to before.
 
+- **[D-029] Milestone M8 — Navigation Intelligence & Version Management.**
+  Key calls made building the Sidebar Builder, version-group management,
+  redirects, related content, link auditing, and reading history:
+  - **"Version" is two genuinely different concepts, and M8 introduced a
+    new one rather than overloading the old one.** `Models\DocVersion`/
+    `Services\VersionManager` (M2) is a single document's immutable content
+    *snapshot* history (like post revisions). M8's "Stable/Latest/Archived/
+    Draft/Beta" version streams are a different concept — a named
+    collection of many documents (e.g. "v1.0") — so it got its own model/
+    repository/service (`Models\VersionGroup`/`Repositories\VersionGroupRepository`/
+    `Services\VersionGroupService`) and its own table
+    (`kmd_docs_version_groups`), rather than bolting a `status`/`is_default`
+    column onto the append-only `kmd_docs_versions` table and blurring what
+    that table means.
+  - **A cloned document's slug can never match its source's slug, so
+    version-group `compare()` cannot match documents by slug.** `kmd_doc`
+    is one flat slug namespace (`docs/%kmd_doc%`) — `wp_unique_post_slug()`
+    always renames a same-titled duplicate. Discovered while designing
+    `VersionGroupService::clone_version()`: the fix is an internal-only
+    `_kmd_cloned_from` post meta (not registered via `Schema::meta_fields()`,
+    same "plugin-internal bookkeeping meta" pattern
+    `Services\Media\AssetManager` used in M7 for its own attachment
+    relationships) written on every cloned document, which `compare()`
+    then uses as the actual cross-version identity key. Two version groups
+    with no clone relationship between them compare as fully disjoint sets
+    — an honest result, not a false match.
+  - **`clone_version()` reuses `DocumentService::create()` for every
+    duplicated document rather than writing a second creation path**, with
+    a parent-before-child topological loop building an old-ID → new-ID map
+    as it goes (the identical technique `Admin\ImportExportTool`/
+    `Services\DemoContentGenerator` already use for portable tree import,
+    M6). `related_documents` references are remapped through that same map
+    when the related target was also cloned, dropped otherwise (no
+    dangling cross-version links).
+  - **An untagged document (`version_group() === ''`) is treated as
+    belonging to whichever version is currently default** —
+    `Services\NavigationService::belongs_to_version()`'s explicit rule.
+    Without this, configuring and defaulting a real version group would
+    have made every pre-M8 document vanish from the sidebar (nothing
+    tags existing content with a version_group). This was caught and fixed
+    before it became a real regression, not after.
+  - **The Sidebar Builder's manual override tree is optional, per-version,
+    and additive over automatic navigation, never a replacement path a
+    site must configure.** `Services\NavigationBuilder` stores nothing
+    until an admin actually saves a tree for a given version;
+    `Services\NavigationService::tree_for()` only reads the override when
+    `NavigationBuilder::has_override()` is true, otherwise it auto-generates
+    from the same `HierarchyManager::tree()` the sidebar always used —
+    so the M3 sidebar keeps working completely unchanged for every site
+    that never opens the Navigation Builder page.
+  - **Redirect resolution runs on a second, later `template_redirect`
+    callback gated on `is_404()`, not inside `RenderingProvider`'s
+    existing takeover.** `RenderingProvider`'s callback only ever acts on
+    `is_singular( kmd_doc )`/`is_post_type_archive( kmd_doc )`, both
+    mutually exclusive with `is_404()` — so `Core\Providers\NavigationProvider`
+    needed no coordination with `RenderingProvider`'s boot order at all
+    (see the `Plugin::PROVIDERS` docblock). A redirect's `post`-type target
+    is resolved to a live URL via `get_permalink()` **on every hit**, not
+    cached at creation time, so it keeps working even if that document's
+    slug changes again after the redirect was created.
+  - **`DocumentService::update()` gained a `RedirectService` dependency**
+    to auto-record a redirect when a document's live permalink actually
+    changes (captured via `get_permalink()` before and after the write,
+    compared as full URLs so it also catches hierarchy-move-driven
+    permalink changes, not just explicit slug edits) — verified safe via
+    the same Reflection-based DI-cycle harness D-027 introduced:
+    `RedirectService`'s own dependencies (`RedirectRepository`, `Sanitizer`)
+    are leaves with no path back to `SettingsService`/`ImportExportTool`.
+  - **Related Content ranks by real signals (shared categories/tags/
+    indexed heading/keyword terms), reusing the M4 search index rather
+    than re-tokenizing content** — `Services\RelatedContentService`
+    depends on `Repositories\SearchIndexRepository`, which gained one new
+    method (`terms_for_document()`) rather than a parallel indexing path.
+    "Frequently Read Together" is a real, hookable seam
+    (`kmd_docs_pro/related/frequently_read_together`) with no bundled
+    co-view tracking, same "honest empty state" pattern as M6 Analytics.
+    "Popular"/"Recently Updated" were NOT rebuilt — `DocumentViewFactory`'s
+    existing M3 methods are reused as-is (hard rule #3).
+  - **The Broken Link Detector never makes a network request.** It checks
+    internal `<a href>` targets via `url_to_postid()` and Media Framework
+    shortcode `id=` references via `get_post_status()` — both local DB
+    lookups. External link rot (a dead third-party URL) is explicitly out
+    of scope: one HTTP request per link across a scan spanning potentially
+    thousands of documents doesn't fit in a single admin-triggered request.
+  - **Breadcrumb assembly moved out of the template and into
+    `Services\BreadcrumbService::items_for()`.** The template
+    (`templates/partials/breadcrumb.php`) previously built the Home +
+    ancestors + current-document list inline; now it only renders a list
+    the service hands it, which is what let a version crumb and a category
+    crumb slot in without duplicating the ancestor-walking or JSON-LD logic
+    that already existed.
+  - **Reading History / Continue Reading is entirely client-side, with no
+    matching server-side storage layer** — `Services\ReadingHistoryService`
+    is a two-method settings gate, not a repository. WordPress has no
+    concept of an anonymous visitor's identity to key server-side history
+    against; the M4 recent-searches feature already established the
+    "`localStorage`, client-side, for anonymous visitors" pattern this
+    reuses verbatim (`assets/ts/frontend/reading-history.ts`).
+  - **The Navigation Builder's drag-and-drop uses the native HTML5 Drag
+    and Drop API, not a third-party sortable library** (consistent with
+    every other admin bundle module since M6 — "no third-party admin UI
+    framework"). Cross-level moves (re-nesting) are drag-only; same-level
+    reordering also has a keyboard-operable move-up/move-down button pair,
+    so only re-nesting requires a pointer.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -774,7 +879,15 @@ hook suffixes). **New in M7**: `kmd_docs_pro/media/download_count`
 (int|null $count, int $attachment_id — `Services\Media\DownloadService`'s
 tracking-backend integration seam, null by default),
 `kmd_docs_pro/media/pdf_page_count` (int|null $count, int $attachment_id —
-same pattern, for a PDF's page count).
+same pattern, for a PDF's page count). **New in M8**:
+`kmd_docs_pro/version_group/created` (VersionGroup|null — fires after
+`VersionGroupService::create()`), `kmd_docs_pro/breadcrumb/items`
+(list<array{label,url}>, Document — filters the fully assembled trail
+`BreadcrumbService::items_for()` returns, richer than the pre-existing
+`kmd_docs_pro/document/breadcrumb` ancestor-only filter),
+`kmd_docs_pro/related/frequently_read_together` (list<Document>, Document
+$document, int $limit — `Services\RelatedContentService`'s co-view-tracking
+integration seam, empty by default).
 
 ## Media Framework cheat-sheet (M7)
 
@@ -810,6 +923,48 @@ same pattern, for a PDF's page count).
   renamed `.kmd-video__player` so the transcript, which must NOT be
   clipped, could move outside it).
 
+## Navigation & Version cheat-sheet (M8)
+
+- `inc/Models/{VersionGroup,Redirect}.php`, `inc/Repositories/{VersionGroupRepository,RedirectRepository}.php` —
+  the two new tables (`kmd_docs_version_groups`, `kmd_docs_redirects`,
+  migration `M0003_CreateNavigationTables`, DB version 3).
+- `Services\VersionGroupService` — create/update/archive/restore/
+  set_default/delete/clone_version/compare over version groups. Distinct
+  from `Services\VersionManager` (per-document content snapshots, M2,
+  unchanged) — see D-029 for why these are two different concepts.
+- `Services\RedirectService` — create/update/delete/find_for_path/
+  resolve_target_url/record_hit/record_slug_change. The last is called by
+  `DocumentService::update()` automatically; everything else backs the
+  Redirects admin page.
+- `Services\NavigationBuilder` — the manual override tree store (one
+  `Options` key, `navigation_overrides`, keyed by version slug). Never
+  read directly by the sidebar — `Services\NavigationService::tree_for()`
+  is the read path every renderer should call.
+- `Services\NavigationService::tree_for( string $version_slug )` — returns
+  the normalized `{type, document, label, url, icon, children}` node list
+  `templates/partials/sidebar.php` renders. Prefers a `NavigationBuilder`
+  override, falls back to `HierarchyManager::tree()` filtered by version.
+- `Services\RelatedContentService::related()`/`frequently_read_together()` —
+  the Related Articles engine. `Services\LinkAuditService::scan()`/
+  `cached_results()` — the Broken Link Detector, transient-cached 24h.
+  `Services\BreadcrumbService::items_for()` — the full breadcrumb
+  assembly (Home/version/category/ancestors/current).
+- `Services\ReadingHistoryService` — a two-method settings gate only
+  (`is_enabled()`/`continue_reading_enabled()`); the actual history lives
+  in `localStorage` via `assets/ts/frontend/reading-history.ts`, never on
+  the server.
+- `Core\Providers\NavigationProvider` — binds all of the above, registers
+  the `kmd_version` query var, and resolves redirects on `template_redirect`
+  gated by `is_404()`.
+- 4 new admin pages (`inc/Admin/{VersionsPage,NavigationBuilderPage,RedirectManagerPage,LinkAuditPage}.php`),
+  wired into the existing `AdminMenu`/`Screens`/`AdminProvider` (M6) —
+  no new provider needed for the admin-page layer itself.
+- New frontend TS: `version-selector.ts`, `reading-history.ts`. New admin
+  TS: `navigation-builder.ts` (native HTML5 Drag and Drop, no library).
+  New SCSS: `assets/scss/frontend/_navigation.scss` (version selector,
+  sidebar heading nodes, related articles, continue-reading, reading-
+  complete badge), `assets/scss/admin/_navigation-builder.scss`.
+
 ## Container cheat-sheet
 
 - `singleton(id, factory?)`, `bind(id, factory?)`, `instance(id, object)`,
@@ -819,7 +974,7 @@ same pattern, for a PDF's page count).
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M7)
+## Folder tree (M8)
 
 ```
 kmd-docs-pro/
@@ -827,9 +982,9 @@ kmd-docs-pro/
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2; M5: analyse script passes --memory-limit=1G)
-├── package.json              # Vite/TS/SCSS build tooling (v0.8.0)
+├── package.json              # Vite/TS/SCSS build tooling (v0.9.0)
 ├── vite.config.js            # M6: +admin/admin-style entries; wordpressExternals() Rollup plugin (M5, unrelated to the admin bundle) externalizes @wordpress/* against window.wp.*
-├── .phpcs.xml / .phpstan.neon      # unchanged this milestone — inc/Services/Media and inc/Core/Providers/MediaProvider.php (M7) are already covered by the existing `inc` path in both
+├── .phpcs.xml / .phpstan.neon      # unchanged this milestone — inc/Core/Providers/NavigationProvider.php and every new M8 class are already covered by the existing `inc` path in both
 ├── config/
 │   └── app.php               # app config (name, slug, asset entries incl. M6 admin/admin_style, rest ns)
 ├── logs/                     # runtime logs (ships with .gitkeep only)
@@ -841,21 +996,23 @@ kmd-docs-pro/
 │   ├── single-kmd-doc.php     # full <!DOCTYPE html> document — M6: +favicon link, +custom_css style block, +debug comment, +density/font-scale/typography attrs, +show_reading_progress gate
 │   ├── archive-kmd-doc.php    # docs home/archive, real empty state — same M6 additions as single-kmd-doc.php
 │   └── partials/
-│       ├── sidebar.php        # M6: +logo/dark-logo image swap, +sticky/static class, +collapsed_default
+│       ├── sidebar.php        # M6: +logo/dark-logo image swap, +sticky/static class, +collapsed_default — M8: rewritten to render NavigationService's normalized {type,document,label,url,icon,children} nodes (document/category/link/heading) instead of raw {document,children} tuples; real version-selector <select>
 │       ├── toc-rail.php       # M6: +toc_behavior data attr, +show_feedback_widget gate
 │       ├── search-modal.php   # M6: +debounce_ms/history_enabled data attrs
-│       ├── topbar.php, breadcrumb.php, prev-next.php
-│       └── components/        # 27 partials — M7: image-card.php, file-attachment.php, asset-grid.php, asset-grid-item.php, image-compare.php (new); download-card.php (+version/description/updated/download_count/is_pdf/layout), gallery.php (+layout), gallery-item.php (+srcset/sizes/lightbox_attrs/placeholder), video.php (+poster/captions/chapters/transcript, __player wrapper)
+│       ├── breadcrumb.php     # M8: no longer assembles the item list itself — only renders what BreadcrumbService::items_for() returns
+│       ├── related-articles.php # M8 — new: Related Articles section, reuses the Card Grid/Card visual language
+│       ├── topbar.php, prev-next.php
+│       └── components/        # 27 partials — unchanged this milestone (M7 was the last content-component milestone)
 ├── assets/
-│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons; M7: +8 media icons (zoom-in, zoom-out, expand, minimize, chevron-left, list, split, pdf) — 58 symbols total
+│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons; M7: +8 media icons; M8: +1 (grip, for the Navigation Builder's draggable rows) — 59 symbols total
 │   ├── scss/
-│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules), base, layout (M6: +sidebar--static), sidebar (M6: +logo-image swap), topbar, prose, components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup), media.scss (M7 — new: gallery layouts, Image Card, Lightbox, video chapters/transcript, download layout variants, File Attachment, Asset Grid, Image Comparison), code, search-modal, home
+│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules), base, layout (M6: +sidebar--static), sidebar (M6: +logo-image swap), topbar, prose, components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup), media.scss (M7), navigation.scss (M8 — new: version selector, sidebar section headings, related articles, continue-reading, reading-complete badge), code, search-modal, home
 │   │   ├── editor/              # M5 — editor-canvas-only chrome; unchanged this milestone
-│   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states
+│   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states, navigation-builder.scss (M8 — new: Sidebar Builder drag-and-drop tree editor)
 │   └── ts/
-│       ├── frontend/            # dom, sidebar, theme, toc (M6: +toc_behavior gate), search (M6: +debounce/history from data attrs), tabs, copy, tables, video (M6: +autoplay_muted; M7: +chapter-seek, captions track, __player-scoped queries), highlight, main (M7: +3 new inits), lightbox.ts (M7 — new), gallery.ts (M7 — new, carousel nav only), compare.ts (M7 — new, drag handle)
+│       ├── frontend/            # dom, sidebar, theme, toc (M6: +toc_behavior gate), search (M6: +debounce/history from data attrs), tabs, copy, tables, video (M6: +autoplay_muted; M7: +chapter-seek, captions track, __player-scoped queries), highlight, main (M7: +3 new inits, M8: +2 more), lightbox.ts, gallery.ts, compare.ts (M7), version-selector.ts (M8 — new: version <select> → ?kmd_version= navigation), reading-history.ts (M8 — new: localStorage recently-viewed/completion/continue-reading)
 │       ├── editor/               # M5 — no-JSX (createElement), one folder per block; unchanged this milestone
-│       └── admin/                # M6 — main.ts (entry), settings-tabs.ts (panel switching + ?tab= sync), media-picker.ts (wraps wp.media(), ambient Window.wp.media shim), color-picker.ts (native color input <-> hidden value sync)
+│       └── admin/                # M6 — main.ts (entry, M8: +1 init), settings-tabs.ts (panel switching + ?tab= sync), media-picker.ts (wraps wp.media(), ambient Window.wp.media shim), color-picker.ts (native color input <-> hidden value sync), navigation-builder.ts (M8 — new: native HTML5 Drag and Drop tree editor + keyboard move-up/down buttons)
 └── inc/
     ├── Core/
     │   ├── Plugin.php                 # composition root + lifecycle
@@ -885,7 +1042,8 @@ kmd-docs-pro/
     │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027)
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   │   ├── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
-    │   │   └── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
+    │   │   ├── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
+    │   │   └── NavigationProvider.php # M8 — binds all 8 new Navigation/Version services, registers the kmd_version query var, resolves redirects on template_redirect (gated on is_404())
     │   └── Lifecycle/
     │       ├── Installer.php          # idempotent install
     │       ├── Activator.php          # activation hook
@@ -897,17 +1055,22 @@ kmd-docs-pro/
     │   ├── Migrator.php               # migration runner
     │   └── Migrations/
     │       ├── M0001_CreateVersionsTable.php
-    │       └── M0002_CreateSearchIndexTable.php   # schema since M2; SearchIndexer (M4) is the first code to actually write to it
+    │       ├── M0002_CreateSearchIndexTable.php   # schema since M2; SearchIndexer (M4) is the first code to actually write to it
+    │       └── M0003_CreateNavigationTables.php   # M8 — kmd_docs_version_groups + kmd_docs_redirects (DB version 3)
     ├── Models/                        # M2 — immutable value objects
     │   ├── Document.php                # M4: +keywords()/aliases()
     │   ├── DocCategory.php
-    │   ├── DocVersion.php
-    │   └── SearchHit.php               # M4 — ranked search result value object
+    │   ├── DocVersion.php              # per-document content snapshot (M2) — distinct from VersionGroup (M8), see D-029
+    │   ├── SearchHit.php               # M4 — ranked search result value object
+    │   ├── VersionGroup.php            # M8 — a named documentation stream (slug/label/status/is_default/sort_order)
+    │   └── Redirect.php                # M8 — source_path → post|url target, status_code, hit_count
     ├── Repositories/                  # M2 — all persistence for one storage unit
     │   ├── DocumentRepository.php     # WP_Post/WP_Query, no raw SQL — M4: +keywords/aliases meta sync
     │   ├── CategoryRepository.php     # term API, no raw SQL
     │   ├── DocVersionRepository.php   # $wpdb->prepare() against kmd_docs_versions — M6: +count_all()/count_versioned_documents() (Dashboard version overview)
-    │   └── SearchIndexRepository.php  # M4 — $wpdb->prepare() against kmd_docs_search_index
+    │   ├── SearchIndexRepository.php  # M4 — $wpdb->prepare() against kmd_docs_search_index — M8: +terms_for_document() (RelatedContentService's overlap-scoring seam)
+    │   ├── VersionGroupRepository.php # M8 — $wpdb->prepare() against kmd_docs_version_groups
+    │   └── RedirectRepository.php     # M8 — $wpdb->prepare() against kmd_docs_redirects
     ├── Rest/                          # M2
     │   ├── AbstractController.php     # shared kmd_docs_pro/rest/permission/{route} filter
     │   ├── DocumentController.php     # M4: +keywords/aliases schema fields
@@ -918,19 +1081,23 @@ kmd-docs-pro/
     │   ├── DocumentMetaBox.php        # meta box UI + the sole save_post_kmd_doc handler — M4: +keywords/aliases fields
     │   ├── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
     │   ├── ShortcodeMigrationTool.php # M5 — per-document "Convert Shortcodes to Blocks" row action, admin-post.php handler
-    │   ├── Screens.php                # M6 — page-slug constants + url() helper, the one place a slug is a literal string
+    │   ├── Screens.php                # M6 — page-slug constants + url() helper, the one place a slug is a literal string — M8: +VERSIONS/NAVIGATION/REDIRECTS/LINK_AUDIT
     │   ├── AbstractAdminPage.php       # M6 — shared page shell: icon sprite inlined once, render_header(), icon() helper
-    │   ├── AdminMenu.php               # M6 — registers the top-level "KMD Docs Pro" menu + 4 submenus (Dashboard/Settings/Tools/Health)
+    │   ├── AdminMenu.php               # M6 — registers the top-level "KMD Docs Pro" menu — M8: +4 submenus (Versions/Navigation/Redirects/Link Audit, 8 total)
     │   ├── DashboardPage.php           # M6 — welcome panel, quick actions, 6 real-data widgets
     │   ├── SettingsPage.php            # M6 — generic tabbed settings form, one <form> for all 12 sections, field-type renderer
     │   ├── ToolsPage.php               # M6 — rebuild index / regenerate demo / clear caches / debug export
     │   ├── HealthPage.php              # M6 — full Health registry table + environment info + optional REST route list
     │   ├── ImportExportTool.php        # M6 — real JSON export/import of settings/categories/documents/versions
+    │   ├── VersionsPage.php            # M8 — new: create/clone/archive/restore/set-default/delete/compare version groups
+    │   ├── NavigationBuilderPage.php   # M8 — new: renders #kmd-nav-builder (drag-drop tree editor), save/reset admin-post handlers
+    │   ├── RedirectManagerPage.php     # M8 — new: list/create/delete redirects
+    │   ├── LinkAuditPage.php           # M8 — new: run scan / show cached LinkAuditService results
     │   └── Settings/                   # M6 — the Settings Engine
     │       ├── Contracts/SettingsSection.php   # slug()/label()/icon()/description()/fields()/custom_html()
     │       ├── AbstractSettingsSection.php      # default description()/custom_html() ('')
     │       ├── SettingsRegistry.php             # holds registered sections, field() cross-section lookup
-    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media (M7: +6 fields, 9 total), Navigation, Performance, Advanced, Developer, ImportExport
+    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media (M7: +6 fields, 9 total), Navigation (M8: +6 fields, 12 total), Performance, Advanced, Developer, ImportExport
     ├── Blocks/                        # M5 — Gutenberg block framework (ARCHITECTURE.md §7a)
     │   ├── Contracts/Block.php        # name()/metadata_path()/render()
     │   ├── AbstractBlock.php          # base class — protected const SLUG is the only per-block override needed for name()/metadata_path()
@@ -959,13 +1126,13 @@ kmd-docs-pro/
     │   ├── SlugManager.php            # M2 — unique slugs via WP core collision detection
     │   ├── UrlManager.php             # M2 — permalink/edit/REST links
     │   ├── HierarchyManager.php       # M2 — cached tree, breadcrumbs, prev/next — M6: hierarchy_cache_enabled gate via Options (not SettingsService, see D-027)
-    │   ├── DocumentService.php        # M2 — sanitized document CRUD orchestration — M6: documents_per_page/reading_speed_wpm via Options
+    │   ├── DocumentService.php        # M2 — sanitized document CRUD orchestration — M6: documents_per_page/reading_speed_wpm via Options — M8: +RedirectService dep, auto-records a redirect on permalink change
     │   ├── CategoryService.php        # M2 — sanitized category CRUD orchestration
-    │   ├── VersionManager.php         # M2 — snapshot-only version foundation
+    │   ├── VersionManager.php         # M2 — snapshot-only per-document version foundation — unchanged M8 (distinct from VersionGroupService, see D-029)
     │   ├── RenderingService.php       # M3 — view-model/render/output filter pipeline
     │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script — M6: +9 Appearance/Branding token overrides, logo/favicon URLs, density/font-scale/typography, default_theme_mode
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
-    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time
+    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time — popular()/recently_updated() reused as-is by M8's Related Content Engine
     │   ├── ShortcodeService.php       # M3 — registers 27 shortcode tags (M7: +5) — M6: SettingsService-backed defaults for code language/numbers/wrap, gallery columns/lazy-load, video autoplay-muted; M7: injects all 7 Media services, delegates video-provider detection to VideoService
     │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService
     │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads — M6: result-count/cache-ttl/history/highlighting via SettingsService
@@ -973,14 +1140,22 @@ kmd-docs-pro/
     │   ├── ShortcodeMigrator.php      # M5 — converts the 11 TAG_MAP shortcode tags to block-comment form, recursively; unlisted tags round-trip untouched
     │   ├── SettingsService.php        # M6 — the Settings Engine: defaults()/schema()/sanitize()/update()/get(), derived generically from every registered SettingsSection
     │   ├── Analytics.php              # M6 — most_viewed()/searches_today()/failed_searches_today() (real hookable seam, empty until a tracker is wired), popular_categories() (real data)
-    │   └── Media/                     # M7 — the Media Framework, every method a typed wrapper over a WP core attachment/upload API
-    │       ├── MediaService.php       # attachment→responsive-image-data (wp_get_attachment_image_src/_srcset/_sizes) + file metadata (size/mime/type-label)
-    │       ├── ImageService.php       # size presets, alignment/radius/shadow modifier classes, blur-placeholder generation+caching (wp_get_image_editor)
-    │       ├── GalleryService.php     # layout resolution (grid/masonry/carousel incl. "slider" alias/justified), column-count clamping
-    │       ├── VideoService.php       # provider detection (moved from ShortcodeService), chapter parsing/formatting (self-hosted video only)
-    │       ├── DownloadService.php    # unified download/file view-model (attachment ID or free-text), download_count()/pdf_page_count() hookable seams
-    │       ├── AssetManager.php       # document-attachment relationships/category/version history (post meta), MIME + real DOMDocument-based SVG validation
-    │       └── LightboxService.php    # enabled-check + data-kmd-lightbox-* attribute builder
+    │   ├── Media/                     # M7 — the Media Framework, every method a typed wrapper over a WP core attachment/upload API
+    │   │   ├── MediaService.php       # attachment→responsive-image-data (wp_get_attachment_image_src/_srcset/_sizes) + file metadata (size/mime/type-label)
+    │   │   ├── ImageService.php       # size presets, alignment/radius/shadow modifier classes, blur-placeholder generation+caching (wp_get_image_editor)
+    │   │   ├── GalleryService.php     # layout resolution (grid/masonry/carousel incl. "slider" alias/justified), column-count clamping
+    │   │   ├── VideoService.php       # provider detection (moved from ShortcodeService), chapter parsing/formatting (self-hosted video only)
+    │   │   ├── DownloadService.php    # unified download/file view-model (attachment ID or free-text), download_count()/pdf_page_count() hookable seams
+    │   │   ├── AssetManager.php       # document-attachment relationships/category/version history (post meta), MIME + real DOMDocument-based SVG validation
+    │   │   └── LightboxService.php    # enabled-check + data-kmd-lightbox-* attribute builder
+    │   ├── VersionGroupService.php    # M8 — new: version-group CRUD, clone_version() (topological document duplication), compare() (clone-lineage-matched structural diff)
+    │   ├── RedirectService.php        # M8 — new: redirect CRUD, find_for_path()/resolve_target_url() (fresh get_permalink() every hit), record_slug_change()
+    │   ├── NavigationBuilder.php      # M8 — new: validated per-version override tree store (one Options key, navigation_overrides)
+    │   ├── NavigationService.php      # M8 — new: tree_for() — the sidebar's actual read path (override, else auto-generated + version-filtered)
+    │   ├── RelatedContentService.php  # M8 — new: related() (shared category/tag/indexed-term ranking), frequently_read_together() (hookable seam)
+    │   ├── LinkAuditService.php       # M8 — new: scan() (internal links + Media Framework attachment refs), cached_results() (24h transient)
+    │   ├── BreadcrumbService.php      # M8 — new: items_for() — full trail assembly (Home/version/category/ancestors/current), breadcrumb.php now only renders it
+    │   └── ReadingHistoryService.php  # M8 — new: a 2-method settings gate only; the real history lives client-side (reading-history.ts)
     ├── Support/
     │   ├── Paths.php                  # filesystem paths (traversal-safe) — M5: +blocks() for block.json lookup
     │   ├── Urls.php                   # URL builder
@@ -1130,3 +1305,37 @@ kmd-docs-pro/
   future addition to the video component that needs the full aspect-ratio
   box should target `__player`; anything that should sit below the video
   (not overlay it) should be a sibling of `__player`, not a child.
+- **`kmd_doc` is one flat slug namespace — never assume a cloned/duplicated
+  document can keep its source's slug.** `wp_unique_post_slug()` always
+  renames a same-titled duplicate. Any future feature that needs to
+  recognize "this document is a copy of that one" must use an explicit
+  lineage marker (post meta, like `VersionGroupService`'s
+  `_kmd_cloned_from`), never slug matching — see D-029's full trace of why
+  this was discovered (while designing version-group `compare()`) and how
+  it was fixed.
+- **`Services\NavigationService::belongs_to_version()`'s "untagged
+  document = default version" rule is load-bearing for backward
+  compatibility.** Any future change to how a document's version is
+  resolved for sidebar filtering must preserve this rule, or every
+  pre-M8 document (all of which have `version_group() === ''`) will
+  silently disappear from the sidebar the moment a site configures and
+  defaults its first real version group.
+- **`RenderingProvider`'s two `template_redirect` callbacks (the M3
+  singular/archive takeover and M8's `NavigationProvider` 404-redirect
+  check) are safe *only* because their trigger conditions
+  (`is_singular`/`is_post_type_archive` vs. `is_404()`) are mutually
+  exclusive.** If a future feature ever needs another `template_redirect`
+  hook, check it doesn't overlap with either existing condition before
+  assuming registration order doesn't matter.
+- **A version group's `compare()` and `clone_version()` both call
+  `DocumentService::list()`/`create()` — never `DocumentRepository`
+  directly** — this was deliberate (reuse the already-sanitized service
+  layer, hard rule #3), not an oversight. Any future version-group
+  operation that needs to read/write documents should do the same, not
+  drop down to the repository "for efficiency."
+- **`SearchIndexRepository::terms_for_document()` was added specifically
+  for `RelatedContentService`'s overlap scoring** — it queries by
+  `doc_id`/`field`, the inverse of `score_documents()`'s by-`term` query.
+  If a future feature needs "what terms does this specific document have
+  indexed," reuse this method rather than writing a third query shape
+  against the same table.

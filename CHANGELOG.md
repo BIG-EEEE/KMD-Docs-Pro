@@ -8,6 +8,69 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.9.0] — 2026-07-04
+
+**Milestone M8 — Navigation Intelligence & Version Management.** Real
+documentation version streams (create/clone/archive/restore/set-default/
+compare), a drag-and-drop Sidebar Builder with automatic-navigation
+fallback, automatic redirects on slug/hierarchy changes, a Related Content
+engine, a broken-link/missing-media auditor, an upgraded breadcrumb trail,
+a real version selector, and client-side reading history/continue-reading.
+
+### Added
+
+- **Version groups**: `kmd_docs_version_groups` table + `VersionGroupService` —
+  create, clone (full document-tree duplication preserving hierarchy and
+  cross-document `related_documents` links), archive/restore, set-default,
+  and a structural compare between two versions. Distinct from the
+  existing per-document content-snapshot mechanism (`VersionManager`,
+  unchanged). An untagged document is treated as belonging to the default
+  version, so existing content needs no migration.
+- **Redirect Manager**: `kmd_docs_redirects` table + `RedirectService`.
+  `DocumentService::update()` now automatically records a 301 redirect
+  whenever a document's live permalink changes; a `post`-type redirect
+  target is re-resolved fresh on every hit so it keeps working even if
+  that document's slug changes again later. Resolved on 404, never
+  intercepting a request the reader would otherwise render.
+- **Sidebar Builder**: `NavigationBuilder` (per-version manual override
+  tree — unlimited nesting, hidden items, external links, section
+  headings) + `NavigationService` (the sidebar's actual read path,
+  falling back to fully automatic navigation when no override exists). A
+  new admin page renders a native-HTML5-drag-and-drop tree editor with
+  keyboard-operable move-up/move-down buttons for same-level reordering.
+- **Related Content Engine**: `RelatedContentService` ranks documents by
+  shared categories, tags, and indexed heading/keyword terms (reusing the
+  existing search index). Rendered as a new "Related Articles" section on
+  every document. "Frequently Read Together" is a real, hookable seam
+  with no bundled co-view tracking.
+- **Broken Link Detector**: `LinkAuditService` scans every published
+  document for dead internal links and missing Media Framework
+  attachment references, cached for 24 hours. A new admin page runs the
+  scan and shows results.
+- **Real version selector**: the sidebar's previously-static version label
+  is now a working `<select>`; switching versions navigates to the
+  documentation home filtered to that version.
+- **Breadcrumb upgrade**: the trail now assembles in one service
+  (`BreadcrumbService`) and can include a version crumb and a primary
+  category crumb, with a new filter for full customization.
+- **Reading History / Continue Reading**: entirely client-side
+  (`localStorage`) — recently-viewed tracking, a reading-completion
+  badge, and a "Continue reading" prompt on the documentation home.
+- **4 new admin pages**: Versions, Navigation (Sidebar Builder), Redirects,
+  Link Audit — under the existing "KMD Docs Pro" top-level menu.
+- **12 total Navigation settings** (6 new): related articles on/off +
+  count, version selector on/off, automatic redirects on/off, reading
+  history on/off, continue-reading on/off.
+- **1 new icon**: `grip` (Navigation Builder drag handle) — 59 symbols total.
+
+### Changed
+
+- `templates/partials/sidebar.php` now renders `NavigationService`'s
+  normalized node shape (document/category/link/heading) instead of raw
+  hierarchy-tree tuples.
+- `templates/partials/breadcrumb.php` no longer assembles its item list
+  inline — it only renders what `BreadcrumbService::items_for()` returns.
+
 ## [0.8.0] — 2026-07-03
 
 **Milestone M7 — Media & Asset Experience Platform.** A reusable Media

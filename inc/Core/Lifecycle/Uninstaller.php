@@ -11,6 +11,7 @@ namespace KMD\DocsPro\Core\Lifecycle;
 
 use KMD\DocsPro\Database\Migrations\M0001_CreateVersionsTable;
 use KMD\DocsPro\Database\Migrations\M0002_CreateSearchIndexTable;
+use KMD\DocsPro\Database\Migrations\M0003_CreateNavigationTables;
 use KMD\DocsPro\Interfaces\LoggerInterface;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Services\Options;
@@ -23,9 +24,9 @@ use KMD\DocsPro\Services\Options;
  *
  * Migrations are registered with the `Database\Migrator` during
  * `DatabaseProvider::boot()`, which never runs during uninstall (the
- * bootstrap skips `Plugin::run()` under `WP_UNINSTALL_PLUGIN`), so the two
- * M2 migrations are injected directly here and their `down()` — a `DROP
- * TABLE IF EXISTS` — is called explicitly rather than going through
+ * bootstrap skips `Plugin::run()` under `WP_UNINSTALL_PLUGIN`), so every
+ * migration is injected directly here and its `down()` — a `DROP TABLE IF
+ * EXISTS` — is called explicitly rather than going through
  * `Migrator::rollback()`.
  */
 final class Uninstaller {
@@ -38,6 +39,8 @@ final class Uninstaller {
 
 	private M0002_CreateSearchIndexTable $search_index_table;
 
+	private M0003_CreateNavigationTables $navigation_tables;
+
 	private LoggerInterface $logger;
 
 	/**
@@ -45,6 +48,7 @@ final class Uninstaller {
 	 * @param Capabilities                $capabilities       Capability manager.
 	 * @param M0001_CreateVersionsTable   $versions_table     Versions table migration.
 	 * @param M0002_CreateSearchIndexTable $search_index_table Search index table migration.
+	 * @param M0003_CreateNavigationTables $navigation_tables  Version-groups/redirects tables migration.
 	 * @param LoggerInterface             $logger             Logger.
 	 */
 	public function __construct(
@@ -52,12 +56,14 @@ final class Uninstaller {
 		Capabilities $capabilities,
 		M0001_CreateVersionsTable $versions_table,
 		M0002_CreateSearchIndexTable $search_index_table,
+		M0003_CreateNavigationTables $navigation_tables,
 		LoggerInterface $logger
 	) {
 		$this->options            = $options;
 		$this->capabilities       = $capabilities;
 		$this->versions_table     = $versions_table;
 		$this->search_index_table = $search_index_table;
+		$this->navigation_tables  = $navigation_tables;
 		$this->logger             = $logger;
 	}
 
@@ -74,6 +80,7 @@ final class Uninstaller {
 		$this->capabilities->uninstall();
 		$this->versions_table->down();
 		$this->search_index_table->down();
+		$this->navigation_tables->down();
 
 		foreach ( array( 'settings', 'version', 'db_version', 'installed_at' ) as $key ) {
 			$this->options->delete( $key );

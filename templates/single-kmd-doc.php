@@ -21,10 +21,12 @@
  * @var string                       $custom_css            Advanced settings' raw custom CSS, or ''.
  * @var string                       $debug_comment         Render-timing HTML comment when debug mode is on, or ''.
  * @var bool                         $show_reading_progress Whether to render the reading-progress bar.
+ * @var bool                         $reading_history_enabled  Whether to track this view for "recently viewed"/completion (client-side).
  * @var string                       $topbar_html           Rendered top bar.
  * @var string                       $sidebar_html          Rendered sidebar.
  * @var string                       $breadcrumb_html       Rendered breadcrumb.
  * @var string                       $toc_rail_html         Rendered right rail.
+ * @var string                       $related_html          Rendered related-articles section, or ''.
  * @var string                       $prev_next_html        Rendered prev/next pager.
  * @var string                       $search_modal_html     Rendered search modal.
  *
@@ -66,6 +68,11 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 <?php if ( $show_reading_progress ) : ?>
 	<div class="kmd-reading-progress" data-kmd-component="reading-progress" aria-hidden="true">
 		<div class="kmd-reading-progress__bar"></div>
+		<?php if ( $reading_history_enabled ) : ?>
+			<span class="kmd-reading-progress__complete" data-kmd-reading-complete hidden title="<?php esc_attr_e( 'You\'ve read this article', 'kmd-docs-pro' ); ?>">
+				<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-check-circle"></use></svg>
+			</span>
+		<?php endif; ?>
 	</div>
 <?php endif; ?>
 
@@ -82,7 +89,7 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 				<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/breadcrumb.php; already fully escaped there. ?>
 				<?php echo $breadcrumb_html; ?>
 
-				<article class="kmd-doc" data-kmd-component="doc">
+				<article class="kmd-doc" data-kmd-component="doc" data-kmd-doc-id="<?php echo esc_attr( (string) $document->id() ); ?>">
 					<header class="kmd-doc__header">
 						<h1 class="kmd-doc__title"><?php echo esc_html( $document->title() ); ?></h1>
 						<?php if ( '' !== $document->excerpt() ) : ?>
@@ -94,6 +101,9 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 						<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post-sanitized at write time (DocumentService); heading anchors injected by HeadingProcessor operate on that already-safe DOM. ?>
 						<?php echo $content_html; ?>
 					</div>
+
+					<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/related-articles.php; already fully escaped there. ?>
+					<?php echo $related_html; ?>
 
 					<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/prev-next.php; already fully escaped there. ?>
 					<?php echo $prev_next_html; ?>

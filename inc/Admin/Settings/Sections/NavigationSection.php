@@ -14,7 +14,9 @@ use KMD\DocsPro\Admin\Settings\AbstractSettingsSection;
 /**
  * How a reader moves around the documentation: the sidebar, TOC scroll-spy,
  * breadcrumbs, prev/next pager, and reading-progress bar — the six fields
- * the M6 brief's "Navigation Settings" bullet list names explicitly.
+ * the M6 brief's "Navigation Settings" bullet list names explicitly. M8
+ * added six more: related articles on/off + count, the version selector,
+ * automatic slug-change redirects, and reading history/continue-reading.
  */
 final class NavigationSection extends AbstractSettingsSection {
 
@@ -73,6 +75,42 @@ final class NavigationSection extends AbstractSettingsSection {
 			'show_reading_progress'     => array(
 				'type'    => 'bool',
 				'label'   => __( 'Show reading progress bar', 'kmd-docs-pro' ),
+				'default' => true,
+			),
+			'show_related_articles'     => array(
+				'type'        => 'bool',
+				'label'       => __( 'Show related articles', 'kmd-docs-pro' ),
+				'description' => __( 'Ranked by shared categories, tags, and indexed headings/keywords.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'related_articles_count'    => array(
+				'type'    => 'int',
+				'label'   => __( 'Maximum related articles shown', 'kmd-docs-pro' ),
+				'default' => 5,
+				'min'     => 1,
+				'max'     => 20,
+			),
+			'version_selector_enabled'  => array(
+				'type'        => 'bool',
+				'label'       => __( 'Show the version selector', 'kmd-docs-pro' ),
+				'description' => __( 'Only appears once more than one version is configured under Versions.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'redirects_enabled'         => array(
+				'type'        => 'bool',
+				'label'       => __( 'Automatically create redirects on slug change', 'kmd-docs-pro' ),
+				'description' => __( 'When a document\'s URL changes, the old address 301-redirects to the new one instead of 404ing.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'reading_history_enabled'   => array(
+				'type'        => 'bool',
+				'label'       => __( 'Track recently viewed documents', 'kmd-docs-pro' ),
+				'description' => __( 'Stored in the visitor\'s own browser (localStorage) — no server-side tracking.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'continue_reading_enabled'  => array(
+				'type'    => 'bool',
+				'label'   => __( 'Show "Continue reading" prompt', 'kmd-docs-pro' ),
 				'default' => true,
 			),
 		);

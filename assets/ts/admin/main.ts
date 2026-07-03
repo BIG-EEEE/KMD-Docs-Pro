@@ -8,10 +8,12 @@
 
 import { initColorFields } from './color-picker';
 import { initMediaPickers } from './media-picker';
+import { initNavigationBuilder } from './navigation-builder';
 import { initSettingsTabs } from './settings-tabs';
 
 document.addEventListener( 'DOMContentLoaded', () => {
 	initSettingsTabs();
 	initMediaPickers();
 	initColorFields();
+	initNavigationBuilder();
 } );

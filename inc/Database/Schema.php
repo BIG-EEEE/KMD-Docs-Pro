@@ -62,6 +62,21 @@ final class Schema {
 	public const DIFFICULTY_LEVELS = array( 'beginner', 'intermediate', 'advanced' );
 
 	/**
+	 * Allowed values for a version group's `status` column (M8 "Navigation
+	 * Intelligence & Version Management").
+	 *
+	 * @var list<string>
+	 */
+	public const VERSION_STATUSES = array( 'draft', 'beta', 'stable', 'latest', 'archived' );
+
+	/**
+	 * Allowed values for a redirect's `target_type` column.
+	 *
+	 * @var list<string>
+	 */
+	public const REDIRECT_TARGET_TYPES = array( 'post', 'url' );
+
+	/**
 	 * `register_post_type( self::POST_TYPE, ... )` arguments.
 	 *
 	 * @return array<string, mixed>
@@ -313,6 +328,23 @@ final class Schema {
 	}
 
 	/**
+	 * Table name for the version-groups table (M8): named documentation
+	 * streams (e.g. "v1.0", "v2.0", "beta") that a document's existing
+	 * `_kmd_version_group` meta value refers to by slug.
+	 */
+	public static function version_groups_table( string $wpdb_prefix ): string {
+		return $wpdb_prefix . 'kmd_docs_version_groups';
+	}
+
+	/**
+	 * Table name for the redirects table (M8): source path → target
+	 * (document or arbitrary URL) mappings, resolved on a 404.
+	 */
+	public static function redirects_table( string $wpdb_prefix ): string {
+		return $wpdb_prefix . 'kmd_docs_redirects';
+	}
+
+	/**
 	 * `dbDelta()`-compatible CREATE TABLE statement for the versions table.
 	 *
 	 * @param string $table           Fully-prefixed table name.
@@ -354,6 +386,50 @@ final class Schema {
 			PRIMARY KEY  (id),
 			KEY term (term),
 			KEY doc_field (doc_id, field)
+		) {$charset_collate};";
+	}
+
+	/**
+	 * `dbDelta()`-compatible CREATE TABLE statement for the version-groups
+	 * table (M8).
+	 *
+	 * @param string $table           Fully-prefixed table name.
+	 * @param string $charset_collate `$wpdb->get_charset_collate()`.
+	 */
+	public static function version_groups_table_sql( string $table, string $charset_collate ): string {
+		return "CREATE TABLE {$table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			slug VARCHAR(64) NOT NULL,
+			label VARCHAR(190) NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'draft',
+			is_default TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+			sort_order INT NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY slug (slug),
+			KEY status (status)
+		) {$charset_collate};";
+	}
+
+	/**
+	 * `dbDelta()`-compatible CREATE TABLE statement for the redirects table (M8).
+	 *
+	 * @param string $table           Fully-prefixed table name.
+	 * @param string $charset_collate `$wpdb->get_charset_collate()`.
+	 */
+	public static function redirects_table_sql( string $table, string $charset_collate ): string {
+		return "CREATE TABLE {$table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			source_path VARCHAR(255) NOT NULL,
+			target_type VARCHAR(10) NOT NULL DEFAULT 'post',
+			target_value VARCHAR(255) NOT NULL,
+			status_code SMALLINT UNSIGNED NOT NULL DEFAULT 301,
+			hit_count BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY source_path (source_path)
 		) {$charset_collate};";
 	}
 }

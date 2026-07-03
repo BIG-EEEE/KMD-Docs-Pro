@@ -23,6 +23,7 @@ use KMD\DocsPro\Core\Providers\FrontendProvider;
 use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
 use KMD\DocsPro\Core\Providers\MediaProvider;
+use KMD\DocsPro\Core\Providers\NavigationProvider;
 use KMD\DocsPro\Core\Providers\RenderingProvider;
 use KMD\DocsPro\Core\Providers\RestProvider;
 use KMD\DocsPro\Core\Providers\SearchProvider;
@@ -60,8 +61,14 @@ final class Plugin {
 	 * provider has both registered and booted — AI_MEMORY.md D-026); MediaProvider
 	 * likewise has no ordering constraint — every `Services\Media\*` service is
 	 * resolved lazily (at shortcode-render or upload-filter time), long after
-	 * every provider has registered and booted (AI_MEMORY.md D-028); then the
-	 * remaining core/feature/context providers.
+	 * every provider has registered and booted (AI_MEMORY.md D-028);
+	 * NavigationProvider similarly has no ordering constraint — its
+	 * `template_redirect` 404-redirect check and RenderingProvider's own
+	 * `template_redirect` singular/archive takeover are mutually exclusive
+	 * conditions (a request is never both a 404 and a matched singular/
+	 * archive view), so whichever registers its callback first never
+	 * affects the other (AI_MEMORY.md D-029); then the remaining
+	 * core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
@@ -75,6 +82,7 @@ final class Plugin {
 		BlocksProvider::class,
 		SettingsProvider::class,
 		MediaProvider::class,
+		NavigationProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,
 		AdminProvider::class,

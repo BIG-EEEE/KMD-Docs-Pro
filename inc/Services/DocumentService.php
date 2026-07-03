@@ -44,18 +44,22 @@ final class DocumentService {
 
 	private Options $options;
 
+	private RedirectService $redirects;
+
 	public function __construct(
 		DocumentRepository $repository,
 		SlugManager $slugs,
 		HierarchyManager $hierarchy,
 		Sanitizer $sanitizer,
-		Options $options
+		Options $options,
+		RedirectService $redirects
 	) {
 		$this->repository = $repository;
 		$this->slugs      = $slugs;
 		$this->hierarchy  = $hierarchy;
 		$this->sanitizer  = $sanitizer;
 		$this->options    = $options;
+		$this->redirects  = $redirects;
 	}
 
 	/**
@@ -184,7 +188,8 @@ final class DocumentService {
 			return new WP_Error( 'kmd_docs_pro_not_found', __( 'Document not found.', 'kmd-docs-pro' ), array( 'status' => 404 ) );
 		}
 
-		$data = $this->sanitize_common( $input );
+		$old_permalink = get_permalink( $id );
+		$data          = $this->sanitize_common( $input );
 
 		if ( array_key_exists( 'title', $input ) ) {
 			$title = $this->sanitizer->text( $input['title'] );
@@ -220,6 +225,14 @@ final class DocumentService {
 		$this->hierarchy->invalidate();
 
 		$document = $this->repository->find( $id );
+
+		if ( is_string( $old_permalink ) && null !== $document && (bool) $this->setting( 'redirects_enabled', true ) ) {
+			$new_permalink = get_permalink( $id );
+
+			if ( is_string( $new_permalink ) ) {
+				$this->redirects->record_slug_change( $id, $old_permalink, $new_permalink );
+			}
+		}
 
 		/** This action is documented in inc/Services/DocumentService.php. */
 		do_action( 'kmd_docs_pro/document/saved', $id, $document );

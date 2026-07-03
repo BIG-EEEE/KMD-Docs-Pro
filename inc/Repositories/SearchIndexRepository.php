@@ -152,6 +152,37 @@ final class SearchIndexRepository {
 	}
 
 	/**
+	 * Distinct indexed terms for one document, optionally restricted to
+	 * given `field` values — used by {@see \KMD\DocsPro\Services\RelatedContentService}
+	 * to find other documents sharing the same indexed heading/keyword terms
+	 * without re-tokenizing content a second time.
+	 *
+	 * @param list<string> $fields Restrict to these `field` values (empty = all fields).
+	 * @return list<string>
+	 */
+	public function terms_for_document( int $doc_id, array $fields = array() ): array {
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+
+		if ( array() === $fields ) {
+			$terms = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT term FROM %i WHERE doc_id = %d', $table, $doc_id ) );
+
+			return is_array( $terms ) ? array_values( array_map( 'strval', $terms ) ) : array();
+		}
+
+		$field_placeholders = implode( ', ', array_fill( 0, count( $fields ), '%s' ) );
+		$values             = array_merge( array( $table, $doc_id ), $fields );
+
+		$sql = "SELECT DISTINCT term FROM %i WHERE doc_id = %d AND field IN ({$field_placeholders})"; // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $field_placeholders is a run of %s placeholders filled by the prepare() call below.
+
+		$prepared = $wpdb->prepare( $sql, $values ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built entirely from literal SQL plus a run of %i/%d/%s placeholders (see the ignore line above); $values supplies exactly one value per placeholder.
+
+		$terms = $wpdb->get_col( $prepared ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $prepared is the direct, unmodified result of $wpdb->prepare() one line above; phpcs cannot trace that through the intermediate variable.
+
+		return is_array( $terms ) ? array_values( array_map( 'strval', $terms ) ) : array();
+	}
+
+	/**
 	 * Distinct indexed terms starting with a prefix — the "partial matching"
 	 * foundation (ROADMAP.md M4): a `LIKE 'prefix%'` scan against the indexed
 	 * `term` column uses a left-anchored range scan (unlike a leading-wildcard

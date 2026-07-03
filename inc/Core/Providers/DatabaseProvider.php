@@ -12,11 +12,14 @@ namespace KMD\DocsPro\Core\Providers;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Database\Migrations\M0001_CreateVersionsTable;
 use KMD\DocsPro\Database\Migrations\M0002_CreateSearchIndexTable;
+use KMD\DocsPro\Database\Migrations\M0003_CreateNavigationTables;
 use KMD\DocsPro\Database\Migrator;
 use KMD\DocsPro\Database\Schema;
 use KMD\DocsPro\Repositories\CategoryRepository;
 use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Repositories\DocVersionRepository;
+use KMD\DocsPro\Repositories\RedirectRepository;
+use KMD\DocsPro\Repositories\VersionGroupRepository;
 use wpdb;
 
 /**
@@ -45,6 +48,8 @@ final class DatabaseProvider extends AbstractServiceProvider {
 		$container->singleton( DocumentRepository::class );
 		$container->singleton( CategoryRepository::class );
 		$container->singleton( DocVersionRepository::class );
+		$container->singleton( VersionGroupRepository::class );
+		$container->singleton( RedirectRepository::class );
 	}
 
 	/**
@@ -54,6 +59,7 @@ final class DatabaseProvider extends AbstractServiceProvider {
 		$migrator = $container->get( Migrator::class );
 		$migrator->register( $container->get( M0001_CreateVersionsTable::class ) );
 		$migrator->register( $container->get( M0002_CreateSearchIndexTable::class ) );
+		$migrator->register( $container->get( M0003_CreateNavigationTables::class ) );
 
 		add_action( 'init', array( $this, 'register_data_model' ) );
 

@@ -1,0 +1,105 @@
+// Sidebar Builder drag-and-drop tree editor (ROADMAP.md M8), rendered by
+// assets/ts/admin/navigation-builder.ts into #kmd-nav-builder.
+
+.kmd-nav-builder__version-select {
+	margin-bottom: var(--kmd-space-4);
+}
+
+.kmd-nav-builder__tree,
+.kmd-nav-builder__children {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.kmd-nav-builder__children {
+	border-left: 2px solid var(--kmd-color-border);
+	margin-left: var(--kmd-space-5);
+	padding-left: var(--kmd-space-3);
+}
+
+.kmd-nav-builder__node {
+	margin-bottom: var(--kmd-space-2);
+}
+
+.kmd-nav-builder__row {
+	align-items: center;
+	background: var(--kmd-color-bg);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-sm);
+	cursor: grab;
+	display: flex;
+	gap: var(--kmd-space-2);
+	padding: var(--kmd-space-2);
+
+	&:active {
+		cursor: grabbing;
+	}
+
+	&.is-drop-before {
+		border-top: 2px solid var(--kmd-color-accent);
+	}
+
+	&.is-drop-after {
+		border-bottom: 2px solid var(--kmd-color-accent);
+	}
+
+	&.is-drop-inside {
+		background: color-mix(in srgb, var(--kmd-color-accent) 8%, transparent);
+		border-color: var(--kmd-color-accent);
+	}
+}
+
+.kmd-nav-builder__handle {
+	color: var(--kmd-color-text-muted);
+	flex-shrink: 0;
+}
+
+.kmd-nav-builder__type {
+	flex-shrink: 0;
+	text-transform: capitalize;
+}
+
+.kmd-nav-builder__label,
+.kmd-nav-builder__label-input {
+	flex: 1;
+}
+
+.kmd-nav-builder__url-input {
+	flex: 1;
+}
+
+.kmd-nav-builder__hide {
+	align-items: center;
+	color: var(--kmd-color-text-muted);
+	display: flex;
+	flex-shrink: 0;
+	font-size: var(--kmd-fs-xs);
+	gap: 0.25em;
+}
+
+.kmd-nav-builder__move {
+	color: var(--kmd-color-text-muted);
+	flex-shrink: 0;
+
+	&:hover {
+		color: var(--kmd-color-accent);
+	}
+}
+
+.kmd-nav-builder__delete {
+	color: var(--kmd-color-danger);
+	flex-shrink: 0;
+}
+
+.kmd-nav-builder__add {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--kmd-space-2);
+	margin-top: var(--kmd-space-4);
+}
+
+.kmd-nav-builder__save-form {
+	margin-top: var(--kmd-space-4);
+}

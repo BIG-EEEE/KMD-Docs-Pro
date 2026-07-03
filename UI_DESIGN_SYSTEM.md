@@ -137,7 +137,7 @@ step.
 - Under `prefers-reduced-motion: reduce`, disable transitions/animations except opacity fades ≤ 120ms.
 
 ## Icons
-- Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts. 58 symbols as of M7 (18 added in M6 for the admin experience; 8 more added in M7 for the Media Framework: `zoom-in`, `zoom-out`, `expand`, `minimize`, `chevron-left`, `list`, `split`, `pdf`). The one exception is the top-level admin menu's own icon (`dashicons-book-alt`) — the single Dashicon the M6 brief allows, since it's WordPress's own `add_menu_page()` icon slot, not a sprite symbol. Still no Dashicons anywhere on the frontend.
+- Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts. 59 symbols as of M8 (18 added in M6 for the admin experience; 8 more added in M7 for the Media Framework; 1 more added in M8 for the Navigation Builder: `grip`, a solid-fill six-dot drag handle). The one exception is the top-level admin menu's own icon (`dashicons-book-alt`) — the single Dashicon the M6 brief allows, since it's WordPress's own `add_menu_page()` icon slot, not a sprite symbol. Still no Dashicons anywhere on the frontend.
 
 ## States & Focus
 - Every interactive element has a visible focus ring: `0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent)`.
@@ -148,3 +148,11 @@ step.
 - **Loading placeholders**: `blur` (a cached base64 data-URI generated once via `wp_get_image_editor()`), `skeleton` (a CSS-only `linear-gradient` shimmer, `@keyframes kmd-media-shimmer`, disabled entirely under `prefers-reduced-motion: reduce`), or `none` — Media setting `placeholder_style`.
 - **Lightbox**: a single lazily-built overlay (`.kmd-lightbox`, `role="dialog"`), `z-index: 100` (above the search modal's `60`). Zoom is a CSS `transform: scale(1.75)` toggle, not a separate zoomed image asset; fullscreen uses the browser's native Fullscreen API on the overlay element itself.
 - **Image Comparison**: the "before" image is clipped via `clip-path: inset(0 <n>% 0 0)` on a wrapping element, driven by `compare.ts` translating pointer/touch/arrow-key input into a percentage; degrades to a static 50/50 split with no JS (never a broken layout).
+
+## Navigation components (M8)
+- **Version selector**: a native `<select>`, not a custom listbox widget — keyboard-operable by definition, no ARIA combobox pattern needed. Only rendered once more than one non-archived version exists.
+- **Sidebar section headings**: a non-interactive `<li role="presentation">` styled as an uppercase, muted label — the Navigation Builder's "heading" node type, visually consistent with the existing `.kmd-toc__title`/dashboard-widget-label uppercase-letterspaced convention already used elsewhere in the reader.
+- **Related Articles**: reuses the Card Grid/Card component (#17) verbatim rather than a new card variant — one visual language for "a grid of document links," not two.
+- **Continue Reading**: a single-row banner (icon + label + link), `hidden` by default and only revealed by JS when a `localStorage` history entry exists — never rendered as a visible-but-empty state.
+- **Reading-completion badge**: a small circular checkmark absolutely positioned against the fixed reading-progress bar (which already establishes the positioning context) — appears once an `IntersectionObserver` on the end of the article fires, never before.
+- **Navigation Builder (admin)**: drag rows use the native HTML5 Drag and Drop API with a three-zone drop-position calculation (top/middle/bottom third of the hovered row = before/nest-inside/after) — the same interaction shape WordPress core's own nav-menu editor uses, but implemented in vanilla TypeScript (no jQuery UI Sortable, consistent with the admin bundle's "no third-party admin UI framework" rule since M6). Same-level reordering also has explicit move-up/move-down buttons so keyboard users aren't limited to drag.

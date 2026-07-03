@@ -113,7 +113,10 @@ draft of this table were never built; admin request handling lives in
 - **Analytics** (`Services\Analytics`, M6 — implemented) — a real, hookable seam (`kmd_docs_pro/analytics/*` filters) for view/search-volume tracking no backend ships with the plugin yet, plus one genuinely real method (`popular_categories()`) needing no external tracker. Consumed by the Dashboard's stat widgets.
 - **Media Framework** (`Services\Media\*`, M7 — implemented, see §7c) — seven services (`MediaService`, `ImageService`, `GalleryService`, `VideoService`, `DownloadService`, `AssetManager`, `LightboxService`) handling responsive images, gallery layouts, video provider/chapter logic, download/file view-models, attachment-document relationships + upload security, and lightbox wiring — every one a thin wrapper over a WordPress core attachment/upload API, never a duplication of one.
 - **Theme Engine** (`ThemeService`, M3 — implemented) — resolves brand-color override → CSS custom properties (`kmd_docs_pro/theme/tokens` filter); light/dark/system persisted client-side (`assets/ts/frontend/theme.ts`) with a synchronous FOUC-prevention bootstrap script (`ThemeService::bootstrap_script()`).
-- **Version Engine** (`VersionService` + `DocVersionRepository`, still only the M2 snapshot foundation) — snapshots doc revisions; a version switcher and diffs remain unscoped future work, not part of M7's brief (which was media/asset-only — see PROJECT_STATE.md).
+- **Version Snapshot Engine** (`VersionManager` + `DocVersionRepository`, M2 — still snapshot/list only) — a single document's immutable content-revision history. Distinct from the M8 Version Group Engine below (see §7d and AI_MEMORY D-029) — restore/diff of an individual snapshot remains unscoped future work.
+- **Version Group Engine** (`VersionGroupService`, M8 — implemented, see §7d) — named documentation streams ("v1.0", "beta") with a status/default flag, real clone (full document-tree duplication), archive/restore, and a structural compare.
+- **Navigation Engine** (`NavigationService` + `NavigationBuilder`, M8 — implemented, see §7d) — the sidebar's actual read path: an optional per-version manual override tree, falling back to the existing hierarchy tree filtered by version.
+- **Related Content Engine** (`RelatedContentService`, M8 — implemented, see §7d) — ranks documents by shared categories/tags/indexed search terms.
 - **Asset Pipeline** (`AssetService`) — reads `dist/manifest.json`, enqueues hashed JS/CSS with correct dependencies and `defer`/`type=module`.
 
 ## 7a. Block Framework (M5 — implemented)
@@ -338,6 +341,119 @@ tracking.** `DownloadService::download_count()`/`pdf_page_count()` return
 `kmd_docs_pro/media/download_count`/`kmd_docs_pro/media/pdf_page_count` —
 the same "honest empty state over a bundled tracker" pattern
 `Services\Analytics` established in M6.
+
+## 7d. Navigation & Version Management (M8 — implemented)
+
+**Two tables, `Core\Providers\NavigationProvider` binds everything.**
+`kmd_docs_version_groups` and `kmd_docs_redirects` (migration
+`M0003_CreateNavigationTables`, DB version 3) back
+`Services\VersionGroupService`/`Repositories\VersionGroupRepository` and
+`Services\RedirectService`/`Repositories\RedirectRepository`.
+`NavigationProvider` binds all eight new services, registers the
+`kmd_version` query var, and resolves redirects on `template_redirect`
+(gated on `is_404()` — never in conflict with `RenderingProvider`'s own
+`template_redirect` takeover, since a request can never be both `is_404()`
+and a matched `kmd_doc` singular/archive view).
+
+**A version group is a named collection of documents, not a content
+snapshot.** `Models\VersionGroup` (slug/label/status/is_default/sort_order)
+is a completely different concept from the pre-existing
+`Models\DocVersion`/`Services\VersionManager` (a single document's
+immutable revision history, unchanged since M2) — see AI_MEMORY D-029 for
+why these stayed two separate systems rather than merging. A document
+belongs to a version via its existing `version_group()` meta value;
+`VersionGroupService` provides create/update/archive/restore/set_default/
+delete, plus two operations that go beyond simple CRUD:
+
+- **`clone_version()`** duplicates every document in a source version into
+  a brand-new version group, preserving hierarchy via a parent-before-child
+  ID remap (the same technique `Admin\ImportExportTool`/
+  `DemoContentGenerator` use for portable tree import) and reusing
+  `DocumentService::create()` for every duplicate — never a second
+  creation path. Each clone is tagged with an internal `_kmd_cloned_from`
+  post meta pointing at its source document (not part of the public
+  `Document` schema, the same "plugin-internal bookkeeping meta" pattern
+  `Services\Media\AssetManager` established in M7).
+- **`compare()`** structurally diffs two version groups (added/removed/
+  changed/unchanged), matched via that same `_kmd_cloned_from` lineage —
+  **not by slug**, since `kmd_doc` is one flat slug namespace and
+  `wp_unique_post_slug()` always renames a cloned document's slug away
+  from its source. Two version groups with no clone relationship compare
+  as fully disjoint sets, an honest result rather than a false match.
+
+**An untagged document belongs to whichever version is default.**
+`Services\NavigationService::belongs_to_version()`'s explicit rule: a
+document with `version_group() === ''` is treated as belonging to the
+site's current default version group (or the empty-string "no versions
+configured" default when none exists). This is the load-bearing rule that
+keeps every pre-M8 document appearing in the sidebar exactly as before,
+with zero migration, even after an admin configures and defaults a real
+version group.
+
+**The Sidebar Builder is additive, never a required configuration step.**
+`Services\NavigationBuilder` stores an optional, per-version override tree
+(unlimited nesting, hidden items, external links, section headings,
+explicit ordering) as one validated/sanitized JSON option
+(`navigation_overrides`). `Services\NavigationService::tree_for()` is the
+sidebar's only read path: it uses the override when
+`NavigationBuilder::has_override()` is true, otherwise auto-generates from
+the existing `HierarchyManager::tree()` filtered to the active version —
+so a site that never opens the Navigation Builder page keeps exactly the
+same automatic navigation it always had. Every node (whichever source
+produced it) is normalized to one shape
+(`{type, document, label, url, icon, children}`) so
+`templates/partials/sidebar.php` never needs to know which path produced
+a given node. The admin editor (`assets/ts/admin/navigation-builder.ts`)
+uses the native HTML5 Drag and Drop API for re-nesting, plus a
+keyboard-operable move-up/move-down button pair for same-level reordering
+(no third-party sortable library, consistent with every other admin
+bundle module since M6).
+
+**Redirects resolve on a 404, and a `post`-type target is always resolved
+fresh.** `DocumentService::update()` compares a document's `get_permalink()`
+before and after a write; if it actually changed (a slug edit or a
+hierarchy move), `RedirectService::record_slug_change()` records a 301
+from the old path to the document's ID — gated by the `redirects_enabled`
+Navigation setting. `RedirectService::resolve_target_url()` re-resolves a
+`post`-type target via `get_permalink()` on every hit rather than caching
+the URL at creation time, so a redirect keeps working even if that
+document's slug changes *again* later.
+
+**Related Content reuses the M4 search index rather than re-tokenizing
+content.** `RelatedContentService::related()` ranks by shared categories,
+shared tags, and shared indexed heading/keyword terms — the last via a new
+`SearchIndexRepository::terms_for_document()` method, the inverse of the
+existing `score_documents()` query. Bounded to a handful of taxonomy
+queries per call, never one query per document in the library.
+"Frequently Read Together" is a hookable seam with no bundled co-view
+tracking (`kmd_docs_pro/related/frequently_read_together`); "Popular"/
+"Recently Updated" reuse `DocumentViewFactory`'s existing M3 methods
+unchanged.
+
+**The Broken Link Detector never makes a network request.** `LinkAuditService::scan()`
+checks internal `<a href>` targets via `url_to_postid()` and Media
+Framework shortcode `id=` attachment references via `get_post_status()` —
+both local DB lookups, batched across every published document, cached for
+24 hours via `Transients`. External link rot is explicitly out of scope
+(one HTTP request per link doesn't fit a single admin-triggered request).
+
+**Breadcrumb assembly moved from the template into a service.**
+`Services\BreadcrumbService::items_for()` builds the full trail (Home →
+version, when non-default → primary category, when assigned → hierarchy
+ancestors → current document) in one place;
+`templates/partials/breadcrumb.php` only renders the list it's given. A
+new `kmd_docs_pro/breadcrumb/items` filter lets an integration fully
+customize the assembled trail.
+
+**Reading History / Continue Reading has no server-side storage layer.**
+`Services\ReadingHistoryService` is a two-method settings gate
+(`is_enabled()`/`continue_reading_enabled()`); the actual
+recently-viewed list, reading-completion tracking
+(`IntersectionObserver` on the end of the article), and "Continue reading"
+prompt all live in `assets/ts/frontend/reading-history.ts`'s `localStorage`
+store — the same "client-side, for anonymous visitors" pattern the M4
+recent-searches feature established, since WordPress has no concept of an
+anonymous visitor's identity to key server-side history against.
 
 ## 8. Rendering Pipeline (detail)
 
