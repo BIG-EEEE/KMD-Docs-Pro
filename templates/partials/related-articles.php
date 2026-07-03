@@ -13,6 +13,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\IconHelper;
+
 if ( array() === $documents ) {
 	return;
 }
@@ -24,7 +26,9 @@ if ( array() === $documents ) {
 			<?php $kmd_related_link = get_permalink( $kmd_related_doc->id() ); ?>
 			<a class="kmd-card" href="<?php echo esc_url( is_string( $kmd_related_link ) ? $kmd_related_link : '' ); ?>">
 				<?php if ( '' !== $kmd_related_doc->icon() ) : ?>
-					<span class="kmd-card__icon dashicons <?php echo esc_attr( $kmd_related_doc->icon() ); ?>" aria-hidden="true"></span>
+					<span class="kmd-card__icon">
+						<?php echo IconHelper::render( $kmd_related_doc->icon() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- IconHelper::render() builds its own escaped SVG markup. ?>
+					</span>
 				<?php endif; ?>
 				<h3 class="kmd-card__title"><?php echo esc_html( $kmd_related_doc->title() ); ?></h3>
 				<?php if ( '' !== $kmd_related_doc->excerpt() ) : ?>

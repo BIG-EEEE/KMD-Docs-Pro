@@ -18,12 +18,15 @@
  * @var string                                                                       $debug_comment    Render-timing HTML comment when debug mode is on, or ''.
  * @var string                                                                       $topbar_html      Rendered top bar.
  * @var string                                                                       $sidebar_html     Rendered sidebar.
+ * @var string                                                                       $footer_html      Rendered "Powered by" footer.
  * @var bool                                                                         $continue_reading_enabled Whether to render the "Continue reading" prompt slot.
  *
  * @package KMD\DocsPro
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\IconHelper;
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?> data-kmd-theme="light" data-kmd-density="<?php echo esc_attr( $theme_density ); ?>" data-kmd-font-scale="<?php echo esc_attr( $theme_font_scale ); ?>" data-kmd-typography="<?php echo esc_attr( $theme_typography ); ?>">
@@ -91,7 +94,9 @@ declare(strict_types=1);
 								<?php $kmd_doc = $kmd_node['document']; ?>
 								<a class="kmd-card" href="<?php echo esc_url( (string) get_permalink( $kmd_doc->id() ) ); ?>">
 									<?php if ( '' !== $kmd_doc->icon() ) : ?>
-										<span class="kmd-card__icon dashicons <?php echo esc_attr( $kmd_doc->icon() ); ?>" aria-hidden="true"></span>
+										<span class="kmd-card__icon">
+											<?php echo IconHelper::render( $kmd_doc->icon() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- IconHelper::render() builds its own escaped SVG markup. ?>
+										</span>
 									<?php endif; ?>
 									<p class="kmd-card__title"><?php echo esc_html( $kmd_doc->title() ); ?></p>
 									<?php if ( '' !== $kmd_doc->excerpt() ) : ?>
@@ -129,6 +134,9 @@ declare(strict_types=1);
 		</main>
 	</div>
 </div>
+
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/footer.php; already fully escaped there. ?>
+<?php echo $footer_html; ?>
 
 <button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
 	<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-arrow-up"></use></svg>

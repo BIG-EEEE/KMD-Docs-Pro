@@ -85,7 +85,7 @@ final class VersionsPage extends AbstractAdminPage implements Bootable {
 		<section class="kmd-card">
 			<h2><?php esc_html_e( 'Existing Versions', 'kmd-docs-pro' ); ?></h2>
 			<?php if ( array() === $versions ) : ?>
-				<p><?php esc_html_e( 'No versions configured yet — every document belongs to one implicit, unversioned default.', 'kmd-docs-pro' ); ?></p>
+				<p class="kmd-empty-state kmd-empty-state--inline"><?php esc_html_e( 'No versions configured yet — every document belongs to one implicit, unversioned default.', 'kmd-docs-pro' ); ?></p>
 			<?php else : ?>
 				<table class="widefat striped">
 					<thead>
@@ -170,7 +170,7 @@ final class VersionsPage extends AbstractAdminPage implements Bootable {
 		<section class="kmd-card">
 			<h2><?php esc_html_e( 'Compare Versions', 'kmd-docs-pro' ); ?></h2>
 			<?php if ( count( $versions ) < 2 ) : ?>
-				<p><?php esc_html_e( 'Create at least two versions to compare them.', 'kmd-docs-pro' ); ?></p>
+				<p class="kmd-empty-state kmd-empty-state--inline"><?php esc_html_e( 'Create at least two versions to compare them.', 'kmd-docs-pro' ); ?></p>
 			<?php else : ?>
 				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 					<input type="hidden" name="page" value="<?php echo esc_attr( Screens::VERSIONS ); ?>" />

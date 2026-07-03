@@ -12,7 +12,7 @@
 	gap: var(--kmd-space-2);
 	padding: var(--kmd-space-2) var(--kmd-space-4);
 	text-decoration: none;
-	transition: background var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease);
+	transition: background-color var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), color var(--kmd-duration-default) var(--kmd-ease);
 }
 
 .kmd-btn--primary {
@@ -21,6 +21,7 @@
 
 	&:hover {
 		background: var(--kmd-color-accent-hover);
+		box-shadow: var(--kmd-shadow-sm);
 		color: var(--kmd-color-accent-contrast);
 	}
 }

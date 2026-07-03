@@ -8,6 +8,55 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.12.0] — 2026-07-08
+
+**Milestone M11 — Premium UI, UX & Visual Design System.** A visual-polish
+pass across the reader and admin — no architecture changes, no new
+subsystems, no unrelated features.
+
+### Added
+
+- **Documentation title setting**: a new "Documentation title" field on
+  General settings (default "Documentation") controls the sidebar header
+  and browser-tab title shown to readers — previously this always showed
+  the plugin's own internal brand string ("KMD Docs Pro") with no way to
+  customize it.
+- **Footer branding**: a permanent, non-removable "Powered by KMD Docs Pro"
+  credit now renders at the bottom of every reader page, linking to
+  `https://kwesimooredigital.com/kmd-docs-pro`.
+
+### Changed
+
+- **Every remaining frontend Dashicon replaced with the plugin's own SVG
+  sprite.** Document/navigation-item icon fields now render through a new
+  `Support\IconHelper::render()` helper instead of `<span class="dashicons
+  {slug}">` — the old markup only ever displayed for logged-in users whose
+  admin bar happened to load the Dashicons stylesheet; anonymous readers
+  saw nothing. The icon field is now documented as a sprite icon name
+  (e.g. "book", "code", "terminal") rather than a Dashicon slug; legacy
+  `dashicons-` prefixed values still resolve wherever their base name
+  matches a sprite symbol.
+- **Design tokens extended**: new shadow (`-xs`/`-xl`), radius (`-xl`),
+  surface (`-raised`), overlay, easing (`-out`), and letter-spacing
+  (`-tight`/`-wide`) tokens, applied across sidebar, search, cards,
+  callouts, code blocks, and admin buttons/tabs/tables for a more
+  consistent elevation and spacing system.
+- **Dark mode contrast fix**: `--kmd-color-success/-warning/-danger` stay
+  fixed across themes (they also serve as opaque API-method-badge
+  backgrounds with white text); new `-text` suffixed variants carry the
+  dark-mode-brightened values actually used everywhere these tokens serve
+  as *text*, restoring the same 4.5:1 contrast guarantee M10 established
+  for light mode.
+- **Sidebar, search, and code-block polish**: active-item border indicator,
+  hover/keyboard-selection states, thin custom scrollbars, backdrop blur,
+  copy-success feedback, and mobile-width adjustments.
+- **Responsive**: the content/TOC-rail grid is now centered and capped
+  above 1600px so it no longer stretches edge-to-edge on ultrawide
+  monitors.
+- Prose typography, blockquotes, tables, and lists gained corrected RTL
+  logical CSS properties, a tinted blockquote treatment, and shared
+  letter-spacing tokens.
+
 ## [0.11.0] — 2026-07-08
 
 **Milestone M10 — Accessibility, Internationalization & Enterprise

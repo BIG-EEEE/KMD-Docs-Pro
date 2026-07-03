@@ -975,6 +975,70 @@
     callout accent border, nav-tree indentation) rather than an exhaustive
     project-wide sweep — see PROJECT_STATE.md's Known follow-ups.
 
+- **[D-032] Milestone M11 — Premium UI, UX & Visual Design System.** A
+  visual-polish pass across the reader and admin — explicitly no
+  architecture changes, no new subsystems. Key decisions:
+  - **`documentation_title` is a real setting now; `config/app.php`'s
+    `app.name` no longer leaks into the reader.** `RenderingProvider::
+    chrome_view_model()`'s `$site_name` (sidebar header + browser-tab
+    title, both templates) was sourced from the plugin's own internal
+    brand string ("KMD Docs Pro") with no way for a site owner to
+    customize it — a real gap since M3. Fixed with a new `'text'`-typed
+    `documentation_title` field on `GeneralSection` (default "Documentation"),
+    read via `SettingsService` instead of `Config`. No Settings Engine
+    changes needed — `'text'` is already the schema/sanitizer/render-field
+    default for an unrecognized/unset field type (see D-027).
+  - **Footer branding has no opt-out, by design.** `templates/partials/
+    footer.php` ("Powered by KMD Docs Pro" → `kwesimooredigital.com/
+    kmd-docs-pro`) renders unconditionally in both `single-kmd-doc.php` and
+    `archive-kmd-doc.php` via a new `footer_html` chrome key. There is
+    deliberately no setting to hide it in this version — don't add one
+    without an explicit product decision to reverse this.
+  - **Frontend Dashicons are gone; `Support\IconHelper::render()` is the
+    one place icon slugs become sprite markup.** The document/nav-item
+    `icon` meta field previously rendered `<span class="dashicons
+    {slug}">` on the frontend — a silent no-op for anonymous readers, since
+    no provider ever enqueues the `dashicons` stylesheet outside wp-admin
+    (it only ever painted for a logged-in user whose admin bar happened to
+    pull it in). `IconHelper::render()` strips a legacy `dashicons-` prefix
+    (so pre-M11 stored values keep resolving wherever their base name is
+    also a sprite symbol) and emits an `<svg><use href="#kmd-icon-{slug}">`
+    reference instead; an unknown slug is a silent no-op in the browser,
+    same graceful-degradation behavior as before. `DocumentMetaBox`'s and
+    the Card block's icon-field labels/descriptions were reworded from
+    "dashicon slug" to "sprite icon name" accordingly. Dashicons in
+    wp-admin itself (`DocumentColumns`, `AdminMenu`) are untouched — out of
+    this milestone's scope by the brief's own instruction.
+  - **`--kmd-color-success/-warning/-danger` stay fixed across themes; a
+    new `-text` suffixed set carries the dark-mode-brightened values.**
+    These tokens serve two conflicting roles: opaque *background* color for
+    API-method badges (white text on top, needs to stay mid-saturation in
+    both themes) and *text/tint* color for callout icons, badge text, and
+    copy-success feedback (needs to brighten in dark mode for 4.5:1
+    contrast against the dark bg — the same problem D-031/M10 solved for
+    light mode, in reverse). Splitting into `--kmd-color-success-text` (etc.)
+    for the text-usage call sites, while leaving the base tokens theme-
+    invariant, resolves both without a data model or component change.
+    `--kmd-color-surface-raised` and `--kmd-color-overlay` are new
+    additive tokens (elevation tier above `--kmd-color-surface`; a fixed,
+    theme-invariant modal/drawer backdrop tint) — applied to `.kmd-feedback`,
+    `.kmd-tabs__tablist`/`.kmd-codegroup__tablist`, and the search-modal/
+    mobile-sidebar-drawer backdrops.
+  - **Ultrawide gets a content/TOC ceiling, not a sidebar ceiling.** Above
+    1600px, `.kmd-shell__content` (the content+TOC-rail grid) gets
+    `max-width: calc(var(--kmd-container-max-width) + var(--kmd-toc-width))`
+    and `margin-inline: auto` — the sidebar stays full-bleed left, but the
+    reading column no longer drifts arbitrarily far from the TOC rail it
+    annotates on a very wide monitor.
+  - **No mixins were introduced.** This codebase's SCSS has never used
+    `@mixin`/`@include` (`@use` only, for partial imports) — repeating the
+    ~5-line thin-scrollbar ruleset across `.kmd-sidebar__nav`/`.kmd-code__
+    scroll` rather than introducing the first mixin in the project keeps
+    this milestone's footprint to "polish," not a build-tooling change.
+  - **wp-admin RTL and `_media.scss`'s remaining physical CSS properties
+    were explicitly left alone** — see PROJECT_STATE.md's Known follow-ups
+    for why (same "polish, don't redesign" reasoning both times).
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -1198,20 +1262,21 @@ kmd-docs-pro/
 │   ├── accordion/, accordion-item/, tabs/, tab/,
 │   └── code/, code-group/, api-endpoint/
 ├── templates/                 # M3 — theme-overridable at get_stylesheet_directory()/kmd-docs-pro/{name}.php
-│   ├── single-kmd-doc.php     # full <!DOCTYPE html> document — M6: +favicon link, +custom_css style block, +debug comment, +density/font-scale/typography attrs, +show_reading_progress gate
-│   ├── archive-kmd-doc.php    # docs home/archive, real empty state — same M6 additions as single-kmd-doc.php
+│   ├── single-kmd-doc.php     # full <!DOCTYPE html> document — M6: +favicon link, +custom_css style block, +debug comment, +density/font-scale/typography attrs, +show_reading_progress gate — M11: +footer_html
+│   ├── archive-kmd-doc.php    # docs home/archive, real empty state — same M6 additions as single-kmd-doc.php — M11: +footer_html, icon rendering via IconHelper (D-032)
 │   └── partials/
-│       ├── sidebar.php        # M6: +logo/dark-logo image swap, +sticky/static class, +collapsed_default — M8: rewritten to render NavigationService's normalized {type,document,label,url,icon,children} nodes (document/category/link/heading) instead of raw {document,children} tuples; real version-selector <select>
+│       ├── sidebar.php        # M6: +logo/dark-logo image swap, +sticky/static class, +collapsed_default — M8: rewritten to render NavigationService's normalized {type,document,label,url,icon,children} nodes (document/category/link/heading) instead of raw {document,children} tuples; real version-selector <select> — M11: nav-item icon rendered via IconHelper::render() instead of raw dashicons span (D-032)
 │       ├── toc-rail.php       # M6: +toc_behavior data attr, +show_feedback_widget gate
 │       ├── search-modal.php   # M6: +debounce_ms/history_enabled data attrs
 │       ├── breadcrumb.php     # M8: no longer assembles the item list itself — only renders what BreadcrumbService::items_for() returns
-│       ├── related-articles.php # M8 — new: Related Articles section, reuses the Card Grid/Card visual language
+│       ├── related-articles.php # M8 — new: Related Articles section, reuses the Card Grid/Card visual language — M11: icon via IconHelper
+│       ├── footer.php         # M11 — new: permanent "Powered by KMD Docs Pro" credit, no opt-out (D-032)
 │       ├── topbar.php, prev-next.php
-│       └── components/        # 27 partials — unchanged this milestone (M7 was the last content-component milestone)
+│       └── components/        # 27 partials — card.php icon rendering moved to IconHelper (M11, D-032); otherwise unchanged since M7
 ├── assets/
 │   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons; M7: +8 media icons; M8: +1 (grip, for the Navigation Builder's draggable rows) — 59 symbols total
 │   ├── scss/
-│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules), base, layout (M6: +sidebar--static), sidebar (M6: +logo-image swap), topbar, prose, components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup), media.scss (M7), navigation.scss (M8 — new: version selector, sidebar section headings, related articles, continue-reading, reading-complete badge), code, search-modal, home
+│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules; M11: +shadow-xs/-xl, +radius-xl, +surface-raised, +overlay, +ease-out, +ls-tight/-wide, +success/warning/danger-text dark-mode-safe variants, D-032), base, layout (M6: +sidebar--static; M11: +ultrawide content/TOC ceiling, +footer), sidebar (M6: +logo-image swap; M11: active-item border indicator, thin scrollbar, toggle/header polish), topbar (M11: hover transitions), prose (M11: RTL logical-property fixes, blockquote tint, letter-spacing tokens), components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup; M11: callout tinted backgrounds, API-method colors token-based, empty-state icon accent), media.scss (M7), navigation.scss (M8 — new: version selector, sidebar section headings, related articles, continue-reading, reading-complete badge), code (M11: copy-success tint, thin scrollbar, mobile padding), search-modal (M11: backdrop blur, active-result indicator), home
 │   │   ├── editor/              # M5 — editor-canvas-only chrome; unchanged this milestone
 │   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states, navigation-builder.scss (M8 — new: Sidebar Builder drag-and-drop tree editor)
 │   └── ts/
@@ -1244,7 +1309,7 @@ kmd-docs-pro/
     │   │   ├── AdminProvider.php      # M6 — rewritten: registers AdminMenu/SettingsPage/ToolsPage hooks, admin bundle enqueue policy, wp_enqueue_media() on the Settings screen
     │   │   ├── RestProvider.php       # REST namespace + route seam
     │   │   ├── HealthProvider.php     # M6: +6 checks (database_tables, search_index, permalinks, uploads_writable, scheduled_events, rest_api)
-    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing
+    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing — M11: $site_name sourced from documentation_title setting (not config/app.php's app.name), +footer_html chrome key (D-032)
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   │   ├── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
     │   │   ├── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
@@ -1390,6 +1455,7 @@ kmd-docs-pro/
     │   ├── Response.php               # REST/JSON responses
     │   ├── Filesystem.php             # WP_Filesystem wrapper
     │   ├── IconSprite.php             # M6 — extracted from RenderingProvider's inline read; reused by every admin page + the reader templates — M9: contents also cached across requests via CacheManager, keyed on KMD_DOCS_PRO_VERSION
+    │   ├── IconHelper.php             # M11 — new: render(slug) builds <svg><use> sprite markup from a document/nav-item icon slug, replacing frontend <span class="dashicons ...">, see D-032
     │   └── Timer.php                  # M9 — new: measure(callback) — generic timing utility, used by RenderingProvider's render-timing hook
     └── Helpers/
         └── functions.php             # kmd_docs_pro(), kmd_docs_pro_container()

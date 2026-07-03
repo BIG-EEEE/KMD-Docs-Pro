@@ -27,6 +27,7 @@
 	gap: var(--kmd-space-2);
 	padding: var(--kmd-space-2) var(--kmd-space-3);
 	text-align: left;
+	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		background: var(--kmd-color-surface);

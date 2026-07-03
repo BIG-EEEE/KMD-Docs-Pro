@@ -43,6 +43,12 @@ final class GeneralSection extends AbstractSettingsSection {
 	 */
 	public function fields(): array {
 		return array(
+			'documentation_title'      => array(
+				'type'        => 'text',
+				'label'       => __( 'Documentation title', 'kmd-docs-pro' ),
+				'description' => __( 'Shown in the sidebar header and browser tab of the reader — e.g. "Developer Docs", "Knowledge Base", "Help Center", "API Docs".', 'kmd-docs-pro' ),
+				'default'     => __( 'Documentation', 'kmd-docs-pro' ),
+			),
 			'documents_per_page'       => array(
 				'type'        => 'int',
 				'label'       => __( 'Documents per page', 'kmd-docs-pro' ),

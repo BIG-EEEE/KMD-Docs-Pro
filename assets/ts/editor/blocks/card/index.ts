@@ -1,10 +1,10 @@
 /**
  * Card block editor (COMPONENT_LIBRARY.md #17) — see `inc/Blocks/CardBlock.php`.
- * `title`/`url` are Inspector `TextControl`s; `icon` is a plain dashicon-slug
- * text field, matching the exact same "Icon (dashicon slug)" UX
- * `Admin\DocumentMetaBox` already uses elsewhere in this plugin, rather than
- * inventing a separate icon-picker convention. The description is
- * InnerBlocks content.
+ * `title`/`url` are Inspector `TextControl`s; `icon` is a plain sprite-icon-name
+ * text field (rendered via `Support\IconHelper` against the plugin's own SVG
+ * sprite, ROADMAP.md M11 "Icons"), matching the same UX `Admin\DocumentMetaBox`
+ * already uses elsewhere in this plugin, rather than inventing a separate
+ * icon-picker convention. The description is InnerBlocks content.
  */
 
 import { InspectorControls, useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
@@ -46,7 +46,7 @@ function edit( { attributes, setAttributes }: EditProps<CardAttributes> ): React
 					onChange: ( value: string ) => setAttributes( { title: value } ),
 				} ),
 				createElement( TextControl, {
-					label: __( 'Icon (dashicon slug)', 'kmd-docs-pro' ),
+					label: __( 'Icon (sprite icon name)', 'kmd-docs-pro' ),
 					value: icon,
 					onChange: ( value: string ) => setAttributes( { icon: value } ),
 				} ),

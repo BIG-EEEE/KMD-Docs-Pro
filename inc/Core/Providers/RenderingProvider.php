@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Core\Providers;
 
-use KMD\DocsPro\Core\Config;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Core\TemplateLoader;
 use KMD\DocsPro\Database\Schema;
@@ -257,13 +256,12 @@ final class RenderingProvider extends AbstractServiceProvider {
 	private static function chrome_view_model( Container $container, ?Document $current ): array {
 		$renderer = $container->get( RenderingService::class );
 		$theme    = $container->get( ThemeService::class );
-		$config   = $container->get( Config::class );
 		$sprite   = $container->get( IconSprite::class );
 		$settings = $container->get( SettingsService::class );
 		$versions = $container->get( VersionGroupService::class );
 		$nav      = $container->get( NavigationService::class );
 
-		$site_name      = (string) $config->get( 'app.name', 'Documentation' );
+		$site_name      = (string) $settings->get( 'documentation_title', __( 'Documentation', 'kmd-docs-pro' ) );
 		$home_link      = get_post_type_archive_link( Schema::POST_TYPE );
 		$home_url       = is_string( $home_link ) && '' !== $home_link ? $home_link : home_url( '/' );
 		$version        = null !== $current ? $current->version_group() : '';
@@ -324,6 +322,7 @@ final class RenderingProvider extends AbstractServiceProvider {
 				)
 			),
 			'topbar_html'            => $renderer->render_partial( 'topbar' ),
+			'footer_html'            => $renderer->render_partial( 'footer' ),
 			'search_modal_html'      => $renderer->render_partial(
 				'search-modal',
 				array(

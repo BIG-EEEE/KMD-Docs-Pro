@@ -43,7 +43,7 @@
 
 @media (width <= 959px) {
 	.kmd-sidebar {
-		box-shadow: var(--kmd-shadow-lg);
+		box-shadow: var(--kmd-shadow-xl);
 		inset-block: 0;
 		inset-inline: 0 25%;
 		max-width: 360px;
@@ -75,7 +75,7 @@
 	}
 
 	.kmd-sidebar-overlay {
-		background: rgb(15 17 23 / 40%);
+		background: var(--kmd-color-overlay);
 		display: block;
 		inset: 0;
 		opacity: 0;
@@ -218,5 +218,43 @@
 
 	.kmd-topbar {
 		padding: 0 var(--kmd-space-4);
+	}
+}
+
+// Ultrawide: without a ceiling, the content/TOC grid stretches edge-to-edge
+// on very wide monitors, leaving the TOC rail stranded far from the reading
+// column it annotates. The sidebar stays full-bleed; only the content+TOC
+// pairing is centered and capped.
+@media (width >= 1600px) {
+	.kmd-shell__content {
+		margin-inline: auto;
+		max-width: calc(var(--kmd-container-max-width) + var(--kmd-toc-width));
+	}
+}
+
+// ---- Footer branding ("Powered by KMD Docs Pro") --------------------------
+
+.kmd-footer {
+	border-top: 1px solid var(--kmd-color-border);
+	padding: var(--kmd-space-4) var(--kmd-space-6);
+	text-align: center;
+}
+
+.kmd-footer__credit {
+	color: var(--kmd-color-text-muted);
+	font-size: var(--kmd-fs-xs);
+	margin: 0;
+}
+
+.kmd-footer__link {
+	color: var(--kmd-color-text-muted);
+	font-weight: var(--kmd-fw-ui);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	transition: color var(--kmd-duration-micro) var(--kmd-ease);
+
+	&:hover,
+	&:focus-visible {
+		color: var(--kmd-color-accent);
 	}
 }

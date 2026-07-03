@@ -87,7 +87,7 @@ html:has(.kmd-reader) {
 	background: var(--kmd-color-accent);
 	border-radius: var(--kmd-radius-md);
 	color: var(--kmd-color-accent-contrast);
-	left: var(--kmd-space-4);
+	inset-inline-start: var(--kmd-space-4);
 	padding: var(--kmd-space-2) var(--kmd-space-4);
 	position: absolute;
 	top: -100%;
@@ -114,7 +114,7 @@ html:has(.kmd-reader) {
 	position: fixed;
 	right: var(--kmd-space-5);
 	transform: translateY(8px);
-	transition: opacity var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease), opacity var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
 	width: 44px;
 	z-index: 40;
 

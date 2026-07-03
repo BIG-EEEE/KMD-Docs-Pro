@@ -27,7 +27,10 @@
 		margin-bottom: 0;
 	}
 
-	&--info {
+	&--info,
+	&--tip {
+		background: color-mix(in srgb, var(--kmd-color-accent) 6%, var(--kmd-color-surface));
+		border-color: color-mix(in srgb, var(--kmd-color-accent) 20%, var(--kmd-color-border));
 		border-inline-start-color: var(--kmd-color-accent);
 
 		.kmd-callout__icon {
@@ -36,26 +39,32 @@
 	}
 
 	&--success {
-		border-inline-start-color: var(--kmd-color-success);
+		background: color-mix(in srgb, var(--kmd-color-success-text) 6%, var(--kmd-color-surface));
+		border-color: color-mix(in srgb, var(--kmd-color-success-text) 20%, var(--kmd-color-border));
+		border-inline-start-color: var(--kmd-color-success-text);
 
 		.kmd-callout__icon {
-			color: var(--kmd-color-success);
+			color: var(--kmd-color-success-text);
 		}
 	}
 
 	&--warning {
-		border-inline-start-color: var(--kmd-color-warning);
+		background: color-mix(in srgb, var(--kmd-color-warning-text) 6%, var(--kmd-color-surface));
+		border-color: color-mix(in srgb, var(--kmd-color-warning-text) 20%, var(--kmd-color-border));
+		border-inline-start-color: var(--kmd-color-warning-text);
 
 		.kmd-callout__icon {
-			color: var(--kmd-color-warning);
+			color: var(--kmd-color-warning-text);
 		}
 	}
 
 	&--danger {
-		border-inline-start-color: var(--kmd-color-danger);
+		background: color-mix(in srgb, var(--kmd-color-danger-text) 6%, var(--kmd-color-surface));
+		border-color: color-mix(in srgb, var(--kmd-color-danger-text) 20%, var(--kmd-color-border));
+		border-inline-start-color: var(--kmd-color-danger-text);
 
 		.kmd-callout__icon {
-			color: var(--kmd-color-danger);
+			color: var(--kmd-color-danger-text);
 		}
 	}
 
@@ -64,14 +73,6 @@
 
 		.kmd-callout__icon {
 			color: var(--kmd-color-text-muted);
-		}
-	}
-
-	&--tip {
-		border-inline-start-color: var(--kmd-color-accent);
-
-		.kmd-callout__icon {
-			color: var(--kmd-color-accent);
 		}
 	}
 }
@@ -100,6 +101,7 @@
 	background: var(--kmd-color-bg);
 	border: 1px solid var(--kmd-color-border);
 	border-radius: var(--kmd-radius-lg);
+	box-shadow: var(--kmd-shadow-xs);
 	display: block;
 	padding: var(--kmd-space-5);
 	position: relative;
@@ -165,36 +167,36 @@ a.kmd-card:hover {
 	}
 
 	&--beta {
-		background: color-mix(in srgb, var(--kmd-color-warning) 14%, transparent);
+		background: color-mix(in srgb, var(--kmd-color-warning-text) 14%, transparent);
 		border-color: transparent;
-		color: var(--kmd-color-warning);
+		color: var(--kmd-color-warning-text);
 	}
 
 	&--deprecated,
 	&--danger {
-		background: color-mix(in srgb, var(--kmd-color-danger) 12%, transparent);
+		background: color-mix(in srgb, var(--kmd-color-danger-text) 12%, transparent);
 		border-color: transparent;
-		color: var(--kmd-color-danger);
+		color: var(--kmd-color-danger-text);
 	}
 
 	&--success,
 	&--beginner {
-		background: color-mix(in srgb, var(--kmd-color-success) 12%, transparent);
+		background: color-mix(in srgb, var(--kmd-color-success-text) 12%, transparent);
 		border-color: transparent;
-		color: var(--kmd-color-success);
+		color: var(--kmd-color-success-text);
 	}
 
 	&--warning,
 	&--intermediate {
-		background: color-mix(in srgb, var(--kmd-color-warning) 12%, transparent);
+		background: color-mix(in srgb, var(--kmd-color-warning-text) 12%, transparent);
 		border-color: transparent;
-		color: var(--kmd-color-warning);
+		color: var(--kmd-color-warning-text);
 	}
 
 	&--advanced {
-		background: color-mix(in srgb, var(--kmd-color-danger) 12%, transparent);
+		background: color-mix(in srgb, var(--kmd-color-danger-text) 12%, transparent);
 		border-color: transparent;
-		color: var(--kmd-color-danger);
+		color: var(--kmd-color-danger-text);
 	}
 }
 
@@ -232,7 +234,7 @@ a.kmd-card:hover {
 
 .kmd-tabs__tablist,
 .kmd-codegroup__tablist {
-	background: var(--kmd-color-surface);
+	background: var(--kmd-color-surface-raised);
 	border-bottom: 1px solid var(--kmd-color-border);
 	display: flex;
 	overflow-x: auto;
@@ -245,7 +247,12 @@ a.kmd-card:hover {
 	font-size: var(--kmd-fs-sm);
 	font-weight: var(--kmd-fw-ui);
 	padding: var(--kmd-space-2) var(--kmd-space-4);
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
 	white-space: nowrap;
+
+	&:hover {
+		color: var(--kmd-color-text);
+	}
 
 	&[aria-selected="true"] {
 		border-bottom-color: var(--kmd-color-accent);
@@ -302,6 +309,7 @@ a.kmd-card:hover {
 	justify-content: space-between;
 	list-style: none;
 	padding: var(--kmd-space-4);
+	transition: background-color var(--kmd-duration-micro) var(--kmd-ease);
 	width: 100%;
 
 	&::-webkit-details-marker {
@@ -461,20 +469,20 @@ a.kmd-card:hover {
 	padding: 0.2em 0.6em;
 
 	&--get {
-		background: #12a150;
+		background: var(--kmd-color-success);
 	}
 
 	&--post {
-		background: #2f6bff;
+		background: var(--kmd-color-accent);
 	}
 
 	&--put,
 	&--patch {
-		background: #c77700;
+		background: var(--kmd-color-warning);
 	}
 
 	&--delete {
-		background: #d92d20;
+		background: var(--kmd-color-danger);
 	}
 }
 
@@ -510,10 +518,11 @@ a.kmd-card:hover {
 	display: flex;
 	gap: var(--kmd-space-2);
 	padding: var(--kmd-space-3) var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
+		box-shadow: var(--kmd-shadow-xs);
 	}
 
 	&__link {
@@ -651,10 +660,11 @@ a.kmd-card:hover {
 	color: var(--kmd-color-text);
 	display: block;
 	padding: var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
+		box-shadow: var(--kmd-shadow-xs);
 		color: var(--kmd-color-text);
 	}
 
@@ -704,6 +714,7 @@ a.kmd-card:hover {
 
 	&__link {
 		color: var(--kmd-color-text-muted);
+		transition: color var(--kmd-duration-micro) var(--kmd-ease);
 
 		&:hover {
 			color: var(--kmd-color-accent);
@@ -744,10 +755,11 @@ a.kmd-card:hover {
 	display: flex;
 	gap: var(--kmd-space-3);
 	padding: var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), transform var(--kmd-duration-micro) var(--kmd-ease);
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease), transform var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
+		box-shadow: var(--kmd-shadow-xs);
 		color: var(--kmd-color-text);
 		transform: translateY(-1px);
 	}
@@ -866,7 +878,7 @@ a.kmd-card:hover {
 }
 
 .kmd-feedback {
-	background: var(--kmd-color-surface);
+	background: var(--kmd-color-surface-raised);
 	border: 1px solid var(--kmd-color-border);
 	border-radius: var(--kmd-radius-md);
 	padding: var(--kmd-space-4);
@@ -908,7 +920,7 @@ a.kmd-card:hover {
 }
 
 .kmd-feedback__thanks {
-	color: var(--kmd-color-success);
+	color: var(--kmd-color-success-text);
 	font-size: var(--kmd-fs-sm);
 	margin: var(--kmd-space-3) 0 0;
 }
@@ -923,6 +935,10 @@ a.kmd-card:hover {
 	gap: var(--kmd-space-3);
 	padding: var(--kmd-space-8) var(--kmd-space-4);
 	text-align: center;
+
+	> svg {
+		color: var(--kmd-color-accent);
+	}
 
 	&__title {
 		color: var(--kmd-color-text);

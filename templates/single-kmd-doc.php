@@ -28,6 +28,7 @@
  * @var string                       $toc_rail_html         Rendered right rail.
  * @var string                       $related_html          Rendered related-articles section, or ''.
  * @var string                       $prev_next_html        Rendered prev/next pager.
+ * @var string                       $footer_html           Rendered "Powered by" footer.
  * @var string                       $search_modal_html     Rendered search modal.
  *
  * @package KMD\DocsPro
@@ -115,6 +116,9 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 		<?php echo $toc_rail_html; ?>
 	</div>
 </div>
+
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/footer.php; already fully escaped there. ?>
+<?php echo $footer_html; ?>
 
 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/search-modal.php; already fully escaped there. ?>
 <?php echo $search_modal_html; ?>

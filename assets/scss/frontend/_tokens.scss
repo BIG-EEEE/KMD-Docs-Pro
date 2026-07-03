@@ -26,8 +26,25 @@
 	--kmd-color-success: #0a7a3c;
 	--kmd-color-warning: #a86400;
 	--kmd-color-danger: #d92d20;
+
+	// Text-on-surface variants (M11): identical to the base tokens in light
+	// mode; the dark-theme override below brightens them instead, since the
+	// base tokens must stay fixed for their other role as opaque badge
+	// backgrounds (see the dark-theme block's note).
+	--kmd-color-success-text: var(--kmd-color-success);
+	--kmd-color-warning-text: var(--kmd-color-warning);
+	--kmd-color-danger-text: var(--kmd-color-danger);
 	--kmd-color-code-bg: #0f1117;
 	--kmd-color-code-text: #e6e8ec;
+
+	// Elevation surfaces (M11): a step above --kmd-color-surface for content
+	// that sits "on top of" a surface that's already raised (nested cards,
+	// accordion/tabs headers, popovers) — keeps stacked panels from reading
+	// as flat, same-color blocks. --kmd-color-overlay is the fixed modal/
+	// drawer backdrop tint; it does not need a dark-mode override since its
+	// job (dimming whatever is beneath it) is identical in both themes.
+	--kmd-color-surface-raised: #eef0f3;
+	--kmd-color-overlay: rgb(15 17 23 / 50%);
 
 	// Typography
 	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
@@ -54,6 +71,12 @@
 	--kmd-fw-heading: 600;
 	--kmd-fw-emphasis: 700;
 
+	// Letter-spacing (M11): a shared "tight" value for large display
+	// headings, so every hero/title-scale element tracks identically instead
+	// of each component hardcoding its own em value.
+	--kmd-ls-tight: -0.02em;
+	--kmd-ls-wide: 0.04em;
+
 	// Spacing scale
 	--kmd-space-1: 0.25rem;
 	--kmd-space-2: 0.5rem;
@@ -68,16 +91,20 @@
 	--kmd-radius-sm: 4px;
 	--kmd-radius-md: 8px;
 	--kmd-radius-lg: 12px;
+	--kmd-radius-xl: 16px;
 	--kmd-radius-full: 999px;
+	--kmd-shadow-xs: 0 1px 1px rgb(16 24 40 / 4%);
 	--kmd-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
 	--kmd-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
 	--kmd-shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
+	--kmd-shadow-xl: 0 24px 56px rgb(16 24 40 / 16%);
 
 	// Motion
 	--kmd-duration-micro: 120ms;
 	--kmd-duration-default: 200ms;
 	--kmd-duration-entrance: 320ms;
 	--kmd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--kmd-ease-out: cubic-bezier(0, 0, 0.2, 1);
 
 	// Layout
 	--kmd-sidebar-width: 280px;
@@ -93,15 +120,29 @@
 [data-kmd-theme="dark"] {
 	--kmd-color-bg: #0f1117;
 	--kmd-color-surface: #171a21;
+	--kmd-color-surface-raised: #1d212b;
 	--kmd-color-border: #262b34;
 	--kmd-color-text: #e6e8ec;
 	--kmd-color-text-muted: #9aa4b2;
 	--kmd-color-accent: #5b8bff;
 	--kmd-color-accent-hover: #7aa2ff;
 	--kmd-color-accent-contrast: #0f1117;
+
+	// M11: --kmd-color-success/warning/danger stay fixed across themes
+	// because they also serve as opaque *backgrounds* with white text (API
+	// method badges) — brightening them for dark-mode text contrast would
+	// undermine white-on-badge contrast instead. The *-text variants below
+	// are for text-on-surface usage (callout icons, tinted badge text,
+	// feedback state) and are what actually needs a brighter dark-mode
+	// value, mirroring the M10 note in :root but in the opposite direction.
+	--kmd-color-success-text: #4ade80;
+	--kmd-color-warning-text: #fbbf24;
+	--kmd-color-danger-text: #f87171;
+	--kmd-shadow-xs: 0 1px 1px rgb(0 0 0 / 16%);
 	--kmd-shadow-sm: 0 1px 2px rgb(0 0 0 / 24%);
 	--kmd-shadow-md: 0 4px 16px rgb(0 0 0 / 32%);
 	--kmd-shadow-lg: 0 16px 40px rgb(0 0 0 / 40%);
+	--kmd-shadow-xl: 0 28px 64px rgb(0 0 0 / 48%);
 }
 
 // Appearance "Spacing density" setting (M6) — scales the two space tokens

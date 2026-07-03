@@ -97,8 +97,9 @@ final class DocumentMetaBox implements Bootable {
 
 		?>
 		<p>
-			<label for="kmd_doc_icon"><?php esc_html_e( 'Icon (dashicon slug)', 'kmd-docs-pro' ); ?></label>
+			<label for="kmd_doc_icon"><?php esc_html_e( 'Icon', 'kmd-docs-pro' ); ?></label>
 			<input type="text" id="kmd_doc_icon" name="kmd_doc_icon" class="widefat" value="<?php echo esc_attr( $icon ); ?>" />
+			<span class="description"><?php esc_html_e( 'A sprite icon name shown next to this document in cards and navigation, e.g. "book", "code", "terminal", "server".', 'kmd-docs-pro' ); ?></span>
 		</p>
 		<p>
 			<label>

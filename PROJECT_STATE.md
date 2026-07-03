@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-08 (end of M10).
+> **Last updated:** 2026-07-08 (end of M11).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.11.0` |
-| Current milestone | **M10 — Accessibility, Internationalization & Enterprise Readiness** ✅ complete |
-| Next milestone | M11 — Premium UI Beautification (per the M10 brief); the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
-| DB schema version | `4` (unchanged this milestone — M10 was a hardening pass, no schema change) |
+| Current version | `0.12.0` |
+| Current milestone | **M11 — Premium UI, UX & Visual Design System** ✅ complete |
+| Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
+| DB schema version | `4` (unchanged this milestone — M11 was a visual-design pass, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -31,8 +31,8 @@
 | M8 | Navigation Intelligence & Version Management | ✅ Complete |
 | M9 | Enterprise Performance, Scalability & Production Optimization | ✅ Complete |
 | M10 | Accessibility, Internationalization & Enterprise Readiness | ✅ Complete |
-| M11 | Premium UI Beautification | ⏭️ Next |
-| M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⬜ Planned |
+| M11 | Premium UI, UX & Visual Design System | ✅ Complete |
+| M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
 > the next placeholder milestone into something else), this M9 brief
@@ -42,7 +42,7 @@
 > static `ROADMAP.md` template; this file is kept in sync with reality, not
 > the template.
 
-## What exists now (M1 through M9)
+## What exists now (M1 through M11)
 
 The plugin boots through a dependency-injection container and a two-phase
 service-provider system (M1), has a working documentation data layer (M2),
@@ -459,6 +459,33 @@ existing shortcodes (M5):
   `search_results` pool, replacing a cache key with no real invalidation
   hook at all with one `CacheInvalidator` now correctly flushes on
   document/taxonomy changes.
+- **Premium UI, UX & Visual Design System (M11)**: a visual-polish pass
+  across the whole reader and admin — no architecture changes. New design
+  tokens (`--kmd-shadow-xs/-xl`, `--kmd-radius-xl`, `--kmd-color-surface-raised`,
+  `--kmd-color-overlay`, `--kmd-ease-out`, `--kmd-ls-tight`/`-wide`) extend the
+  M3/M6 token system rather than replacing it. A real, previously-shipped gap
+  was fixed: the reader's sidebar header and browser-tab title were sourced
+  from `config/app.php`'s `app.name` (the plugin's own brand string, "KMD Docs
+  Pro") instead of a site-configurable value; a new `documentation_title`
+  General setting (default "Documentation") now drives `RenderingProvider`'s
+  `$site_name` instead. A permanent "Powered by KMD Docs Pro" footer
+  (`templates/partials/footer.php`, linking to
+  `https://kwesimooredigital.com/kmd-docs-pro`) now renders on every reader
+  page — intentionally not gated by any setting. Every remaining frontend
+  Dashicon usage (document/nav-item icon fields, previously rendered as
+  `<span class="dashicons {slug}">`, which only ever painted for logged-in
+  users whose admin bar happened to load the Dashicons stylesheet — anonymous
+  readers saw nothing) was replaced with the plugin's own SVG sprite via a
+  new `Support\IconHelper::render()` helper; the icon meta/block fields are
+  now documented as sprite icon names rather than dashicon slugs. Dark mode
+  got its own `--kmd-color-success-text`/`-warning-text`/`-danger-text`
+  tokens — the base `--kmd-color-success`/`-warning`/`-danger` tokens stay
+  fixed across themes because they also serve as opaque API-method-badge
+  backgrounds with white text; brightening them for dark-mode text contrast
+  (the same problem M10 solved for light mode, in reverse) would have broken
+  that white-on-badge contrast instead. The content/TOC grid is now capped
+  and centered above a 1600px viewport so it doesn't stretch edge-to-edge on
+  ultrawide monitors.
 
 ## What does NOT exist yet
 
@@ -657,8 +684,9 @@ later milestones.
   clone/compare admin-post round-trip were never exercised against a real
   `kmd_doc` post table — only their pure logic was. State this plainly
   rather than claiming the UI was clicked through.
-- No PHPUnit test suite exists yet (`tests/` is not created) — that is M11's
-  scope per ROADMAP.md, unchanged by this milestone.
+- No PHPUnit test suite exists yet (`tests/` is not created) — M11 was a
+  visual-design milestone with no test-infrastructure scope; still open for
+  a future milestone per ROADMAP.md.
 
 ## Known follow-ups
 
@@ -676,6 +704,13 @@ later milestones.
   Builder) to logical properties or an explicit `[dir="rtl"]` rule — the
   remaining, lower-impact physical properties scattered through
   `_media.scss`/`_code.scss`/`_cards.scss` were not exhaustively swept.
+- **M11**: wp-admin has no RTL logical-property coverage at all (unlike the
+  reader frontend's M10 pass) — deferred, since WP admin's own RTL stylesheet
+  already handles the chrome around this plugin's admin pages, and auditing
+  this plugin's own admin SCSS for RTL was judged out of scope for a "polish,
+  don't redesign" milestone. `_media.scss`'s remaining physical left/right
+  properties (video controls, lightbox, gallery) were likewise left as-is,
+  same call as M10's.
 - Provide `phpcs.xml.dist` / `phpstan.neon.dist` if not already present, and
   wire CI to run lint + analyse + test on push. `phpstan-bootstrap.php` must
   stay in sync with the `define()` calls in `kmd-docs-pro.php` if the

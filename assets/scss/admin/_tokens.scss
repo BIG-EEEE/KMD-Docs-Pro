@@ -16,6 +16,11 @@
 	--kmd-color-success: #0a7a3c;
 	--kmd-color-warning: #a86400;
 	--kmd-color-danger: #d92d20;
+
+	// M11: a step above --kmd-color-surface for nested/raised panels (see the
+	// matching note in frontend/_tokens.scss) and the fixed modal backdrop tint.
+	--kmd-color-surface-raised: #eef0f3;
+	--kmd-color-overlay: rgb(15 17 23 / 50%);
 	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
 	--kmd-font-code: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;
 	--kmd-fs-xs: 0.75rem;
@@ -37,11 +42,16 @@
 	--kmd-radius-sm: 4px;
 	--kmd-radius-md: 8px;
 	--kmd-radius-lg: 12px;
+	--kmd-radius-xl: 16px;
 	--kmd-radius-full: 999px;
+	--kmd-shadow-xs: 0 1px 1px rgb(16 24 40 / 4%);
 	--kmd-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
 	--kmd-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
+	--kmd-shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
+	--kmd-duration-micro: 120ms;
 	--kmd-duration-default: 200ms;
 	--kmd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--kmd-ease-out: cubic-bezier(0, 0, 0.2, 1);
 	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent);
 
 	color: var(--kmd-color-text);

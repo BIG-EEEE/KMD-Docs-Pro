@@ -81,6 +81,7 @@
 .kmd-nav-builder__move {
 	color: var(--kmd-color-text-muted);
 	flex-shrink: 0;
+	transition: color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		color: var(--kmd-color-accent);

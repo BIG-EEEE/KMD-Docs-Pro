@@ -4,7 +4,7 @@
 .kmd-doc__title {
 	font-size: var(--kmd-fs-fluid-3xl);
 	font-weight: var(--kmd-fw-heading);
-	letter-spacing: -0.02em;
+	letter-spacing: var(--kmd-ls-tight);
 	line-height: var(--kmd-lh-heading);
 	margin: 0 0 var(--kmd-space-3);
 }
@@ -12,6 +12,7 @@
 .kmd-doc__excerpt {
 	color: var(--kmd-color-text-muted);
 	font-size: var(--kmd-fs-lg);
+	line-height: 1.55;
 	margin: 0 0 var(--kmd-space-6);
 	max-width: 65ch;
 }
@@ -60,6 +61,7 @@
 	h2 {
 		border-top: 1px solid var(--kmd-color-border);
 		font-size: var(--kmd-fs-fluid-2xl);
+		letter-spacing: var(--kmd-ls-tight);
 		margin: var(--kmd-space-7) 0 var(--kmd-space-4);
 		padding-top: var(--kmd-space-5);
 	}
@@ -87,8 +89,8 @@
 		color: var(--kmd-color-text-muted);
 		display: inline-flex;
 		height: 1.4em;
+		inset-inline-start: -1.4em;
 		justify-content: center;
-		left: -1.4em;
 		opacity: 0;
 		position: absolute;
 		top: 0.15em;
@@ -139,7 +141,7 @@
 
 	ul,
 	ol {
-		padding-left: 1.5em;
+		padding-inline-start: 1.5em;
 
 		li + li {
 			margin-top: var(--kmd-space-2);
@@ -152,14 +154,20 @@
 	}
 
 	blockquote {
-		border-left: 3px solid var(--kmd-color-accent);
+		background: color-mix(in srgb, var(--kmd-color-accent) 5%, transparent);
+		border-inline-start: 3px solid var(--kmd-color-accent);
+		border-radius: 0 var(--kmd-radius-sm) var(--kmd-radius-sm) 0;
 		color: var(--kmd-color-text-muted);
-		margin-left: 0;
-		padding: var(--kmd-space-1) var(--kmd-space-5);
+		margin-inline-start: 0;
+		padding: var(--kmd-space-3) var(--kmd-space-5);
 
 		p:last-child {
 			margin-bottom: 0;
 		}
+	}
+
+	[dir="rtl"] & blockquote {
+		border-radius: var(--kmd-radius-sm) 0 0 var(--kmd-radius-sm);
 	}
 
 	hr {
@@ -175,6 +183,7 @@
 	img,
 	video {
 		border-radius: var(--kmd-radius-md);
+		box-shadow: var(--kmd-shadow-sm);
 	}
 
 	figure {
@@ -206,7 +215,7 @@
 		td {
 			border-bottom: 1px solid var(--kmd-color-border);
 			padding: var(--kmd-space-2) var(--kmd-space-3);
-			text-align: left;
+			text-align: start;
 			white-space: nowrap;
 		}
 

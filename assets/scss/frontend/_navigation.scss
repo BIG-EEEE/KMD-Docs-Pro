@@ -32,6 +32,7 @@
 	font-weight: var(--kmd-fw-ui);
 	padding-block: 0.3em;
 	padding-inline: 1.8em 1.5em;
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
@@ -103,7 +104,7 @@
 	align-items: center;
 	background: var(--kmd-color-bg);
 	border-radius: var(--kmd-radius-full);
-	color: var(--kmd-color-success);
+	color: var(--kmd-color-success-text);
 	display: flex;
 	inset-inline-end: var(--kmd-space-3);
 	justify-content: center;

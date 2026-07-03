@@ -74,7 +74,7 @@ final class RedirectManagerPage extends AbstractAdminPage implements Bootable {
 		<section class="kmd-card">
 			<h2><?php esc_html_e( 'Existing Redirects', 'kmd-docs-pro' ); ?></h2>
 			<?php if ( array() === $batch['items'] ) : ?>
-				<p><?php esc_html_e( 'No redirects yet.', 'kmd-docs-pro' ); ?></p>
+				<p class="kmd-empty-state kmd-empty-state--inline"><?php esc_html_e( 'No redirects yet.', 'kmd-docs-pro' ); ?></p>
 			<?php else : ?>
 				<table class="widefat striped">
 					<thead>

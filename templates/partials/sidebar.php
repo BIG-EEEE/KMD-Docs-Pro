@@ -29,6 +29,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\IconHelper;
+
 $kmd_home_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 
 // Recursively render one level of the nav tree. $nodes: tree nodes at this
@@ -83,7 +85,7 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 			esc_url( '' !== $node['url'] ? $node['url'] : '#' ),
 			$is_current ? ' aria-current="page"' : '',
 			$is_external ? ' target="_blank" rel="noopener noreferrer"' : '',
-			'' !== $node['icon'] ? '<span class="dashicons ' . esc_attr( $node['icon'] ) . '" aria-hidden="true"></span>' : '',
+			'' !== $node['icon'] ? '<span class="kmd-sidebar__link-icon">' . IconHelper::render( $node['icon'], 14 ) . '</span>' : '',
 			esc_html( $node['label'] )
 		);
 
