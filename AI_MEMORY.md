@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-04 (end of M8).
+> **Last updated:** 2026-07-06 (end of M9).
 
 ## Hard rules (never violate)
 
@@ -829,6 +829,102 @@
     reordering also has a keyboard-operable move-up/move-down button pair,
     so only re-nesting requires a pointer.
 
+- **[D-030] Milestone M9 — Enterprise Performance, Scalability & Production
+  Optimization.** Key calls made turning M1–M8's working implementation
+  into an enterprise-scale (10,000–100,000+ document) production system:
+  - **New subnamespace is `Services\Caching`, not `Services\Cache`.**
+    The obvious name collided with the pre-existing `Services\Cache`
+    object-cache wrapper class — a class in namespace `KMD\DocsPro\Services\Cache`
+    can't cleanly `use KMD\DocsPro\Services\Cache;` (the bare `Cache` type
+    hint would resolve relative to the *current* namespace,
+    `KMD\DocsPro\Services\Cache\Cache`, which doesn't exist). Caught during
+    initial implementation, before any file was wired into a provider —
+    renamed the whole subtree to `Services\Caching` rather than aliasing
+    every reference to the old `Cache` class across four new files.
+  - **Cache pool invalidation uses a per-pool "epoch" counter, not literal
+    key deletion.** WordPress's `wp_cache_*()` API has no "delete every
+    key matching a prefix" primitive. `CacheManager` stamps every key with
+    the pool's current epoch (stored in one option,
+    `cache_pool_epochs`); `flush_pool()` just increments it, orphaning
+    every previously-built key in O(1) — the standard technique for
+    prefix-style invalidation against a backend that can't enumerate its
+    own keys. There is deliberately no `sidebar` pool — the sidebar
+    partial is a pure function of `nav_tree` plus view-only parameters,
+    so caching it separately would duplicate the same data at two layers.
+  - **One rule enforces "never cache personalized or security-sensitive
+    data" for the entire caching layer at once, instead of per call
+    site.** `CacheManager::remember()` bypasses the cache completely
+    (always recomputes, never reads or writes) whenever the current user
+    can `edit_kmd_docs` (i.e. can see drafts/hidden documents). Simpler
+    and safer than asking every one of the ~6 call sites (navigation,
+    breadcrumbs, related content, TOC, full-page render, icon sprite) to
+    make its own judgment call about what's safe to cache for whom.
+  - **`RenderCache` caches the complete page HTML, and nothing else does
+    HTML-level caching.** By the time a full-page render would run, every
+    expensive input (heading/TOC processing, nav tree, breadcrumbs,
+    related content) has already gone through its own `CacheManager` data
+    cache — caching the final assembled string *again* at a second layer
+    (e.g. a separate sidebar-fragment cache) would just be the same data
+    cached twice. Only the full page is cached as HTML; everything
+    upstream of it is cached as data.
+  - **The job queue is built on WP-Cron + a new `kmd_docs_jobs` table, not
+    Action Scheduler.** Action Scheduler is the de facto standard for this
+    exact problem in the WordPress plugin ecosystem, but it is a
+    third-party dependency and DEPENDENCIES.md's policy is "minimal
+    runtime deps, prefer WordPress core APIs, justify anything else" — a
+    custom table + a 1-minute custom cron schedule (core's shortest
+    built-in is hourly) satisfies every brief requirement (retries,
+    progress tracking, batching, cron execution, cancellation) without
+    adding a dependency. Documented tradeoff: no true distributed lock
+    (`JobRepository::claim_batch()` is claim-then-verify, not
+    `SELECT ... FOR UPDATE SKIP LOCKED`, since MySQL/MariaDB versions
+    still in support don't reliably have that), and jobs only run on the
+    next cron tick, never immediately — both in KNOWN_LIMITATIONS.md.
+  - **A job handler returning `done: false` + `next_payload` causes
+    `BackgroundProcessor` to enqueue one more job of the same type, rather
+    than the queue itself understanding pagination.** This is how
+    `SearchIndexer::reindex_batch()` (extracted from what used to be
+    `reindex_all()`'s inline loop) becomes both the synchronous "Rebuild
+    Index Now" path (`reindex_all()` just drives it to completion in a
+    `do...while`) and the queued, self-chaining `search_reindex_batch` job
+    type — one method, two callers, no duplicated batching logic.
+  - **`SearchIndexRepository::META_INDEXED_AT` is the single source of
+    truth for the "when was this document last indexed" bookkeeping meta
+    key** — moved there (a public const) from what was originally a
+    private const on `SearchIndexer`, because `SearchMaintenanceService`'s
+    `find_stale()` query (in the repository, comparing `post_modified_gmt`
+    against this meta via one `LEFT JOIN`) needs the same literal string
+    the indexer writes; duplicating the string in two files would risk
+    drift (hard rule #3).
+  - **PHPStan's `literal-string` requirement for `$wpdb->prepare()`'s
+    first argument breaks under raw property interpolation, even for a
+    WordPress core table-name property.** Writing
+    `"SELECT ... FROM {$wpdb->posts} p ..."` (interpolating a property
+    access) is NOT a `literal-string` to PHPStan, because the interpolated
+    part isn't a compile-time literal — even though `$wpdb->posts` is
+    just `"wp_posts"` at runtime. Fixed by using another `%i` placeholder
+    for the table name (passed as a normal `prepare()` argument) instead
+    of interpolating it directly — the same fix applied everywhere this
+    session touched a raw SQL join against `wp_posts`/`wp_postmeta`/
+    `wp_options` (`SearchIndexRepository::orphaned_doc_ids()`/
+    `stale_document_ids()`, `RedirectRepository::orphaned()`,
+    `MaintenanceRepository::expired_transient_keys()`).
+  - **A real, pre-shipped bug was caught again in the exact same class as
+    M8's Uninstaller gap: `Uninstaller.php` needed manual updating for the
+    new M0004 migration.** Because migrations are injected directly into
+    `Uninstaller` (never routed through the `Migrator` during an uninstall
+    request — see D-014), adding a migration is not automatically picked
+    up; every future migration must be added to `Uninstaller`'s
+    constructor and `uninstall()` body by hand. Fixed this session before
+    it shipped; flagged here so it's checked proactively for M10+ rather
+    than caught after the fact a third time.
+  - **`ToolsPage`'s "Clear Caches" action now calls
+    `CacheManager::flush_all()` instead of `Cache::flush_group()`
+    directly** — the one existing call site this milestone's new caching
+    layer needed to touch, so "clear caches" actually clears every M9 pool
+    (including the new full-page render cache), not just the raw object
+    cache group it flushed before pools existed.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -887,7 +983,20 @@ same pattern, for a PDF's page count). **New in M8**:
 `kmd_docs_pro/document/breadcrumb` ancestor-only filter),
 `kmd_docs_pro/related/frequently_read_together` (list<Document>, Document
 $document, int $limit — `Services\RelatedContentService`'s co-view-tracking
-integration seam, empty by default).
+integration seam, empty by default). **New in M9**:
+`kmd_docs_pro/cache/hit`/`/cache/miss` (string $pool, string $key —
+`CacheManager` developer instrumentation), `kmd_docs_pro/cache/invalidated`
+(string $pool — after `flush_pool()`), `kmd_docs_pro/queue/job_dispatched`
+(int $id, string $type), `kmd_docs_pro/queue/job_completed` (int $id,
+string $type), `kmd_docs_pro/queue/job_failed` (int $id, string $type,
+string $message), `kmd_docs_pro/maintenance/cleanup_completed` (array
+$result — after `DatabaseMaintenanceService::run_cleanup()`),
+`kmd_docs_pro/render/timing` (string $label, float $elapsed_ms — only
+fires when `debug_profiling_enabled` is on), `kmd_docs_pro/version_group/changed`
+(no args — fires after any version-group mutation, consumed by
+`CacheInvalidator`), `kmd_docs_pro/navigation/overrides_saved` (string
+$version_slug — fires after `NavigationBuilder::save_tree()`/`delete_tree()`,
+consumed by `CacheInvalidator`).
 
 ## Media Framework cheat-sheet (M7)
 
@@ -965,6 +1074,52 @@ integration seam, empty by default).
   sidebar heading nodes, related articles, continue-reading, reading-
   complete badge), `assets/scss/admin/_navigation-builder.scss`.
 
+## Performance & Scalability cheat-sheet (M9)
+
+- `inc/Services/Caching/{CacheKeys,CacheManager,CacheInvalidator,RenderCache}.php` —
+  namespace `Services\Caching` (NOT `Services\Cache` — collides with the
+  existing `Services\Cache` class, see D-030). `CacheManager::remember(pool,
+  suffix, callback, ?ttl)` is the one method almost everything calls;
+  `flush_pool(pool)`/`flush_all()` invalidate via an epoch bump, not literal
+  key deletion. Nine pools, all as `CacheKeys::POOL_*` constants — no
+  `sidebar` pool (covered by `nav_tree`, see D-030).
+- `CacheInvalidator::register_hooks()` (called from `CacheProvider::boot()`)
+  is the ONLY place that maps "what changed" to "which pools flush" — add a
+  new invalidation rule there, never inline in the service that changed.
+- `RenderCache::remember_page(suffix, callback)` — full-page HTML cache,
+  gated by the `render_cache_enabled` setting; `CacheManager`'s own
+  "never cache for an editor" rule still applies underneath.
+- `inc/Models/Job.php`, `inc/Repositories/JobRepository.php` — the
+  `kmd_docs_jobs` table (migration `M0004_CreateJobsQueueTable`, DB version
+  4). `claim_batch()`/`mark_completed()`/`mark_failed()`/`cancel()`/`retry()`.
+- `inc/Services/Queue/{QueueService,JobHandlerRegistry,BackgroundProcessor}.php` —
+  `QueueService::dispatch(type, payload, opts)` is the only enqueue API
+  other code should call. Built-in handler types registered by
+  `Core\Providers\QueueProvider`: `search_reindex_batch`,
+  `search_index_document`, `cache_warm`, `db_maintenance`. A handler
+  returning `['done' => false, 'next_payload' => [...]]` self-chains.
+- `Services\SearchIndexer::reindex_batch( int $offset, ?int $batch_size )` —
+  one page of a reindex; `reindex_all()` loops it synchronously,
+  `search_reindex_batch` loops it across cron ticks. `SearchIndexRepository::META_INDEXED_AT`
+  is the shared bookkeeping-meta key constant (writer: `SearchIndexer::index_document()`;
+  reader: `SearchMaintenanceService::find_stale()` via `SearchIndexRepository::stale_document_ids()`).
+- `inc/Services/Maintenance/{DatabaseMaintenanceService,OptimizationService,QueryProfiler}.php` +
+  `inc/Repositories/MaintenanceRepository.php` — `run_cleanup()`/`preview()`/
+  `table_stats()`, `recommendations()`, `summary()` (query timing, needs
+  `SAVEQUERIES` + `debug_profiling_enabled` both true).
+- 3 new providers, no ordering constraint (lazy resolution, see D-030):
+  `CacheProvider`, `QueueProvider` (owns the `kmd_docs_pro_minutely` cron
+  schedule + `QueueProvider::CRON_HOOK`), `MaintenanceProvider` (owns the
+  daily cron + `MaintenanceProvider::CRON_HOOK`) — both cron hooks are in
+  `Deactivator::SCHEDULED_HOOKS`.
+- `Admin\HealthPage` gained Recommendations/Cache/Search/Database/
+  Rendering/Background Jobs sections and 3 new `admin_post` actions (job
+  cancel/retry, run-maintenance-now) — same capability+nonce guard pattern
+  every other admin page uses.
+- `Support\Timer::measure(callback)` — generic timing utility, used by
+  `RenderingProvider::timed_render()` to fire `kmd_docs_pro/render/timing`
+  only when `debug_profiling_enabled` is on.
+
 ## Container cheat-sheet
 
 - `singleton(id, factory?)`, `bind(id, factory?)`, `instance(id, object)`,
@@ -974,7 +1129,7 @@ integration seam, empty by default).
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M8)
+## Folder tree (M9)
 
 ```
 kmd-docs-pro/
@@ -982,7 +1137,7 @@ kmd-docs-pro/
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2; M5: analyse script passes --memory-limit=1G)
-├── package.json              # Vite/TS/SCSS build tooling (v0.9.0)
+├── package.json              # Vite/TS/SCSS build tooling (v0.10.0)
 ├── vite.config.js            # M6: +admin/admin-style entries; wordpressExternals() Rollup plugin (M5, unrelated to the admin bundle) externalizes @wordpress/* against window.wp.*
 ├── .phpcs.xml / .phpstan.neon      # unchanged this milestone — inc/Core/Providers/NavigationProvider.php and every new M8 class are already covered by the existing `inc` path in both
 ├── config/
@@ -1039,11 +1194,14 @@ kmd-docs-pro/
     │   │   ├── AdminProvider.php      # M6 — rewritten: registers AdminMenu/SettingsPage/ToolsPage hooks, admin bundle enqueue policy, wp_enqueue_media() on the Settings screen
     │   │   ├── RestProvider.php       # REST namespace + route seam
     │   │   ├── HealthProvider.php     # M6: +6 checks (database_tables, search_index, permalinks, uploads_writable, scheduled_events, rest_api)
-    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027)
+    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   │   ├── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
     │   │   ├── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
-    │   │   └── NavigationProvider.php # M8 — binds all 8 new Navigation/Version services, registers the kmd_version query var, resolves redirects on template_redirect (gated on is_404())
+    │   │   ├── NavigationProvider.php # M8 — binds all 8 Navigation/Version services, registers the kmd_version query var, resolves redirects on template_redirect (gated on is_404())
+    │   │   ├── CacheProvider.php      # M9 — new: binds CacheManager/RenderCache/CacheInvalidator, registers CacheInvalidator's hooks
+    │   │   ├── QueueProvider.php      # M9 — new: binds queue services, registers the kmd_docs_pro_minutely cron schedule + every built-in job handler
+    │   │   └── MaintenanceProvider.php # M9 — new: binds maintenance services, registers the daily cleanup/repair cron
     │   └── Lifecycle/
     │       ├── Installer.php          # idempotent install
     │       ├── Activator.php          # activation hook
@@ -1056,21 +1214,25 @@ kmd-docs-pro/
     │   └── Migrations/
     │       ├── M0001_CreateVersionsTable.php
     │       ├── M0002_CreateSearchIndexTable.php   # schema since M2; SearchIndexer (M4) is the first code to actually write to it
-    │       └── M0003_CreateNavigationTables.php   # M8 — kmd_docs_version_groups + kmd_docs_redirects (DB version 3)
+    │       ├── M0003_CreateNavigationTables.php   # M8 — kmd_docs_version_groups + kmd_docs_redirects (DB version 3)
+    │       └── M0004_CreateJobsQueueTable.php     # M9 — kmd_docs_jobs (DB version 4)
     ├── Models/                        # M2 — immutable value objects
     │   ├── Document.php                # M4: +keywords()/aliases()
     │   ├── DocCategory.php
     │   ├── DocVersion.php              # per-document content snapshot (M2) — distinct from VersionGroup (M8), see D-029
     │   ├── SearchHit.php               # M4 — ranked search result value object
     │   ├── VersionGroup.php            # M8 — a named documentation stream (slug/label/status/is_default/sort_order)
-    │   └── Redirect.php                # M8 — source_path → post|url target, status_code, hit_count
+    │   ├── Redirect.php                # M8 — source_path → post|url target, status_code, hit_count
+    │   └── Job.php                     # M9 — a queued unit of background work (type/status/payload/result/progress/attempts)
     ├── Repositories/                  # M2 — all persistence for one storage unit
     │   ├── DocumentRepository.php     # WP_Post/WP_Query, no raw SQL — M4: +keywords/aliases meta sync
     │   ├── CategoryRepository.php     # term API, no raw SQL
     │   ├── DocVersionRepository.php   # $wpdb->prepare() against kmd_docs_versions — M6: +count_all()/count_versioned_documents() (Dashboard version overview)
-    │   ├── SearchIndexRepository.php  # M4 — $wpdb->prepare() against kmd_docs_search_index — M8: +terms_for_document() (RelatedContentService's overlap-scoring seam)
+    │   ├── SearchIndexRepository.php  # M4 — $wpdb->prepare() against kmd_docs_search_index — M8: +terms_for_document(); M9: +orphaned_doc_ids()/stale_document_ids(), META_INDEXED_AT const
     │   ├── VersionGroupRepository.php # M8 — $wpdb->prepare() against kmd_docs_version_groups
-    │   └── RedirectRepository.php     # M8 — $wpdb->prepare() against kmd_docs_redirects
+    │   ├── RedirectRepository.php     # M8 — $wpdb->prepare() against kmd_docs_redirects — M9: +orphaned()
+    │   ├── JobRepository.php          # M9 — new: $wpdb->prepare() against kmd_docs_jobs, claim_batch()'s claim-then-verify pattern
+    │   └── MaintenanceRepository.php  # M9 — new: expired-transient discovery, custom-table row counts (wp_options/wp_posts/wp_postmeta reads)
     ├── Rest/                          # M2
     │   ├── AbstractController.php     # shared kmd_docs_pro/rest/permission/{route} filter
     │   ├── DocumentController.php     # M4: +keywords/aliases schema fields
@@ -1087,7 +1249,7 @@ kmd-docs-pro/
     │   ├── DashboardPage.php           # M6 — welcome panel, quick actions, 6 real-data widgets
     │   ├── SettingsPage.php            # M6 — generic tabbed settings form, one <form> for all 12 sections, field-type renderer
     │   ├── ToolsPage.php               # M6 — rebuild index / regenerate demo / clear caches / debug export
-    │   ├── HealthPage.php              # M6 — full Health registry table + environment info + optional REST route list
+    │   ├── HealthPage.php              # M6 — full Health registry table + environment info + optional REST route list — M9: +Recommendations/Cache/Search/Database/Rendering/Background Jobs sections, job cancel/retry + run-maintenance admin_post actions
     │   ├── ImportExportTool.php        # M6 — real JSON export/import of settings/categories/documents/versions
     │   ├── VersionsPage.php            # M8 — new: create/clone/archive/restore/set-default/delete/compare version groups
     │   ├── NavigationBuilderPage.php   # M8 — new: renders #kmd-nav-builder (drag-drop tree editor), save/reset admin-post handlers
@@ -1097,7 +1259,7 @@ kmd-docs-pro/
     │       ├── Contracts/SettingsSection.php   # slug()/label()/icon()/description()/fields()/custom_html()
     │       ├── AbstractSettingsSection.php      # default description()/custom_html() ('')
     │       ├── SettingsRegistry.php             # holds registered sections, field() cross-section lookup
-    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media (M7: +6 fields, 9 total), Navigation (M8: +6 fields, 12 total), Performance, Advanced, Developer, ImportExport
+    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media (M7: +6 fields, 9 total), Navigation (M8: +6 fields, 12 total), Performance (M9: +6 fields, 9 total), Advanced, Developer, ImportExport
     ├── Blocks/                        # M5 — Gutenberg block framework (ARCHITECTURE.md §7a)
     │   ├── Contracts/Block.php        # name()/metadata_path()/render()
     │   ├── AbstractBlock.php          # base class — protected const SLUG is the only per-block override needed for name()/metadata_path()
@@ -1119,22 +1281,28 @@ kmd-docs-pro/
     │   └── Nonces.php                 # namespaced nonces — M5: +url() (wp_nonce_url() wrapper, used by ShortcodeMigrationTool's/ImportExportTool's row/link actions)
     ├── Services/
     │   ├── Options.php                # prefixed options — M6: the safe leaf-dependency read path for HierarchyManager/DocumentService (see D-027)
-    │   ├── Cache.php                  # object cache wrapper
+    │   ├── Cache.php                  # object cache wrapper — the low-level primitive CacheManager (M9) builds on, unchanged itself
     │   ├── Transients.php             # transient wrapper
+    │   ├── Caching/                   # M9 — new: the Enterprise Caching Layer (namespace Services\Caching, not Services\Cache — see D-030)
+    │   │   ├── CacheKeys.php          # pool name constants + per-concern key-suffix builders
+    │   │   ├── CacheManager.php       # remember()/warm()/forget()/flush_pool()/flush_all(), epoch-stamped keys, "never cache for an editor" rule
+    │   │   ├── CacheInvalidator.php   # the ONE place every pool-invalidation rule lives (hook-driven)
+    │   │   └── RenderCache.php        # full-page HTML cache built on CacheManager (pool `render`)
     │   ├── AssetService.php           # Vite manifest → enqueue — M5: +register_entry()/register_style()
     │   ├── Health.php                 # health registry
     │   ├── SlugManager.php            # M2 — unique slugs via WP core collision detection
     │   ├── UrlManager.php             # M2 — permalink/edit/REST links
-    │   ├── HierarchyManager.php       # M2 — cached tree, breadcrumbs, prev/next — M6: hierarchy_cache_enabled gate via Options (not SettingsService, see D-027)
+    │   ├── HierarchyManager.php       # M2 — cached tree, breadcrumbs, prev/next — M6: hierarchy_cache_enabled gate via Options (not SettingsService, see D-027) — still caches via Cache directly, not migrated to CacheManager (M9)
     │   ├── DocumentService.php        # M2 — sanitized document CRUD orchestration — M6: documents_per_page/reading_speed_wpm via Options — M8: +RedirectService dep, auto-records a redirect on permalink change
     │   ├── CategoryService.php        # M2 — sanitized category CRUD orchestration
     │   ├── VersionManager.php         # M2 — snapshot-only per-document version foundation — unchanged M8 (distinct from VersionGroupService, see D-029)
     │   ├── RenderingService.php       # M3 — view-model/render/output filter pipeline
     │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script — M6: +9 Appearance/Branding token overrides, logo/favicon URLs, density/font-scale/typography, default_theme_mode
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
-    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time — popular()/recently_updated() reused as-is by M8's Related Content Engine
+    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly — M9: heading/TOC cache moved from raw Cache to CacheManager pool `toc` — popular()/recently_updated() reused as-is by M8's Related Content Engine
     │   ├── ShortcodeService.php       # M3 — registers 27 shortcode tags (M7: +5) — M6: SettingsService-backed defaults for code language/numbers/wrap, gallery columns/lazy-load, video autoplay-muted; M7: injects all 7 Media services, delegates video-provider detection to VideoService
-    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService
+    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService — M9: reindex_batch() extracted (one page at a time, self-chaining via the queue), stamps SearchIndexRepository::META_INDEXED_AT
+    │   ├── SearchMaintenanceService.php # M9 — new: find_stale()/find_orphaned()/repair()/stats() — the "stale index detection"/"automatic repair" layer
     │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads — M6: result-count/cache-ttl/history/highlighting via SettingsService
     │   ├── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
     │   ├── ShortcodeMigrator.php      # M5 — converts the 11 TAG_MAP shortcode tags to block-comment form, recursively; unlisted tags round-trip untouched
@@ -1151,11 +1319,19 @@ kmd-docs-pro/
     │   ├── VersionGroupService.php    # M8 — new: version-group CRUD, clone_version() (topological document duplication), compare() (clone-lineage-matched structural diff)
     │   ├── RedirectService.php        # M8 — new: redirect CRUD, find_for_path()/resolve_target_url() (fresh get_permalink() every hit), record_slug_change()
     │   ├── NavigationBuilder.php      # M8 — new: validated per-version override tree store (one Options key, navigation_overrides)
-    │   ├── NavigationService.php      # M8 — new: tree_for() — the sidebar's actual read path (override, else auto-generated + version-filtered)
-    │   ├── RelatedContentService.php  # M8 — new: related() (shared category/tag/indexed-term ranking), frequently_read_together() (hookable seam)
+    │   ├── NavigationService.php      # M8 — new: tree_for() — the sidebar's actual read path (override, else auto-generated + version-filtered) — M9: tree_for() result cached via CacheManager pool nav_tree
+    │   ├── RelatedContentService.php  # M8 — new: related() (shared category/tag/indexed-term ranking), frequently_read_together() (hookable seam) — M9: related() cached via CacheManager pool related
     │   ├── LinkAuditService.php       # M8 — new: scan() (internal links + Media Framework attachment refs), cached_results() (24h transient)
-    │   ├── BreadcrumbService.php      # M8 — new: items_for() — full trail assembly (Home/version/category/ancestors/current), breadcrumb.php now only renders it
-    │   └── ReadingHistoryService.php  # M8 — new: a 2-method settings gate only; the real history lives client-side (reading-history.ts)
+    │   ├── BreadcrumbService.php      # M8 — new: items_for() — full trail assembly (Home/version/category/ancestors/current), breadcrumb.php now only renders it — M9: items_for()'s assembly step cached via CacheManager pool breadcrumb
+    │   ├── ReadingHistoryService.php  # M8 — new: a 2-method settings gate only; the real history lives client-side (reading-history.ts)
+    │   ├── Queue/                     # M9 — new: the Background Processing Engine (WP-Cron-backed, no third-party queue dependency)
+    │   │   ├── QueueService.php       # dispatch()/cancel()/retry()/list()/counts() — the only enqueue API other code should call
+    │   │   ├── JobHandlerRegistry.php # maps a job `type` string to its handler callable
+    │   │   └── BackgroundProcessor.php # the cron-hooked consumer: claims a batch, runs handlers, retries with backoff
+    │   └── Maintenance/               # M9 — new: Database Optimization
+    │       ├── DatabaseMaintenanceService.php # run_cleanup()/preview()/table_stats()
+    │       ├── OptimizationService.php # recommendations() — turns raw signals into plain-English advice
+    │       └── QueryProfiler.php      # summary() — SAVEQUERIES + debug_profiling_enabled gated
     ├── Support/
     │   ├── Paths.php                  # filesystem paths (traversal-safe) — M5: +blocks() for block.json lookup
     │   ├── Urls.php                   # URL builder
@@ -1163,7 +1339,8 @@ kmd-docs-pro/
     │   ├── Request.php                # superglobal access
     │   ├── Response.php               # REST/JSON responses
     │   ├── Filesystem.php             # WP_Filesystem wrapper
-    │   └── IconSprite.php             # M6 — extracted from RenderingProvider's inline read; reused by every admin page + the reader templates
+    │   ├── IconSprite.php             # M6 — extracted from RenderingProvider's inline read; reused by every admin page + the reader templates — M9: contents also cached across requests via CacheManager, keyed on KMD_DOCS_PRO_VERSION
+    │   └── Timer.php                  # M9 — new: measure(callback) — generic timing utility, used by RenderingProvider's render-timing hook
     └── Helpers/
         └── functions.php             # kmd_docs_pro(), kmd_docs_pro_container()
 ```
@@ -1339,3 +1516,31 @@ kmd-docs-pro/
   If a future feature needs "what terms does this specific document have
   indexed," reuse this method rather than writing a third query shape
   against the same table.
+- **A new subnamespace that shares a name with an existing class in its
+  parent namespace will not autoload the way you expect.** `Services\Cache`
+  is a real class; a new subnamespace literally named `Services\Cache`
+  (for a set of cache-related classes) makes every bare `Cache` type-hint
+  *inside* those new files resolve relative to their own namespace
+  (`Services\Cache\Cache`, which doesn't exist) instead of the sibling
+  class one level up. Caught before it shipped this session — the fix was
+  renaming the subnamespace (`Services\Caching`), not aliasing every
+  reference. Check for this collision before naming any new subnamespace
+  after an existing class.
+- **PHPStan's `literal-string` requirement for `$wpdb->prepare()`'s query
+  argument breaks under string interpolation of a `$wpdb` property, even
+  though the property (e.g. `$wpdb->posts`) is always just a plain string
+  like `"wp_posts"` at runtime.** `"... FROM {$wpdb->posts} p ..."` is not
+  a `literal-string` to PHPStan. When joining against a WordPress core
+  table (`wp_posts`/`wp_postmeta`/`wp_options`) from inside a repository,
+  pass it as another `%i` `prepare()` argument instead of interpolating —
+  never `{$wpdb->posts}`/`. $wpdb->postmeta .` inline in the SQL string
+  itself, even though phpcs alone wouldn't catch it.
+- **`WordPress.NamingConventions.ValidHookName.UseUnderscores` fires on
+  every slash-named `kmd_docs_pro/...` hook in this codebase — this is
+  expected and has been true since M1, not a regression to fix.** The
+  `kmd_docs_pro/...` slash convention is the documented public hook
+  contract (HOOKS_REFERENCE.md); `composer lint`'s pass/fail bar is 0
+  errors, and this sniff only ever produces warnings. Don't rename an
+  existing hook or add underscore-only names to work around this warning
+  class — that would be a breaking change to the public contract for a
+  purely cosmetic linter preference.

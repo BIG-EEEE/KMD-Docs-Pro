@@ -16,14 +16,17 @@ use KMD\DocsPro\Core\Lifecycle\Uninstaller;
 use KMD\DocsPro\Core\Providers\AdminProvider;
 use KMD\DocsPro\Core\Providers\AssetProvider;
 use KMD\DocsPro\Core\Providers\BlocksProvider;
+use KMD\DocsPro\Core\Providers\CacheProvider;
 use KMD\DocsPro\Core\Providers\CoreProvider;
 use KMD\DocsPro\Core\Providers\DatabaseProvider;
 use KMD\DocsPro\Core\Providers\DocumentationProvider;
 use KMD\DocsPro\Core\Providers\FrontendProvider;
 use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
+use KMD\DocsPro\Core\Providers\MaintenanceProvider;
 use KMD\DocsPro\Core\Providers\MediaProvider;
 use KMD\DocsPro\Core\Providers\NavigationProvider;
+use KMD\DocsPro\Core\Providers\QueueProvider;
 use KMD\DocsPro\Core\Providers\RenderingProvider;
 use KMD\DocsPro\Core\Providers\RestProvider;
 use KMD\DocsPro\Core\Providers\SearchProvider;
@@ -67,14 +70,20 @@ final class Plugin {
 	 * `template_redirect` singular/archive takeover are mutually exclusive
 	 * conditions (a request is never both a 404 and a matched singular/
 	 * archive view), so whichever registers its callback first never
-	 * affects the other (AI_MEMORY.md D-029); then the remaining
-	 * core/feature/context providers.
+	 * affects the other (AI_MEMORY.md D-029). CacheProvider/QueueProvider/
+	 * MaintenanceProvider (M9) likewise have no ordering constraint — every
+	 * consumer resolves `Services\Caching\CacheManager`/
+	 * `Services\Queue\QueueService` lazily at read/write time, long after
+	 * every provider has registered and booted (the same lazy-resolution
+	 * reasoning as Media/Blocks/Navigation, AI_MEMORY.md D-030); then the
+	 * remaining core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
 	private const PROVIDERS = array(
 		LoggingProvider::class,
 		DatabaseProvider::class,
+		CacheProvider::class,
 		CoreProvider::class,
 		DocumentationProvider::class,
 		SearchProvider::class,
@@ -83,6 +92,8 @@ final class Plugin {
 		SettingsProvider::class,
 		MediaProvider::class,
 		NavigationProvider::class,
+		QueueProvider::class,
+		MaintenanceProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,
 		AdminProvider::class,

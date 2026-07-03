@@ -139,6 +139,33 @@ final class RedirectRepository {
 	}
 
 	/**
+	 * IDs of `post`-type redirects whose target post no longer exists — left
+	 * behind when a document a redirect points at is permanently deleted
+	 * (trashing keeps the post row, so only a hard delete orphans a
+	 * redirect). A `LEFT JOIN` against `wp_posts` keeps this one query
+	 * regardless of how many redirects exist (ROADMAP.md M9 "redirect
+	 * cleanup").
+	 *
+	 * @return list<int>
+	 */
+	public function orphaned( int $limit = 500 ): array {
+		$wpdb  = $this->wpdb;
+		$table = Schema::redirects_table( $wpdb->prefix );
+
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT r.id FROM %i r LEFT JOIN %i p ON p.ID = CAST(r.target_value AS UNSIGNED) WHERE r.target_type = %s AND p.ID IS NULL LIMIT %d',
+				$table,
+				$wpdb->posts,
+				'post',
+				$limit
+			)
+		);
+
+		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
+	}
+
+	/**
 	 * Build a Redirect from a raw `$wpdb` associative row.
 	 *
 	 * @param array<string, mixed> $row Raw database row.

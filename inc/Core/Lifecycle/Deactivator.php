@@ -25,7 +25,10 @@ final class Deactivator {
 	 *
 	 * @var list<string>
 	 */
-	private const SCHEDULED_HOOKS = array();
+	private const SCHEDULED_HOOKS = array(
+		'kmd_docs_pro/queue/process',
+		'kmd_docs_pro/maintenance/daily',
+	);
 
 	private LoggerInterface $logger;
 
@@ -40,7 +43,6 @@ final class Deactivator {
 	 * Handle deactivation.
 	 */
 	public function deactivate(): void {
-		// @phpstan-ignore-next-line foreach.emptyArray (SCHEDULED_HOOKS is intentionally empty until a later milestone schedules a cron job; this loop is the ready-made teardown for it).
 		foreach ( self::SCHEDULED_HOOKS as $hook ) {
 			wp_clear_scheduled_hook( $hook );
 		}

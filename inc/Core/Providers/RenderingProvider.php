@@ -16,6 +16,8 @@ use KMD\DocsPro\Database\Schema;
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Services\BreadcrumbService;
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\RenderCache;
 use KMD\DocsPro\Services\DocumentViewFactory;
 use KMD\DocsPro\Services\HeadingProcessor;
 use KMD\DocsPro\Services\HierarchyManager;
@@ -28,6 +30,7 @@ use KMD\DocsPro\Services\ThemeService;
 use KMD\DocsPro\Services\VersionGroupService;
 use KMD\DocsPro\Support\IconSprite;
 use KMD\DocsPro\Support\Paths;
+use KMD\DocsPro\Support\Timer;
 
 /**
  * The Reader Frontend (ROADMAP.md M3): owns the rendering pipeline bindings,
@@ -93,6 +96,24 @@ final class RenderingProvider extends AbstractServiceProvider {
 			return;
 		}
 
+		$html = self::timed_render(
+			$container,
+			'single:' . $doc->id(),
+			static fn (): string => $container->get( RenderCache::class )->remember_page(
+				CacheKeys::render_page( $doc->id(), $doc->date_modified(), $doc->version_group() ),
+				static fn (): string => self::build_single_html( $container, $doc )
+			)
+		);
+
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $html is the fully self-escaping single-kmd-doc template's own output (see its inline ignores); RenderCache only stores/replays this same string, it never alters it.
+	}
+
+	/**
+	 * Build the complete `single-kmd-doc` page HTML — the expensive body
+	 * {@see self::render_single()} caches for anonymous readers via
+	 * {@see RenderCache} (ROADMAP.md M9 "rendered document caching").
+	 */
+	private static function build_single_html( Container $container, Document $doc ): string {
 		$view     = $container->get( DocumentViewFactory::class )->for_document( $doc );
 		$renderer = $container->get( RenderingService::class );
 		$settings = $container->get( SettingsService::class );
@@ -151,14 +172,64 @@ final class RenderingProvider extends AbstractServiceProvider {
 			)
 		);
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fully self-escaping template (templates/single-kmd-doc.php); see its own inline ignores.
-		echo $renderer->render( 'single-kmd-doc', $view_model );
+		return $renderer->render( 'single-kmd-doc', $view_model );
 	}
 
 	/**
 	 * Render and emit the full documentation archive/home page.
 	 */
 	private static function render_archive( Container $container ): void {
+		$versions = $container->get( VersionGroupService::class );
+		$version  = self::active_version_slug( null, $versions );
+
+		$html = self::timed_render(
+			$container,
+			'archive:' . $version,
+			static fn (): string => $container->get( RenderCache::class )->remember_page(
+				CacheKeys::render_archive( $version ),
+				static fn (): string => self::build_archive_html( $container )
+			)
+		);
+
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $html is the fully self-escaping archive-kmd-doc template's own output (see its inline ignores); RenderCache only stores/replays this same string, it never alters it.
+	}
+
+	/**
+	 * Run a render callback, firing `kmd_docs_pro/render/timing` with its
+	 * elapsed time when the `debug_profiling_enabled` Performance setting is
+	 * on (ROADMAP.md M9 "Developer Instrumentation" / "render hooks") — a
+	 * no-op wrapper (just calls `$callback()`) otherwise, so this never adds
+	 * overhead on a site that hasn't opted in.
+	 *
+	 * @param callable():string $callback Render callback.
+	 */
+	private static function timed_render( Container $container, string $label, callable $callback ): string {
+		if ( ! (bool) $container->get( SettingsService::class )->get( 'debug_profiling_enabled', false ) ) {
+			return $callback();
+		}
+
+		$timed = Timer::measure( $callback );
+
+		/**
+		 * Fires after a full page render, when debug profiling is enabled.
+		 *
+		 * @param string $label      `single:{doc_id}` or `archive:{version}`.
+		 * @param float  $elapsed_ms Wall-clock milliseconds, including any
+		 *                           cached-fetch time (a cache hit reports a
+		 *                           near-zero value).
+		 */
+		do_action( 'kmd_docs_pro/render/timing', $label, $timed['elapsed_ms'] );
+
+		return $timed['result'];
+	}
+
+	/**
+	 * Build the complete documentation archive/home page HTML — the
+	 * expensive body {@see self::render_archive()} caches for anonymous
+	 * readers via {@see RenderCache} (ROADMAP.md M9 "rendered document
+	 * caching").
+	 */
+	private static function build_archive_html( Container $container ): string {
 		$documents = $container->get( DocumentViewFactory::class );
 		$hierarchy = $container->get( HierarchyManager::class );
 		$renderer  = $container->get( RenderingService::class );
@@ -174,8 +245,7 @@ final class RenderingProvider extends AbstractServiceProvider {
 			)
 		);
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fully self-escaping template (templates/archive-kmd-doc.php); see its own inline ignores.
-		echo $renderer->render( 'archive-kmd-doc', $view_model );
+		return $renderer->render( 'archive-kmd-doc', $view_model );
 	}
 
 	/**

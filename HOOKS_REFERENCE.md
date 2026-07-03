@@ -74,5 +74,23 @@ Types: **A** = action, **F** = filter.
 | Hook | Type | Args |
 |---|---|---|
 | `kmd_docs_pro/version_group/created` | A | `VersionGroup|null $version` — fires after `VersionGroupService::create()` |
+| `kmd_docs_pro/version_group/changed` | A | — fires after a version group is created, updated, archived, restored, made default, or deleted (M9, consumed by `Services\Caching\CacheInvalidator`) |
+| `kmd_docs_pro/navigation/overrides_saved` | A | `string $version_slug` — fires after `NavigationBuilder::save_tree()`/`delete_tree()` (M9, consumed by `CacheInvalidator`) |
 | `kmd_docs_pro/breadcrumb/items` | F | `list<array{label:string,url:string}> $items, Document $document` — the fully assembled trail `BreadcrumbService::items_for()` returns (Home → version → category → ancestors → current); richer than the pre-existing ancestor-only `kmd_docs_pro/document/breadcrumb` |
 | `kmd_docs_pro/related/frequently_read_together` | F | `list<Document> $documents, Document $document, int $limit` — empty until a co-view-tracking integration supplies data |
+
+## Caching / Background Jobs / Rendering (M9)
+| Hook | Type | Args |
+|---|---|---|
+| `kmd_docs_pro/cache/hit` | A | `string $pool, string $key` — fires on a `CacheManager` pool hit; developer instrumentation only |
+| `kmd_docs_pro/cache/miss` | A | `string $pool, string $key` — fires when a `CacheManager` pool entry is computed after a miss |
+| `kmd_docs_pro/cache/invalidated` | A | `string $pool` — fires after `CacheManager::flush_pool()` |
+| `kmd_docs_pro/queue/job_dispatched` | A | `int $id, string $type` — fires after `QueueService::dispatch()`/`retry()` enqueues a job |
+| `kmd_docs_pro/queue/job_completed` | A | `int $id, string $type` — fires after `BackgroundProcessor` runs a job's handler successfully |
+| `kmd_docs_pro/queue/job_failed` | A | `int $id, string $type, string $message` — fires on any failed attempt, whether re-queued for retry or permanently failed |
+| `kmd_docs_pro/maintenance/cleanup_completed` | A | `array{orphaned_search_rows:int,orphaned_redirects:int,expired_transients:int,completed_jobs_purged:int} $result` — fires after `DatabaseMaintenanceService::run_cleanup()` |
+| `kmd_docs_pro/render/timing` | A | `string $label, float $elapsed_ms` — fires after a full page render, only when the `debug_profiling_enabled` Performance setting is on |
+
+The existing `kmd_docs_pro/search/index_document` filter (M4) is unchanged and still fires for
+every `SearchIndexer::index_document()` call, whether it runs inline or from the
+`search_index_document` queued job.

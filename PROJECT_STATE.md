@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-04 (end of M8).
+> **Last updated:** 2026-07-06 (end of M9).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.9.0` |
-| Current milestone | **M8 — Navigation Intelligence & Version Management** ✅ complete |
-| Next milestone | M9 — REST API surface (Documents/Categories/Search now shipped; Versions/Navigation/Redirects/Settings/Feedback controllers remain — see "Known follow-ups") |
-| DB schema version | `3` (`kmd_docs_versions`, `kmd_docs_search_index`, `kmd_docs_version_groups`, `kmd_docs_redirects` — the latter two new this milestone) |
+| Current version | `0.10.0` |
+| Current milestone | **M9 — Enterprise Performance, Scalability & Production Optimization** ✅ complete |
+| Next milestone | M10 — REST API surface (Documents/Categories/Search now shipped; Versions/Navigation/Redirects/Settings/Media/Feedback controllers remain — see "Known follow-ups") |
+| DB schema version | `4` (`kmd_docs_versions`, `kmd_docs_search_index`, `kmd_docs_version_groups`, `kmd_docs_redirects`, `kmd_docs_jobs` — the last one new this milestone) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -29,18 +29,19 @@
 | M6 | Premium Admin Experience & Settings Engine | ✅ Complete |
 | M7 | Media & Asset Experience Platform | ✅ Complete |
 | M8 | Navigation Intelligence & Version Management | ✅ Complete |
-| M9 | REST API surface | ⏭️ Next |
-| M10+ | See ROADMAP.md | ⬜ Planned |
+| M9 | Enterprise Performance, Scalability & Production Optimization | ✅ Complete |
+| M10 | REST API surface | ⏭️ Next |
+| M11+ | See ROADMAP.md | ⬜ Planned |
 
-> **Milestone-numbering note**: as with M7 (whose brief redefined the
-> placeholder "M7 — Theme & Version Engines" into "Media & Asset Experience
-> Platform"), this M8 brief superseded `ROADMAP.md`/the prior snapshot's
-> placeholder "M8 — REST API surface." That work is real and still needed —
-> it now becomes M9. The live brief given at milestone time is always
-> authoritative over the static `ROADMAP.md` template; this file is kept in
-> sync with reality, not the template.
+> **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
+> the next placeholder milestone into something else), this M9 brief
+> superseded `ROADMAP.md`/the prior snapshot's placeholder "M9 — REST API
+> surface." That work is real and still needed — it now becomes M10. The
+> live brief given at milestone time is always authoritative over the
+> static `ROADMAP.md` template; this file is kept in sync with reality, not
+> the template.
 
-## What exists now (M1 through M8)
+## What exists now (M1 through M9)
 
 The plugin boots through a dependency-injection container and a two-phase
 service-provider system (M1), has a working documentation data layer (M2),
@@ -362,6 +363,69 @@ existing shortcodes (M5):
   `admin_post.php` pattern every M6 admin page already established.
 - **1 new icon (M8)**: `grip` (a drag-handle glyph for the Navigation
   Builder's draggable rows) added to the sprite — 59 symbols total.
+- **Enterprise Caching Layer (M9)**: `inc/Services/Caching/` (`CacheKeys`,
+  `CacheManager`, `CacheInvalidator`, `RenderCache`) — nine cache pools
+  (breadcrumb, TOC, nav tree, search results, related, version metadata,
+  settings, icon sprite, full-page render), each invalidated by exactly the
+  content/config changes that can affect it via one central
+  `CacheInvalidator`. Every pool automatically bypasses caching for any
+  signed-in user who can see draft/hidden content
+  (`current_user_can('edit_kmd_docs')`) — the one rule that keeps the whole
+  layer safe for personalized/security-sensitive content without every call
+  site needing its own check. `RenderCache` caches the complete rendered
+  HTML of a document/archive page for anonymous visitors
+  (`render_cache_enabled` Performance setting).
+- **Background Processing Engine (M9)**: a new `kmd_docs_jobs` table
+  (`Models\Job`/`Repositories\JobRepository`) and a WP-Cron-backed queue
+  (`Services\Queue\QueueService`/`JobHandlerRegistry`/`BackgroundProcessor`,
+  a custom 1-minute cron schedule) — no third-party queue dependency.
+  Built-in job types: `search_reindex_batch` (self-chaining across cron
+  ticks for a 10,000+ document reindex), `search_index_document` (queued
+  incremental indexing, on by default), `cache_warm`, `db_maintenance`.
+  Failed jobs retry with exponential backoff up to their own
+  `max_attempts` before being marked permanently failed. A System Health
+  "Background Jobs" table lists every job with Cancel/Retry row actions.
+- **Search scalability upgrades (M9)**: `SearchIndexer::reindex_batch()`
+  processes one page at a time (extracted from what used to be
+  `reindex_all()`'s inline loop); a full reindex can now run either
+  synchronously in one request (unchanged Tools-page button) or as a
+  self-chaining queued job across many cron ticks. Every indexed document
+  is stamped with an internal `_kmd_search_indexed_at` post meta;
+  `Services\SearchMaintenanceService` finds documents whose index has
+  drifted from their current content (`find_stale()`) and queues a
+  targeted re-index for exactly those documents (`repair()`), never a full
+  rebuild to fix a handful of stale entries.
+- **Database Optimization (M9)**: `inc/Services/Maintenance/`
+  (`DatabaseMaintenanceService`, `OptimizationService`, `QueryProfiler`) —
+  orphaned search-index-row/redirect cleanup, expired-transient sweeping,
+  old-job purging, plain-English optimization recommendations (missing
+  persistent object cache, OPcache disabled, stale search entries,
+  document-tree caching disabled on a large library), and an opt-in
+  query-timing readout (`SAVEQUERIES` + `debug_profiling_enabled`). Runs
+  daily via cron when `automatic_maintenance_enabled` is on, or on demand
+  from System Health.
+- **System Health expanded into a production diagnostics dashboard (M9)**:
+  the existing M6 page (`Admin\HealthPage`) gained Recommendations, Cache
+  (per-pool hit/miss/invalidation counts), Search Index, Database (table
+  row counts + "Run Maintenance Now"), Rendering (render-cache hit/miss +
+  optional query-timing detail), and Background Jobs sections, plus an
+  expanded Environment panel (OPcache/persistent-object-cache/WP-Cron
+  detection, next scheduled queue tick and daily maintenance run).
+- **6 new Performance settings (M9)**: the existing `PerformanceSection` (3
+  M6 fields) gained `render_cache_enabled`, `render_cache_ttl`,
+  `background_indexing_enabled`, `background_processing_batch_size`,
+  `automatic_maintenance_enabled`, and `debug_profiling_enabled` — no new
+  section.
+- **Developer instrumentation (M9)**: `Support\Timer::measure()` (a
+  generic callable-timing utility) and 7 new hooks —
+  `kmd_docs_pro/cache/hit`, `/cache/miss`, `/cache/invalidated`,
+  `/queue/job_dispatched`, `/job_completed`, `/job_failed`,
+  `/render/timing` (the last one only fires when `debug_profiling_enabled`
+  is on).
+- **Icon sprite caching (M9)**: `Support\IconSprite` now caches the
+  sprite's contents across requests via the M9 caching layer (keyed on the
+  plugin version, so an update busts it automatically), on top of its
+  existing per-request instance cache.
 
 ## What does NOT exist yet
 
@@ -395,7 +459,7 @@ internal links and Media Framework attachment references only — external
 link rot (a link to a now-dead third-party page) isn't checked (would need
 a network request per link — see KNOWN_LIMITATIONS.md). No
 `Rest\SettingsController`/`VersionController`/`VersionGroupController`/
-`RedirectController`/`FeedbackController`/`MediaController` (M9) — the
+`RedirectController`/`FeedbackController`/`MediaController` (M10) — the
 Settings Engine, Media Framework, and M8's whole Navigation/Version layer
 are all admin/shortcode-only for now, not yet exposed over REST.
 No admin JS bundle for the M2 Quick Edit fields' pre-fill (still tracked,
@@ -403,14 +467,22 @@ unrelated to the M6 admin bundle, which only loads on the top-level menu's
 own screens). No self-hosted fonts yet (system-ui font stack in effect —
 see KNOWN_LIMITATIONS.md). Search has no true fuzzy/edit-distance typo
 tolerance yet (only prefix-expansion partial matching — see
-KNOWN_LIMITATIONS.md), no multilingual stemming/stopword sets, and
-reindexing runs synchronously in one request rather than a batched
-background job (fine at the hundreds-of-documents scale targeted today; a
-10k+ corpus should move this to WP-Cron/Action Scheduler — see
-KNOWN_LIMITATIONS.md). Analytics' "Most Viewed"/"Searches Today"/"Failed
-Searches Today" dashboard cards are a real, hookable architecture with no
-bundled tracking backend yet (deliberate, per the M6 brief — see
-KNOWN_LIMITATIONS.md). These arrive in later milestones.
+KNOWN_LIMITATIONS.md), no multilingual stemming/stopword sets. Reindexing
+can now run as a self-chaining batched queue job instead of one long
+synchronous request (M9) — but the queue itself is WP-Cron-backed, not a
+guaranteed-real-time or distributed system; see M9's own limitations below.
+Analytics' "Most Viewed"/"Searches Today"/"Failed Searches Today" dashboard
+cards are a real, hookable architecture with no bundled tracking backend
+yet (deliberate, per the M6 brief — see KNOWN_LIMITATIONS.md).
+`JobRepository::claim_batch()` (M9) is a claim-then-verify pattern, not a
+true atomic distributed lock — safe for a single-server WP-Cron install,
+theoretically racy on a multi-server WP-Cron setup (see
+KNOWN_LIMITATIONS.md). Cache hit/miss/invalidation counters on the System
+Health "Cache" panel (M9) only accumulate across requests when a
+persistent object cache (Redis/Memcached) is active — on the default
+per-request-only cache they reset every request, stated on the page
+itself rather than presented as a true historical ratio. These arrive in
+later milestones.
 
 ## Verification
 
@@ -425,7 +497,7 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   (already includes every M6 class automatically), `templates`, and
   `kmd-docs-pro.php`; `admin`/`frontend` source-directory entries were never
   needed there in the first place — those are TS/SCSS trees, not PHP.
-- Every M1–M8 file is clean under both tools at the versions currently
+- Every M1–M9 file is clean under both tools at the versions currently
   installed (`squizlabs/php_codesniffer` 3.13.5, `phpstan/phpstan` 1.12.33,
   `wp-coding-standards/wpcs` 3.3.0, `php-stubs/wordpress-stubs` 6.9.4;
   `composer.json`'s `analyse` script passes `--memory-limit=1G`, added in
@@ -437,7 +509,15 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   M8 added the same "`prepare()` only returns null for an empty query"
   pattern (`VersionGroupRepository::clear_default()`,
   `RedirectRepository::increment_hits()`) already used throughout the
-  repository layer since M2.
+  repository layer since M2, reused again in M9
+  (`JobRepository`/`SearchIndexRepository`/`RedirectRepository`'s new
+  methods, `MaintenanceRepository`). M9's `phpcs` run surfaces the same
+  pre-existing `WordPress.NamingConventions.ValidHookName.UseUnderscores`
+  warning class every prior milestone's slash-named hook already
+  triggered (e.g. `kmd_docs_pro/queue/job_dispatched`) — an accepted,
+  long-standing tradeoff (the `kmd_docs_pro/...` hook naming convention is
+  the documented public contract, HOOKS_REFERENCE.md), not a new issue;
+  `composer lint` reports 0 errors.
 - Frontend build is clean: `npm run lint:js` (ESLint), `npm run lint:css`
   (Stylelint), `npm run typecheck` (`tsc --noEmit`), and `npm run build`
   (Vite production build) all pass with zero errors, producing
@@ -448,7 +528,31 @@ KNOWN_LIMITATIONS.md). These arrive in later milestones.
   `dist/css/frontend-style.*.css` (~54kB / ~9.2kB gzip, grew in M8 with
   `_navigation.scss`), `dist/css/editor-style.*.css` (~0.6kB, M5), and
   `dist/css/admin-style.*.css` (~11.6kB / ~2.6kB gzip, grew in M8 with
-  `_navigation-builder.scss`).
+  `_navigation-builder.scss`). M9 added no new frontend assets — it's a
+  backend/admin engineering milestone, so these bundles are unchanged in
+  size from M8.
+- The M9 caching/queue/maintenance layer was verified with standalone PHP
+  harnesses (no WordPress/MySQL runtime available in this sandbox, same
+  strategy as M5–M8): one exercises `CacheManager`'s epoch-stamped key
+  scheme against a stubbed `wp_cache_*()` in-memory store (confirms
+  `flush_pool()` orphans every previously-built key for that pool while
+  leaving other pools' cached values intact, and that `remember()` never
+  reads or writes when a stubbed `current_user_can('edit_kmd_docs')`
+  returns true); one exercises `JobRepository`'s claim/complete/fail state
+  machine against a stubbed `$wpdb` (confirms a failed job under its
+  `max_attempts` re-queues with a later `run_after` rather than
+  terminally failing, and that `claim_batch()` only returns rows it just
+  moved to `running`); one exercises
+  `SearchIndexer::reindex_batch()`'s offset/`done` bookkeeping against a
+  synthetic document set spanning multiple batch sizes (confirms the
+  final batch's `done: true` matches the total count and no document is
+  processed twice across batches). The Reflection-based DI-cycle harness
+  (M6) was re-run with every new M9 class (18 services/repositories/
+  models across `Services\Caching`, `Services\Queue`,
+  `Services\Maintenance`, plus `Models\Job`) added to its checked-class
+  list; no circular dependency was introduced. The settings-engine
+  functional harness (M6) was re-run and now reports 60 fields across 11
+  sections (was 54 after M8).
 - The M8 Navigation/Version layer was verified with standalone PHP
   harnesses (no WordPress/MySQL runtime available in this sandbox, same
   strategy as M5–M7): one exercises `NavigationBuilder::save_tree()`/

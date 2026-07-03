@@ -12,6 +12,8 @@ namespace KMD\DocsPro\Services;
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Repositories\SearchIndexRepository;
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\CacheManager;
 
 /**
  * Ranks documents by real, computable overlap signals (ROADMAP.md M8
@@ -54,18 +56,36 @@ final class RelatedContentService {
 
 	private SearchIndexRepository $search_index;
 
-	public function __construct( DocumentRepository $documents, SearchIndexRepository $search_index ) {
+	private CacheManager $cache;
+
+	public function __construct( DocumentRepository $documents, SearchIndexRepository $search_index, CacheManager $cache ) {
 		$this->documents    = $documents;
 		$this->search_index = $search_index;
+		$this->cache        = $cache;
 	}
 
 	/**
 	 * Documents related to `$document`, ranked by shared categories, shared
 	 * tags, and shared indexed heading/keyword terms — highest score first.
+	 * Cached per document + modified time + limit ({@see CacheManager} pool
+	 * `related`, ROADMAP.md M9 "related article caching").
 	 *
 	 * @return list<Document>
 	 */
 	public function related( Document $document, int $limit = 5 ): array {
+		return $this->cache->remember(
+			CacheKeys::POOL_RELATED,
+			CacheKeys::related( $document->id(), $document->date_modified(), $limit ),
+			function () use ( $document, $limit ): array {
+				return $this->compute_related( $document, $limit );
+			}
+		);
+	}
+
+	/**
+	 * @return list<Document>
+	 */
+	private function compute_related( Document $document, int $limit ): array {
 		$scores = array();
 
 		foreach ( array_slice( $document->category_ids(), 0, self::MAX_SEED_TERMS ) as $category_id ) {

@@ -12,11 +12,17 @@ namespace KMD\DocsPro\Admin\Settings\Sections;
 use KMD\DocsPro\Admin\Settings\AbstractSettingsSection;
 
 /**
- * Tunes the caching/batching knobs that already exist rather than adding a
- * new caching layer — {@see \KMD\DocsPro\Services\SearchService}'s result
- * cache TTL, whether {@see \KMD\DocsPro\Services\HierarchyManager} caches
- * the document tree at all (useful to disable while debugging), and
- * {@see \KMD\DocsPro\Services\SearchIndexer}'s reindex batch size.
+ * Tunes every caching/batching/background-processing knob the plugin
+ * exposes (ROADMAP.md M9 "Performance Settings"): the pre-existing
+ * {@see \KMD\DocsPro\Services\SearchService} result-cache TTL, document-tree
+ * caching, and reindex batch size (M6), plus the M9 enterprise-scale
+ * additions — full-page render caching
+ * ({@see \KMD\DocsPro\Services\Caching\RenderCache}), background/queued
+ * indexing and job-batch size
+ * ({@see \KMD\DocsPro\Services\Queue\BackgroundProcessor}), automatic daily
+ * maintenance ({@see \KMD\DocsPro\Core\Providers\MaintenanceProvider}), and
+ * developer query-timing instrumentation
+ * ({@see \KMD\DocsPro\Services\Maintenance\QueryProfiler}).
  */
 final class PerformanceSection extends AbstractSettingsSection {
 
@@ -61,6 +67,45 @@ final class PerformanceSection extends AbstractSettingsSection {
 				'default'     => 100,
 				'min'         => 50,
 				'max'         => 500,
+			),
+			'render_cache_enabled'             => array(
+				'type'        => 'bool',
+				'label'       => __( 'Cache rendered pages', 'kmd-docs-pro' ),
+				'description' => __( 'Caches the complete rendered HTML of each document/archive page for anonymous visitors. Never applies to signed-in users who can see drafts.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'render_cache_ttl'                 => array(
+				'type'        => 'int',
+				'label'       => __( 'Rendered page cache (seconds)', 'kmd-docs-pro' ),
+				'default'     => 300,
+				'min'         => 60,
+				'max'         => 3600,
+			),
+			'background_indexing_enabled'      => array(
+				'type'        => 'bool',
+				'label'       => __( 'Queue search indexing in the background', 'kmd-docs-pro' ),
+				'description' => __( 'Indexes a saved document on the next job-queue tick instead of during the save request itself. Turn off to index inline (useful when WP-Cron is unreliable on this host).', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'background_processing_batch_size' => array(
+				'type'        => 'int',
+				'label'       => __( 'Background jobs per queue tick', 'kmd-docs-pro' ),
+				'description' => __( 'How many queued jobs (indexing, cache warming, maintenance) run per WP-Cron tick, roughly once a minute.', 'kmd-docs-pro' ),
+				'default'     => 20,
+				'min'         => 5,
+				'max'         => 100,
+			),
+			'automatic_maintenance_enabled'    => array(
+				'type'        => 'bool',
+				'label'       => __( 'Run daily automatic maintenance', 'kmd-docs-pro' ),
+				'description' => __( 'Once a day: cleans up orphaned search/redirect rows and expired transients, and repairs any stale search index entries.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'debug_profiling_enabled'          => array(
+				'type'        => 'bool',
+				'label'       => __( 'Enable query/render profiling', 'kmd-docs-pro' ),
+				'description' => __( 'Surfaces query counts/timings on the System Health page when WordPress\'s own SAVEQUERIES constant is also enabled. Adds overhead — leave off in normal production use.', 'kmd-docs-pro' ),
+				'default'     => false,
 			),
 		);
 	}

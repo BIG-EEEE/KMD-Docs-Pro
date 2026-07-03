@@ -129,7 +129,11 @@ final class SearchIndexer {
 		 */
 		$rows = (array) apply_filters( 'kmd_docs_pro/search/index_document', $rows, $document->id() );
 
-		return $this->index->replace_document( $document->id(), $rows );
+		$written = $this->index->replace_document( $document->id(), $rows );
+
+		update_post_meta( $document->id(), SearchIndexRepository::META_INDEXED_AT, current_time( 'mysql', true ) );
+
+		return $written;
 	}
 
 	/**
@@ -153,61 +157,149 @@ final class SearchIndexer {
 
 	/**
 	 * Full reindex: every non-trashed `kmd_doc`, batched to bound memory.
-	 *
-	 * Synchronous — appropriate for the hundreds-of-documents scale this
-	 * plugin targets today (including the M4 demo importer's 80-150 docs).
-	 * At genuinely large corpora (10k+) this should move to a batched
-	 * WP-Cron/Action Scheduler job rather than one long request — tracked in
-	 * KNOWN_LIMITATIONS.md as a scale follow-up, not solved here.
+	 * Synchronous — this is the immediate "Rebuild Search Index" Tools-page
+	 * action, appropriate for the hundreds-of-documents scale where a single
+	 * request finishes in a few seconds. Internally just drives
+	 * {@see self::reindex_batch()} to completion in one request rather than
+	 * across cron ticks; {@see \KMD\DocsPro\Services\Queue\QueueService}'s
+	 * `search_reindex_batch` job type drives the exact same method across
+	 * many short requests instead, for a 10k+ document corpus where one
+	 * request rebuilding the whole index would risk a PHP timeout
+	 * (KNOWN_LIMITATIONS.md).
 	 *
 	 * @return array{indexed: int, rows: int, duration: float}
 	 */
 	public function reindex_all(): array {
 		$started    = microtime( true );
 		$batch_size = $this->batch_size();
+		$offset     = 0;
+		$indexed    = 0;
+		$rows       = 0;
 
-		$this->index->truncate();
+		do {
+			$result   = $this->reindex_batch( $offset, $batch_size );
+			$offset   = $result['offset'];
+			$indexed += $result['indexed'];
+			$rows    += $result['rows'];
+		} while ( ! $result['done'] );
+
+		$duration = round( microtime( true ) - $started, 3 );
+
+		// reindex_batch() already recorded stats with an unknown duration once `done` — overwrite with the real one.
+		$this->record_reindex_meta( $duration );
+
+		return array(
+			'indexed'  => $indexed,
+			'rows'     => $rows,
+			'duration' => $duration,
+		);
+	}
+
+	/**
+	 * Reindex exactly one page of documents starting at `$offset`, truncating
+	 * the index first when `$offset` is 0 (the start of a fresh run). This is
+	 * the "partial rebuild"/"batch processing" primitive ROADMAP.md M9 asks
+	 * for: {@see self::reindex_all()} drives it to completion in one request;
+	 * the `search_reindex_batch` queue job type drives it one page per cron
+	 * tick, self-chaining via the returned `offset` until `done` is true —
+	 * never rebuilding the entire index in a single long-running request.
+	 *
+	 * @return array{indexed: int, rows: int, offset: int, total: int, done: bool}
+	 */
+	public function reindex_batch( int $offset, ?int $batch_size = null ): array {
+		$batch_size = $batch_size ?? $this->batch_size();
+
+		if ( 0 === $offset ) {
+			$this->index->truncate();
+		}
+
+		$total = $this->count_eligible_documents();
+
+		$query = new WP_Query(
+			array(
+				'post_type'              => Schema::POST_TYPE,
+				'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'posts_per_page'         => $batch_size,
+				'offset'                 => $offset,
+				'orderby'                => 'ID',
+				'order'                  => 'ASC',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => true,
+				'update_post_term_cache' => true,
+				'ignore_sticky_posts'    => true,
+			)
+		);
 
 		$indexed = 0;
 		$rows    = 0;
-		$paged   = 1;
 
-		do {
-			$query = new WP_Query(
-				array(
-					'post_type'              => Schema::POST_TYPE,
-					'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
-					'posts_per_page'         => $batch_size,
-					'paged'                  => $paged,
-					'orderby'                => 'ID',
-					'order'                  => 'ASC',
-					'no_found_rows'          => true,
-					'update_post_meta_cache' => true,
-					'update_post_term_cache' => true,
-					'ignore_sticky_posts'    => true,
-				)
-			);
-
-			foreach ( $query->posts as $post ) {
-				if ( ! $post instanceof WP_Post ) {
-					continue;
-				}
-
-				$document = $this->documents->find( $post->ID );
-
-				if ( null === $document ) {
-					continue;
-				}
-
-				$rows += $this->index_document( $document );
-				++$indexed;
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof WP_Post ) {
+				continue;
 			}
 
-			$has_more = count( $query->posts ) === $batch_size;
-			++$paged;
-		} while ( $has_more );
+			$document = $this->documents->find( $post->ID );
 
-		$duration = microtime( true ) - $started;
+			if ( null === $document ) {
+				continue;
+			}
+
+			$rows += $this->index_document( $document );
+			++$indexed;
+		}
+
+		$returned   = count( $query->posts );
+		$new_offset = $offset + $returned;
+		$done       = $returned < $batch_size || $new_offset >= $total;
+
+		if ( $done ) {
+			$this->record_reindex_meta();
+		}
+
+		return array(
+			'indexed' => $indexed,
+			'rows'    => $rows,
+			'offset'  => $new_offset,
+			'total'   => $total,
+			'done'    => $done,
+		);
+	}
+
+	/**
+	 * Total documents a reindex would cover, across every status a reindex
+	 * processes — used to report progress and to know when a batched run is
+	 * finished.
+	 */
+	private function count_eligible_documents(): int {
+		$counts = wp_count_posts( Schema::POST_TYPE );
+		$total  = 0;
+
+		foreach ( array( 'publish', 'draft', 'pending', 'private', 'future' ) as $status ) {
+			$total += (int) ( $counts->{$status} ?? 0 );
+		}
+
+		return $total;
+	}
+
+	/**
+	 * Persist reindex statistics and fire the completion hook — called once,
+	 * whether the run just finished in one synchronous request
+	 * ({@see self::reindex_all()}) or across many queued batches.
+	 *
+	 * @param float|null $duration Wall-clock seconds, when known (a
+	 *                             synchronous run); null keeps whatever
+	 *                             duration was last recorded, since a queued,
+	 *                             cron-driven run has no single meaningful
+	 *                             wall-clock time to report.
+	 */
+	private function record_reindex_meta( ?float $duration = null ): void {
+		$indexed  = $this->index->indexed_document_count();
+		$rows     = $this->index->row_count();
+		$previous = $this->options->get( 'search_index_meta', array() );
+
+		if ( null === $duration ) {
+			$duration = is_array( $previous ) ? (float) ( $previous['duration_seconds'] ?? 0.0 ) : 0.0;
+		}
 
 		$this->options->set(
 			'search_index_meta',
@@ -215,24 +307,23 @@ final class SearchIndexer {
 				'last_reindexed_at' => gmdate( 'c' ),
 				'indexed_documents' => $indexed,
 				'indexed_rows'      => $rows,
-				'duration_seconds'  => round( $duration, 3 ),
+				'duration_seconds'  => $duration,
 			)
 		);
 
 		/**
-		 * Fires after a full reindex completes.
+		 * Fires after a full reindex completes (whether run synchronously or
+		 * as the final batch of a queued, cron-driven reindex).
 		 *
-		 * @param int   $indexed  Documents indexed.
-		 * @param int   $rows     Term rows written.
-		 * @param float $duration Wall-clock seconds.
+		 * @param int   $indexed  Total documents in the index after this run.
+		 * @param int   $rows     Total term rows in the index after this run.
+		 * @param float $duration Wall-clock seconds — only meaningful for a
+		 *                        synchronous run; a queued run leaves this at
+		 *                        its last synchronous value, since wall-clock
+		 *                        time spread across cron ticks isn't a
+		 *                        meaningful single duration.
 		 */
 		do_action( 'kmd_docs_pro/search/reindexed', $indexed, $rows, $duration );
-
-		return array(
-			'indexed'  => $indexed,
-			'rows'     => $rows,
-			'duration' => round( $duration, 3 ),
-		);
 	}
 
 	/**

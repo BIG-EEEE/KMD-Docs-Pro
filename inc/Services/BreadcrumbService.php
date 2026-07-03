@@ -11,6 +11,8 @@ namespace KMD\DocsPro\Services;
 
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\CategoryRepository;
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\CacheManager;
 
 /**
  * Builds the full breadcrumb trail for a document (ROADMAP.md M8 "Upgrade
@@ -29,16 +31,45 @@ final class BreadcrumbService {
 
 	private CategoryRepository $categories;
 
-	public function __construct( HierarchyManager $hierarchy, VersionGroupService $versions, CategoryRepository $categories ) {
+	private CacheManager $cache;
+
+	public function __construct( HierarchyManager $hierarchy, VersionGroupService $versions, CategoryRepository $categories, CacheManager $cache ) {
 		$this->hierarchy  = $hierarchy;
 		$this->versions   = $versions;
 		$this->categories = $categories;
+		$this->cache      = $cache;
+	}
+
+	/**
+	 * Cached per document + modified time ({@see CacheManager} pool
+	 * `breadcrumb`, ROADMAP.md M9 "breadcrumb caching") — the filter below
+	 * still runs on every call, cached or not, so an integration hooking it
+	 * never sees stale filtered output.
+	 *
+	 * @return list<array{label: string, url: string}>
+	 */
+	public function items_for( Document $document, string $home_url, string $home_label ): array {
+		$items = $this->cache->remember(
+			CacheKeys::POOL_BREADCRUMB,
+			CacheKeys::breadcrumb( $document->id(), $document->date_modified() ),
+			function () use ( $document, $home_url, $home_label ): array {
+				return $this->build_items( $document, $home_url, $home_label );
+			}
+		);
+
+		/**
+		 * Filters the fully assembled breadcrumb trail for a document.
+		 *
+		 * @param list<array{label: string, url: string}> $items    Home first, current document last (empty url).
+		 * @param Document                                 $document The document the trail was built for.
+		 */
+		return apply_filters( 'kmd_docs_pro/breadcrumb/items', $items, $document );
 	}
 
 	/**
 	 * @return list<array{label: string, url: string}>
 	 */
-	public function items_for( Document $document, string $home_url, string $home_label ): array {
+	private function build_items( Document $document, string $home_url, string $home_label ): array {
 		$items = array(
 			array(
 				'label' => $home_label,
@@ -71,13 +102,7 @@ final class BreadcrumbService {
 			'url'   => '',
 		);
 
-		/**
-		 * Filters the fully assembled breadcrumb trail for a document.
-		 *
-		 * @param list<array{label: string, url: string}> $items    Home first, current document last (empty url).
-		 * @param Document                                 $document The document the trail was built for.
-		 */
-		return apply_filters( 'kmd_docs_pro/breadcrumb/items', $items, $document );
+		return $items;
 	}
 
 	/**

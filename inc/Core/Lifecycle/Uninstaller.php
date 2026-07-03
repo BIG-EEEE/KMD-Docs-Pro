@@ -12,6 +12,7 @@ namespace KMD\DocsPro\Core\Lifecycle;
 use KMD\DocsPro\Database\Migrations\M0001_CreateVersionsTable;
 use KMD\DocsPro\Database\Migrations\M0002_CreateSearchIndexTable;
 use KMD\DocsPro\Database\Migrations\M0003_CreateNavigationTables;
+use KMD\DocsPro\Database\Migrations\M0004_CreateJobsQueueTable;
 use KMD\DocsPro\Interfaces\LoggerInterface;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Services\Options;
@@ -41,6 +42,8 @@ final class Uninstaller {
 
 	private M0003_CreateNavigationTables $navigation_tables;
 
+	private M0004_CreateJobsQueueTable $jobs_table;
+
 	private LoggerInterface $logger;
 
 	/**
@@ -49,6 +52,7 @@ final class Uninstaller {
 	 * @param M0001_CreateVersionsTable   $versions_table     Versions table migration.
 	 * @param M0002_CreateSearchIndexTable $search_index_table Search index table migration.
 	 * @param M0003_CreateNavigationTables $navigation_tables  Version-groups/redirects tables migration.
+	 * @param M0004_CreateJobsQueueTable   $jobs_table         Job queue table migration.
 	 * @param LoggerInterface             $logger             Logger.
 	 */
 	public function __construct(
@@ -57,6 +61,7 @@ final class Uninstaller {
 		M0001_CreateVersionsTable $versions_table,
 		M0002_CreateSearchIndexTable $search_index_table,
 		M0003_CreateNavigationTables $navigation_tables,
+		M0004_CreateJobsQueueTable $jobs_table,
 		LoggerInterface $logger
 	) {
 		$this->options            = $options;
@@ -64,6 +69,7 @@ final class Uninstaller {
 		$this->versions_table     = $versions_table;
 		$this->search_index_table = $search_index_table;
 		$this->navigation_tables  = $navigation_tables;
+		$this->jobs_table         = $jobs_table;
 		$this->logger             = $logger;
 	}
 
@@ -81,8 +87,9 @@ final class Uninstaller {
 		$this->versions_table->down();
 		$this->search_index_table->down();
 		$this->navigation_tables->down();
+		$this->jobs_table->down();
 
-		foreach ( array( 'settings', 'version', 'db_version', 'installed_at' ) as $key ) {
+		foreach ( array( 'settings', 'version', 'db_version', 'installed_at', 'cache_pool_epochs' ) as $key ) {
 			$this->options->delete( $key );
 		}
 

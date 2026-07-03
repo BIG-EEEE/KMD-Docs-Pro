@@ -27,6 +27,15 @@ use wpdb;
  */
 final class SearchIndexRepository {
 
+	/**
+	 * Internal-only post meta recording when a document was last indexed
+	 * (not part of the public `Document` schema) — the single source of
+	 * truth for this key, shared by {@see \KMD\DocsPro\Services\SearchIndexer::index_document()}
+	 * (writer) and {@see self::stale_document_ids()} (reader), so the two
+	 * never drift out of sync on the literal meta key string.
+	 */
+	public const META_INDEXED_AT = '_kmd_search_indexed_at';
+
 	private wpdb $wpdb;
 
 	public function __construct( wpdb $wpdb ) {
@@ -222,5 +231,63 @@ final class SearchIndexRepository {
 		$table = Schema::search_index_table( $wpdb->prefix );
 
 		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
+	}
+
+	/**
+	 * Document IDs with indexed rows that no longer correspond to a real
+	 * post — left behind when a document is deleted through a path that
+	 * bypasses {@see \KMD\DocsPro\Services\SearchIndexer::delete_document()}
+	 * (e.g. direct database manipulation, or a plugin conflict). A `LEFT
+	 * JOIN` against `wp_posts` rather than one `get_post_type()` call per
+	 * distinct indexed document ID keeps this a single query regardless of
+	 * corpus size (ROADMAP.md M9 "orphan cleanup").
+	 *
+	 * @return list<int>
+	 */
+	public function orphaned_doc_ids( int $limit = 500 ): array {
+		$wpdb  = $this->wpdb;
+		$table = Schema::search_index_table( $wpdb->prefix );
+
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT DISTINCT si.doc_id FROM %i si LEFT JOIN %i p ON p.ID = si.doc_id WHERE p.ID IS NULL LIMIT %d',
+				$table,
+				$wpdb->posts,
+				$limit
+			)
+		);
+
+		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
+	}
+
+	/**
+	 * Document IDs whose content has changed since they were last indexed —
+	 * either never indexed at all, or whose `post_modified_gmt` is newer than
+	 * the {@see self::META_INDEXED_AT} bookkeeping meta {@see \KMD\DocsPro\Services\SearchIndexer::index_document()}
+	 * stamps on every successful index write. A single `LEFT JOIN` against
+	 * `wp_postmeta` rather than one `get_post_meta()` call per document keeps
+	 * this one query regardless of corpus size (ROADMAP.md M9 "stale index
+	 * detection").
+	 *
+	 * @param list<string> $statuses Post statuses a reindex covers.
+	 * @return list<int>
+	 */
+	public function stale_document_ids( string $post_type, array $statuses, int $limit = 200 ): array {
+		$wpdb = $this->wpdb;
+
+		$status_placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+		$values              = array_merge( array( $wpdb->posts, $wpdb->postmeta, self::META_INDEXED_AT, $post_type ), $statuses, array( '', $limit ) );
+
+		$sql = 'SELECT p.ID FROM %i p'
+			. ' LEFT JOIN %i pm ON pm.post_id = p.ID AND pm.meta_key = %s'
+			. " WHERE p.post_type = %s AND p.post_status IN ({$status_placeholders})" // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $status_placeholders is a run of %s placeholders filled by the prepare() call below.
+			. ' AND ( pm.meta_value IS NULL OR pm.meta_value = %s OR p.post_modified_gmt > pm.meta_value )'
+			. ' ORDER BY p.ID ASC LIMIT %d';
+
+		$prepared = $wpdb->prepare( $sql, $values ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is built entirely from literal SQL plus a run of %i/%s/%d placeholders (see the ignore above); $values supplies exactly one value per placeholder.
+
+		$ids = $wpdb->get_col( $prepared ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $prepared is the direct, unmodified result of $wpdb->prepare() one line above; phpcs cannot trace that through the intermediate variable.
+
+		return is_array( $ids ) ? array_values( array_map( 'intval', $ids ) ) : array();
 	}
 }

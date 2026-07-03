@@ -121,6 +121,7 @@ final class VersionGroupService {
 		 * @param VersionGroup|null $version The created version group.
 		 */
 		do_action( 'kmd_docs_pro/version_group/created', $version );
+		$this->fire_changed();
 
 		return $version ?? new WP_Error( 'kmd_docs_pro_create_failed', __( 'The version could not be reloaded after creation.', 'kmd-docs-pro' ) );
 	}
@@ -156,6 +157,7 @@ final class VersionGroupService {
 		}
 
 		$this->repository->update( $id, $fields );
+		$this->fire_changed();
 
 		return $this->repository->find( $id ) ?? $existing;
 	}
@@ -164,7 +166,10 @@ final class VersionGroupService {
 	 * Archive a version group (status → `archived`).
 	 */
 	public function archive( int $id ): bool {
-		return $this->repository->update( $id, array( 'status' => 'archived' ) );
+		$result = $this->repository->update( $id, array( 'status' => 'archived' ) );
+		$this->fire_changed();
+
+		return $result;
 	}
 
 	/**
@@ -177,7 +182,10 @@ final class VersionGroupService {
 			return false;
 		}
 
-		return $this->repository->update( $id, array( 'status' => 'stable' ) );
+		$result = $this->repository->update( $id, array( 'status' => 'stable' ) );
+		$this->fire_changed();
+
+		return $result;
 	}
 
 	/**
@@ -190,8 +198,10 @@ final class VersionGroupService {
 		}
 
 		$this->repository->clear_default();
+		$result = $this->repository->update( $id, array( 'is_default' => true ) );
+		$this->fire_changed();
 
-		return $this->repository->update( $id, array( 'is_default' => true ) );
+		return $result;
 	}
 
 	/**
@@ -210,7 +220,24 @@ final class VersionGroupService {
 			return false;
 		}
 
-		return $this->repository->delete( $id );
+		$result = $this->repository->delete( $id );
+		$this->fire_changed();
+
+		return $result;
+	}
+
+	/**
+	 * Fires whenever a version group's own data (not its member documents)
+	 * changes, so {@see \KMD\DocsPro\Services\Caching\CacheInvalidator} can
+	 * invalidate the version-metadata, navigation, and render caches without
+	 * this service needing to depend on the caching layer directly.
+	 */
+	private function fire_changed(): void {
+		/**
+		 * Fires after a version group is created, updated, archived,
+		 * restored, made default, or deleted.
+		 */
+		do_action( 'kmd_docs_pro/version_group/changed' );
 	}
 
 	/**

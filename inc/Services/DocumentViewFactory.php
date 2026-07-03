@@ -11,6 +11,8 @@ namespace KMD\DocsPro\Services;
 
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\DocumentRepository;
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\CacheManager;
 
 /**
  * Assembles the immutable view-model consumed by `templates/single-kmd-doc.php`
@@ -35,7 +37,7 @@ final class DocumentViewFactory {
 
 	private HeadingProcessor $headings;
 
-	private Cache $cache;
+	private CacheManager $cache;
 
 	public function __construct(
 		DocumentService $documents,
@@ -43,7 +45,7 @@ final class DocumentViewFactory {
 		HierarchyManager $hierarchy,
 		UrlManager $urls,
 		HeadingProcessor $headings,
-		Cache $cache
+		CacheManager $cache
 	) {
 		$this->documents  = $documents;
 		$this->repository = $repository;
@@ -54,13 +56,18 @@ final class DocumentViewFactory {
 	}
 
 	/**
-	 * Build the full reader view-model for a document.
+	 * Build the full reader view-model for a document. The heading/TOC
+	 * extraction pass is cached per document + modified time
+	 * ({@see CacheManager} pool `toc`, ROADMAP.md M9 "TOC caching") — an edit
+	 * invalidates itself automatically via the key, with no explicit
+	 * `save_post` listener needed for this one pool.
 	 *
 	 * @return array<string, mixed>
 	 */
 	public function for_document( Document $document ): array {
 		$processed = $this->cache->remember(
-			'document_view_' . $document->id() . '_' . $document->date_modified(),
+			CacheKeys::POOL_TOC,
+			CacheKeys::toc( $document->id(), $document->date_modified() ),
 			fn (): array => $this->headings->process( $document->content() )
 		);
 

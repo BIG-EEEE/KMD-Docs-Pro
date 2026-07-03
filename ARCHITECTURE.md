@@ -37,49 +37,51 @@ Each provider implements `Core\Contracts\ServiceProvider` with `register(Contain
 - `register()` binds services only (no side effects).
 - `boot()` attaches WordPress hooks and performs wiring.
 
-Providers, current status:
-`LoggingProvider`, `DatabaseProvider`, `CoreProvider`, `DocumentationProvider`,
-`SearchProvider`, `RenderingProvider`, `BlocksProvider`, `SettingsProvider`,
+Providers, current status (M1–M9, all real; boot order per
+`Plugin::PROVIDERS`): `LoggingProvider`, `DatabaseProvider`, `CacheProvider`,
+`CoreProvider`, `DocumentationProvider`, `SearchProvider`,
+`RenderingProvider`, `BlocksProvider`, `SettingsProvider`, `MediaProvider`,
+`NavigationProvider`, `QueueProvider`, `MaintenanceProvider`,
 `AssetProvider`, `FrontendProvider`, `AdminProvider`, `RestProvider`,
-`HealthProvider` — all real (M1–M6). `DatabaseProvider` owns
-the `kmd_doc` post type/taxonomies/tables/migrations/repositories;
-`DocumentationProvider` owns the document/category service layer, admin
-list-screen wiring, and REST controller registration; `RenderingProvider`
-(M3) owns the `template_redirect` reader takeover and the rendering/theme/
-heading-processing/view-factory/shortcode services (its M3-era `brand_color`
-settings-filter extension was removed in M6 — see below); `SearchProvider`
-(M4) owns the search indexer/service/controller, keeps the inverted index in
-sync with every document save/trash/delete, registers the `/search/*` REST
-routes, and wires the demo content admin tool. `BlocksProvider` (M5) owns
-the Gutenberg block framework — see §7a. `SettingsProvider` (M6, rewritten)
-owns the full Settings Engine — see §7b. `AdminProvider` (M6, rewritten) now
-owns the "KMD Docs Pro" top-level admin menu and the new admin bundle's
-enqueue policy, in addition to its M1 enqueue-mechanism role. Still planned:
-`MediaProvider`, `VersionProvider` (a full engine beyond the M2 snapshot
-foundation), `I18nProvider`. (`ThemeProvider` from an earlier draft is
-superseded — theming is `Services\ThemeService`, bound and booted by
-`RenderingProvider`, not a separate provider; there is no product need for
-the two to be split.)
+`HealthProvider`. `DatabaseProvider` owns the `kmd_doc` post type/
+taxonomies/tables/migrations/repositories (including the M9 job-queue
+table); `DocumentationProvider` owns the document/category service layer,
+admin list-screen wiring, and REST controller registration;
+`RenderingProvider` (M3) owns the `template_redirect` reader takeover and
+the rendering/theme/heading-processing/view-factory/shortcode services
+(its M3-era `brand_color` settings-filter extension was removed in M6);
+`SearchProvider` (M4, extended M9) owns the search indexer/maintenance/
+service/controller, keeps the inverted index in sync with every document
+save/trash/delete (queued by default since M9), registers the `/search/*`
+REST routes, and wires the demo content admin tool. `BlocksProvider` (M5)
+owns the Gutenberg block framework — see §7a. `SettingsProvider` (M6,
+rewritten) owns the full Settings Engine — see §7b. `MediaProvider` (M7)
+owns the Media Framework — see §7c. `NavigationProvider` (M8) owns the
+Navigation/Version layer — see §7d. `CacheProvider`/`QueueProvider`/
+`MaintenanceProvider` (M9) own the caching layer, background job queue,
+and scheduled database maintenance respectively — see §7e. `AdminProvider`
+(M6, rewritten) owns the "KMD Docs Pro" top-level admin menu and the admin
+bundle's enqueue policy, in addition to its M1 enqueue-mechanism role.
+(`ThemeProvider` from an earlier draft is superseded — theming is
+`Services\ThemeService`, bound and booted by `RenderingProvider`, not a
+separate provider.)
 
-Boot order matters for two pairs: `DatabaseProvider` boots before
+Boot order matters for one pair: `DatabaseProvider` boots before
 `CoreProvider` so its migrations are registered with the `Migrator` before
-`CoreProvider`'s boot triggers the in-place upgrade check (AI_MEMORY D-018);
-`BlocksProvider`'s own `boot()` registers its editor/style asset handles at
-`init` priority 5, one priority tick before it registers block types at
-`init` priority 10, since `register_block_type()`'s `editorScript`/`style`/
-`editorStyle` string-handle references only take effect for handles that
-already exist (AI_MEMORY D-026). `RenderingProvider` no longer needs to boot
-before `SettingsProvider` — that M3/M5-era constraint existed only because
-`RenderingProvider` extended the settings schema with `brand_color` via a
-filter; M6 made `Admin\Settings\Sections\BrandingSection` that field's
-single source of truth instead (AI_MEMORY D-027), so the filter extension
-was removed and this ordering pair no longer applies (`Plugin::PROVIDERS`
-keeps the same order regardless — no reason to reshuffle a working list).
-`SearchProvider` boots after `DocumentationProvider` (it indexes that
-layer's data) but this is not a hard ordering constraint — its `boot()`
-only registers hooks for later lifecycle events, so registering it anywhere
-after `DocumentationProvider` would work equally well. Registration order
-never matters (every provider registers before any boots).
+`CoreProvider`'s boot triggers the in-place upgrade check (AI_MEMORY D-018).
+Every other provider added since M5 (`BlocksProvider`, `MediaProvider`,
+`NavigationProvider`, `CacheProvider`, `QueueProvider`,
+`MaintenanceProvider`) has no ordering constraint relative to the rest of
+the list — each resolves its dependencies from the container lazily, at
+render/read/cron time, long after every provider has both registered and
+booted (AI_MEMORY D-026/D-028/D-029/D-030). `BlocksProvider` is the one
+exception with an *internal* ordering requirement: its own `boot()`
+registers editor/style asset handles at `init` priority 5, one tick before
+it registers block types at `init` priority 10, since
+`register_block_type()`'s `editorScript`/`style`/`editorStyle`
+string-handle references only take effect for handles that already exist.
+Registration order never matters for any provider (every provider
+registers before any boots).
 
 ## 6. Layered Responsibilities
 | Layer | Directory | Responsibility |
@@ -455,6 +457,114 @@ store — the same "client-side, for anonymous visitors" pattern the M4
 recent-searches feature established, since WordPress has no concept of an
 anonymous visitor's identity to key server-side history against.
 
+## 7e. Enterprise Performance, Scalability & Production Optimization (M9 — implemented)
+
+**Enterprise Caching Layer** (`inc/Services/Caching/`, namespace `Services\Caching` —
+named to avoid colliding with the pre-existing `Services\Cache` object-cache
+wrapper class): `CacheKeys` (the one place every cache key shape is defined),
+`CacheManager` (pool-scoped `remember()`/`warm()`/`forget()`/`flush_pool()`/
+`flush_all()`, backed by the existing `Services\Cache` object-cache wrapper),
+`CacheInvalidator` (the single hook-driven invalidation map — one document
+save/trash/delete, taxonomy edit, settings update, navigation-override save,
+or version-group change flushes exactly the pools it can affect), and
+`RenderCache` (the full-page HTML cache built on top of `CacheManager`).
+Nine named pools: `breadcrumb`, `toc`, `nav_tree`, `search_results`,
+`related`, `version_meta`, `settings`, `icon_sprite`, `render` — there is
+deliberately no separate `sidebar` pool, since the sidebar partial is a pure
+function of `nav_tree` plus view-only parameters, and caching it separately
+would duplicate the same data at two layers.
+
+Because WordPress's `wp_cache_*()` API has no "delete every key matching a
+prefix" primitive, each pool's key is stamped with an integer "epoch"
+(stored in one option, `cache_pool_epochs`); `flush_pool()` just increments
+that pool's epoch, orphaning every previously-built key for it in O(1) —
+the standard technique for prefix-style invalidation against a backend that
+can't enumerate its own keys. `CacheManager::remember()` also enforces one
+uniform security rule for the whole layer: it bypasses the cache entirely
+(always recomputes, never reads or writes) whenever
+`current_user_can('edit_kmd_docs')` is true, so nothing here can ever serve
+draft/hidden content meant only for a public reader to someone who can see
+more — this single rule satisfies "never cache personalized or
+security-sensitive data" for every pool at once, rather than each call site
+needing its own judgment call.
+
+`RenderCache::remember_page()` caches the *complete* HTML output of a
+`kmd_doc` singular/archive request (gated by the `render_cache_enabled`
+Performance setting) — by the time it runs, every expensive input
+(heading/TOC processing, the navigation tree, breadcrumbs, related content)
+has already gone through its own `CacheManager`-backed data cache, so this
+is deliberately the *only* place the final assembled string itself is
+cached, avoiding the double-caching-the-same-thing anti-pattern.
+
+**Background Processing Engine** (`inc/Services/Queue/`): a WP-Cron-backed
+job queue, not a third-party dependency (Action Scheduler was considered
+and rejected — DEPENDENCIES.md's "minimal runtime deps" policy). A new
+custom table `kmd_docs_jobs` (`Models\Job`/`Repositories\JobRepository`)
+holds `type`/`status`/`payload`/`result`/`progress`/`attempts`/`run_after`.
+`Services\Queue\QueueService` is the public dispatch API
+(`dispatch()`/`cancel()`/`retry()`/`list()`/`counts()`);
+`Services\Queue\JobHandlerRegistry` maps a job `type` string to the
+callable that performs it; `Services\Queue\BackgroundProcessor` is the
+actual cron-hooked consumer — claims a due batch
+(`JobRepository::claim_batch()`, a claim-then-verify pattern, not a true
+distributed lock — see that class's docblock), runs each job's handler,
+and on failure re-queues with exponential backoff up to the job's own
+`max_attempts` before marking it permanently failed.
+`Core\Providers\QueueProvider` registers a custom 1-minute cron schedule
+(core's shortest built-in interval is hourly) and every built-in handler:
+`search_reindex_batch` (self-chaining — see below), `search_index_document`,
+`cache_warm`, `db_maintenance`. A job that needs more than one batch to
+finish (a full reindex) returns `done: false` plus a `next_payload`; the
+processor enqueues one more job of the same type rather than the caller
+managing pagination itself.
+
+**Search Scalability**: `SearchIndexer::reindex_batch()` processes exactly
+one page of documents (extracted from what used to be `reindex_all()`'s
+inline loop); `reindex_all()` now just drives it to completion
+synchronously in one request (the Tools-page "Rebuild Index" button), while
+the `search_reindex_batch` queue job type drives the identical method
+across many cron ticks instead — never one long-running request rebuilding
+a 10,000+ document index. Every successful `index_document()` call stamps
+an internal `_kmd_search_indexed_at` post meta
+(`Repositories\SearchIndexRepository::META_INDEXED_AT`);
+`Services\SearchMaintenanceService::find_stale()` compares that against
+`post_modified_gmt` in one `LEFT JOIN` query (not a `get_post_meta()` call
+per document) to find documents whose index has drifted, and `repair()`
+queues a targeted `search_index_document` job for each. Incremental
+indexing on save is now queued by default (`background_indexing_enabled`
+Performance setting) rather than run inline during the save request,
+falling back to the pre-M9 synchronous behavior when turned off.
+
+**Database Optimization** (`inc/Services/Maintenance/`):
+`DatabaseMaintenanceService` (orphaned search-index rows and redirects
+left behind by documents deleted outside the normal write path, expired
+transients — core has no bulk sweep for these — and old completed/
+cancelled job rows), `OptimizationService` (turns raw signals into
+plain-English recommendations: no persistent object cache, OPcache
+disabled, stale/orphaned counts, tree caching disabled on a large
+library), `QueryProfiler` (reads core's own `$wpdb->queries`, only
+populated when both `SAVEQUERIES` and the `debug_profiling_enabled`
+setting are on). `Core\Providers\MaintenanceProvider` schedules one daily
+cron tick that runs cleanup and search repair when
+`automatic_maintenance_enabled` is on.
+
+**System Health** (`Admin\HealthPage`, expanded from the M6 diagnostics
+page into a full production dashboard): Cache (per-pool hit/miss/
+invalidation counts), Search (indexed/stale/orphaned/pending-queue
+counts), Database (custom-table row counts + a "run maintenance now"
+action), Rendering (render-cache hit/miss counts + optional query-timing
+detail), Background Jobs (a paginated table with Cancel/Retry row
+actions, admin_post-handled with the same capability+nonce guard every
+other admin action in this plugin uses), and an expanded Environment
+panel (OPcache/persistent-object-cache/WP-Cron detection, next
+scheduled queue tick and daily maintenance run).
+
+**Developer Instrumentation**: `Support\Timer::measure()` (a generic
+callable-timing utility); new hooks `kmd_docs_pro/cache/hit`,
+`/cache/miss`, `/cache/invalidated`, `/queue/job_dispatched`,
+`/job_completed`, `/job_failed`, `/render/timing` (fired only when
+`debug_profiling_enabled` is on) — see HOOKS_REFERENCE.md.
+
 ## 8. Rendering Pipeline (detail)
 
 **Reader takeover.** `Core\Providers\RenderingProvider` hooks
@@ -508,24 +618,32 @@ correct points inside that document, so plugins/themes hooking those actions
 - `Support\IconSprite` (M6, bound as a singleton by `AssetProvider`) reads and caches `assets/icons/sprite.svg` once per request — extracted from `RenderingProvider`'s original inline read so the M6 admin pages and the M3 reader templates share one implementation instead of two.
 
 ## 12. Caching
-- Object cache (`wp_cache_*`) for hot reads (doc tree, settings, rendered fragments) with group `kmd_docs_pro`.
-  Implemented (M2): `Services\HierarchyManager` caches the nested document tree
-  and invalidates it on `save_post_kmd_doc` / `before_delete_post`
-  (`Core\Providers\DocumentationProvider`), regardless of whether the write
-  went through the service layer or WordPress core's own quick-edit path.
-- Search results are cached 60 seconds per `(query, limit, can-see-drafts)`
-  tuple via `Services\Cache` (M4, `SearchService::search()`) — short enough
-  that a fresh document never stays unsearchable for long after a reindex,
-  long enough to absorb repeated keystroke-driven queries for the same term.
-- The search *index itself* (not a cache — persisted rows in
-  `kmd_docs_search_index`) is kept in sync by `SearchProvider` on
-  `save_post_kmd_doc`/`wp_trash_post`/`before_delete_post`, the same event set
-  `HierarchyManager` invalidates on, so a document edit updates both the
-  cached tree and the search index in the same request.
-- Transients for expensive aggregates (search index stats — the M4
-  `search_index_meta` option records `last_reindexed_at`/document and row
-  counts/duration after a full reindex, read by `SearchService::status()`).
-  Cache invalidated on `save_post_kmd_doc` and settings updates. See PERFORMANCE_GUIDE.md.
+
+Superseded by the M9 Enterprise Caching Layer — see §7e for the full
+architecture (`Services\Caching\CacheManager`/`RenderCache`/
+`CacheInvalidator`, the pool + epoch-invalidation design, and the
+"never cache for an editor" security rule). What remains true from M1-M8
+and still applies underneath the M9 layer:
+
+- `Services\Cache` (the low-level `wp_cache_*` wrapper, group
+  `kmd_docs_pro`) and `Services\Transients` are the two primitives every
+  higher-level cache — `CacheManager` included — is built on.
+  `Services\HierarchyManager`'s document-tree cache (M2) still caches
+  directly through `Services\Cache` rather than `CacheManager`, unchanged;
+  it predates the M9 pool system and nothing required migrating it.
+- Search results are still cached via `Services\Cache` directly in
+  `SearchService::search()` (M4, unchanged) — 60 seconds per
+  `(query, limit, can-see-drafts)` tuple, using the `search_cache_ttl`
+  Performance setting.
+- The search *index itself* (persisted rows in `kmd_docs_search_index`,
+  not a cache) is kept in sync by `SearchProvider`/`SearchIndexer` on
+  every document save/trash/delete — queued by default since M9 (see §7e)
+  rather than always running inline during the save request.
+- `Services\Transients` still backs expensive aggregates: the M4
+  `search_index_meta` option (`last_reindexed_at`/counts/duration) and
+  M8's `LinkAuditService` 24-hour scan cache, both unchanged.
+- See PERFORMANCE_GUIDE.md for TTL policy and DATABASE.md for every cache
+  and cron artifact's storage location.
 
 ## 13. Security (summary — see SECURITY_GUIDE.md)
 Capability-gated actions, nonce-verified writes, sanitized input, escaped output, prepared statements only, least-privilege REST permissions, no untrusted deserialization, signed/validated file handling in Media Engine.

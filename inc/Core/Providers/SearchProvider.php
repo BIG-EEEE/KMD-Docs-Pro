@@ -16,7 +16,10 @@ use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Repositories\SearchIndexRepository;
 use KMD\DocsPro\Rest\SearchController;
 use KMD\DocsPro\Services\DemoContentGenerator;
+use KMD\DocsPro\Services\Options;
+use KMD\DocsPro\Services\Queue\QueueService;
 use KMD\DocsPro\Services\SearchIndexer;
+use KMD\DocsPro\Services\SearchMaintenanceService;
 use KMD\DocsPro\Services\SearchService;
 use WP_Post;
 
@@ -38,6 +41,7 @@ final class SearchProvider extends AbstractServiceProvider {
 	public function register( Container $container ): void {
 		$container->singleton( SearchIndexRepository::class );
 		$container->singleton( SearchIndexer::class );
+		$container->singleton( SearchMaintenanceService::class );
 		$container->singleton( SearchService::class );
 		$container->singleton( SearchController::class );
 		$container->singleton( DemoContentGenerator::class );
@@ -80,6 +84,12 @@ final class SearchProvider extends AbstractServiceProvider {
 					return;
 				}
 
+				if ( self::background_indexing_enabled( $container ) ) {
+					$container->get( QueueService::class )->dispatch( 'search_index_document', array( 'doc_id' => $post_id ) );
+
+					return;
+				}
+
 				$document = $container->get( DocumentRepository::class )->find( $post_id );
 
 				if ( null !== $document ) {
@@ -107,5 +117,20 @@ final class SearchProvider extends AbstractServiceProvider {
 				}
 			}
 		);
+	}
+
+	/**
+	 * Whether a document save should queue its (re)indexing rather than run
+	 * it inline — reads the raw stored setting directly via {@see Options}
+	 * rather than the full `SettingsService`, the same "read one flag
+	 * without pulling in the settings engine" pattern
+	 * {@see \KMD\DocsPro\Services\HierarchyManager::tree()} already
+	 * established (AI_MEMORY.md D-027).
+	 */
+	private static function background_indexing_enabled( Container $container ): bool {
+		$stored = $container->get( Options::class )->get( 'settings', array() );
+
+		return ! is_array( $stored ) || ! array_key_exists( 'background_indexing_enabled', $stored )
+			|| (bool) $stored['background_indexing_enabled'];
 	}
 }

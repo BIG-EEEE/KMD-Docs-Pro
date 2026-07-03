@@ -12,6 +12,8 @@ namespace KMD\DocsPro\Services;
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\CategoryRepository;
 use KMD\DocsPro\Repositories\DocumentRepository;
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\CacheManager;
 
 /**
  * The sidebar's read-side (ROADMAP.md M8 "Automatic Navigation" +
@@ -46,31 +48,43 @@ final class NavigationService {
 
 	private VersionGroupService $versions;
 
+	private CacheManager $cache;
+
 	public function __construct(
 		NavigationBuilder $builder,
 		HierarchyManager $hierarchy,
 		DocumentRepository $documents,
 		CategoryRepository $categories,
-		VersionGroupService $versions
+		VersionGroupService $versions,
+		CacheManager $cache
 	) {
 		$this->builder    = $builder;
 		$this->hierarchy  = $hierarchy;
 		$this->documents  = $documents;
 		$this->categories = $categories;
 		$this->versions   = $versions;
+		$this->cache      = $cache;
 	}
 
 	/**
-	 * The navigation tree to render for a given version.
+	 * The navigation tree to render for a given version — cached per version
+	 * ({@see CacheManager} pool `nav_tree`), since building it walks the full
+	 * document hierarchy (ROADMAP.md M9 "navigation tree caching").
 	 *
 	 * @return list<array{type: string, document: ?Document, label: string, url: string, icon: string, children: array<mixed>}>
 	 */
 	public function tree_for( string $version_slug ): array {
-		if ( $this->builder->has_override( $version_slug ) ) {
-			return $this->hydrate( $this->builder->get_tree( $version_slug ) );
-		}
+		return $this->cache->remember(
+			CacheKeys::POOL_NAV_TREE,
+			CacheKeys::nav_tree( $version_slug ),
+			function () use ( $version_slug ): array {
+				if ( $this->builder->has_override( $version_slug ) ) {
+					return $this->hydrate( $this->builder->get_tree( $version_slug ) );
+				}
 
-		return $this->auto_generate( $this->hierarchy->tree(), $version_slug );
+				return $this->auto_generate( $this->hierarchy->tree(), $version_slug );
+			}
+		);
 	}
 
 	/**

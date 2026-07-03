@@ -76,6 +76,7 @@ final class NavigationBuilder {
 		$stored[ $version_slug ] = $this->sanitize_nodes( $tree, 0 );
 
 		$this->options->set( self::OPTION_KEY, $stored );
+		self::fire_changed( $version_slug );
 	}
 
 	/**
@@ -91,6 +92,22 @@ final class NavigationBuilder {
 
 		unset( $stored[ $version_slug ] );
 		$this->options->set( self::OPTION_KEY, $stored );
+		self::fire_changed( $version_slug );
+	}
+
+	/**
+	 * Fires whenever a version's override tree is saved or reset, so
+	 * {@see \KMD\DocsPro\Services\Caching\CacheInvalidator} can invalidate
+	 * that version's cached navigation/sidebar without this class needing to
+	 * depend on the caching layer directly.
+	 */
+	private static function fire_changed( string $version_slug ): void {
+		/**
+		 * Fires after a version's manual navigation override tree is saved or reset.
+		 *
+		 * @param string $version_slug The affected version slug ('' = default/unversioned).
+		 */
+		do_action( 'kmd_docs_pro/navigation/overrides_saved', $version_slug );
 	}
 
 	/**

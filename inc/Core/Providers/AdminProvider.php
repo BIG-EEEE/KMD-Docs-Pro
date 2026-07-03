@@ -62,6 +62,7 @@ final class AdminProvider extends AbstractServiceProvider {
 		$container->get( AdminMenu::class )->register_hooks();
 		$container->get( SettingsPage::class )->register_hooks();
 		$container->get( ToolsPage::class )->register_hooks();
+		$container->get( HealthPage::class )->register_hooks();
 		$container->get( VersionsPage::class )->register_hooks();
 		$container->get( NavigationBuilderPage::class )->register_hooks();
 		$container->get( RedirectManagerPage::class )->register_hooks();

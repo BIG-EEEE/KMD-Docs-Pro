@@ -49,7 +49,44 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
 - **No REST controller for versions, navigation, redirects, or link audit
   results.** All of M8's admin surfaces are `admin_post.php`-form-driven,
   same shape as every M6 admin page — nothing here is exposed for a
-  headless/JS-driven admin client yet (M9).
+  headless/JS-driven admin client yet (M10).
+
+## Current (end of M9)
+- **The job queue is WP-Cron-backed, not a real-time or distributed
+  system.** A queued job runs on the next cron tick (roughly every
+  minute, via a custom schedule) — never immediately. On a host with
+  `DISABLE_WP_CRON` defined true and no external system cron hitting
+  `wp-cron.php`, jobs only process when a visitor loads a page (WP-Cron's
+  own trigger mechanism), which can mean a long delay on a very low-traffic
+  site. This was a deliberate choice — Action Scheduler (the common
+  alternative) is a third-party dependency this milestone's
+  "minimal runtime deps" policy declined to add.
+- **`JobRepository::claim_batch()` is not a true distributed lock.** It's
+  a claim-then-verify pattern (select candidate IDs, then `UPDATE ...
+  WHERE status = 'queued'` on exactly those IDs) — safe for a
+  single-server WP-Cron install (a `doing_cron` transient already
+  prevents two cron requests running at once there), but a multi-server
+  WP-Cron setup could theoretically double-claim a row in the race window
+  between the `SELECT` and the `UPDATE`.
+- **Cache hit/miss/invalidation counters only accumulate across requests
+  on a persistent object cache.** On the default per-request-only
+  WordPress cache, `CacheManager`'s stats reset every request — the
+  System Health "Cache" panel states this plainly rather than presenting
+  it as a true historical ratio.
+- **`RenderCache` caches the full page, not individual fragments.**
+  Sidebar/breadcrumb/related-article *data* is cached separately (so a
+  logged-in editor's uncached render still benefits from a warm document
+  tree), but there is deliberately no separate cached-HTML layer for those
+  fragments beyond the full-page cache — caching the same content at two
+  layers was judged not worth the added invalidation complexity.
+- **The `debug_profiling_enabled` query-timing readout requires
+  `SAVEQUERIES` to also be defined true.** This is intentional (query
+  logging has real memory/CPU overhead WordPress itself gates behind that
+  constant) — turning on only the plugin setting shows an empty state, by
+  design, not a bug.
+- **No automated Lighthouse/CI performance budget gate exists yet** —
+  PERFORMANCE_GUIDE.md's budgets remain targets verified manually, not
+  enforced in CI.
 
 ## Current (end of M7)
 - **Download count and PDF page count have no bundled tracking backend.**

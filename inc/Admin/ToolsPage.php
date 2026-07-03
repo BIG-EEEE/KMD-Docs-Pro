@@ -14,7 +14,7 @@ use KMD\DocsPro\Core\Environment;
 use KMD\DocsPro\Core\Requirements;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Security\Nonces;
-use KMD\DocsPro\Services\Cache;
+use KMD\DocsPro\Services\Caching\CacheManager;
 use KMD\DocsPro\Services\DemoContentGenerator;
 use KMD\DocsPro\Services\Health;
 use KMD\DocsPro\Services\SearchIndexer;
@@ -47,7 +47,7 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 
 	private DemoContentGenerator $demo;
 
-	private Cache $cache;
+	private CacheManager $cache;
 
 	private Health $health;
 
@@ -61,7 +61,7 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 		IconSprite $sprite,
 		SearchIndexer $indexer,
 		DemoContentGenerator $demo,
-		Cache $cache,
+		CacheManager $cache,
 		Health $health,
 		Requirements $requirements,
 		Environment $environment,
@@ -113,7 +113,7 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 		$this->render_action_card(
 			'trash',
 			__( 'Clear Caches', 'kmd-docs-pro' ),
-			__( 'Flushes the plugin\'s object-cache group (document tree, search results). Safe to run any time.', 'kmd-docs-pro' ),
+			__( 'Flushes every cache pool (document tree, sidebars, breadcrumbs, related articles, search results, rendered pages). Safe to run any time.', 'kmd-docs-pro' ),
 			self::CLEAR_CACHE_ACTION,
 			__( 'Clear Caches', 'kmd-docs-pro' )
 		);
@@ -200,7 +200,7 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 	public function handle_clear_cache(): void {
 		$this->guard();
 
-		$this->cache->flush_group();
+		$this->cache->flush_all();
 
 		$this->finish( __( 'Plugin caches cleared.', 'kmd-docs-pro' ) );
 	}

@@ -121,25 +121,52 @@ cached at creation time, so it keeps working even if that document's slug change
 `DocumentService::update()` auto-creates a row here whenever a document's live permalink actually
 changes (gated by the `redirects_enabled` Navigation setting).
 
+### `{prefix}kmd_docs_jobs` (M9)
+The background job queue — see `Models\Job`/`Repositories\JobRepository`/`Services\Queue\QueueService`.
+| Column | Type | Notes |
+|---|---|---|
+| `id` | BIGINT UNSIGNED AUTO_INCREMENT | PK |
+| `type` | VARCHAR(64) | job type string, e.g. `search_reindex_batch` — maps to a `Services\Queue\JobHandlerRegistry` handler |
+| `status` | VARCHAR(20) | `queued`/`running`/`completed`/`failed`/`cancelled` — `VARCHAR` not `ENUM` for the same `dbDelta()` re-run reason as the search index's `field` column; enforced in `Database\Schema::JOB_STATUSES` |
+| `payload` | LONGTEXT | JSON, job-type-specific input, opaque outside its registered handler |
+| `result` | LONGTEXT | JSON, job-type-specific output |
+| `progress` | TINYINT UNSIGNED | 0-100 |
+| `attempts` / `max_attempts` | SMALLINT UNSIGNED | retry bookkeeping — a failed attempt under `max_attempts` re-queues with a backoff delay rather than failing permanently |
+| `error` | TEXT | last error message, if any |
+| `run_after` | DATETIME | UTC — a job is only claimed once `run_after <= NOW()`, the delay/backoff mechanism |
+| `created_at` / `updated_at` | DATETIME | UTC |
+Indexes: PK(`id`), KEY(`status`, `run_after`) (the claim query's access pattern), KEY(`type`).
+
+`Services\Queue\BackgroundProcessor::process_batch()` (hooked to a custom 1-minute WP-Cron
+schedule, `Core\Providers\QueueProvider`) claims a due batch via a claim-then-verify pattern —
+`SELECT` candidate IDs, then `UPDATE ... WHERE status = 'queued'` on exactly those IDs — safe under
+WP-Cron's own single-request-at-a-time locking on one server, not a true distributed lock (see
+KNOWN_LIMITATIONS.md).
+
 ## Options
 - `kmd_docs_pro_settings` — single serialized array, schema-validated by SettingsService.
-- `kmd_docs_pro_db_version` — migration version marker (currently `3`).
+- `kmd_docs_pro_db_version` — migration version marker (currently `4`).
 - `kmd_docs_pro_navigation_overrides` — the Sidebar Builder's per-version manual override tree
   (M8), a single serialized array keyed by version slug (`''` = the default/unversioned tree). See
   `Services\NavigationBuilder`. Not a table: a small, nested tree is a natural fit for one option,
   the same reasoning `kmd_docs_pro_settings` already established.
+- `kmd_docs_pro_cache_pool_epochs` (M9) — one small serialized array, `pool => integer epoch`,
+  read by every `Services\Caching\CacheManager` cache key and incremented by
+  `flush_pool()`/`flush_all()`. This is how a whole cache pool invalidates in O(1) against
+  WordPress's `wp_cache_*()` API, which has no native "delete by prefix" — see ARCHITECTURE.md §7e.
 
 ## Migrations
 - `Migrator` compares `kmd_docs_pro_db_version` to `KMD_DOCS_PRO_DB_VERSION` and runs ordered migration
   classes in `inc/Database/Migrations/`: `M0001_CreateVersionsTable` (version 1), `M0002_CreateSearchIndexTable`
   (version 2), `M0003_CreateNavigationTables` (version 3 — `kmd_docs_version_groups` +
-  `kmd_docs_redirects`). All three are registered with the `Migrator` by `DatabaseProvider::boot()`,
-  which runs before `CoreProvider::boot()`'s in-place upgrade check (AI_MEMORY D-018).
+  `kmd_docs_redirects`), `M0004_CreateJobsQueueTable` (version 4 — `kmd_docs_jobs`). All four are
+  registered with the `Migrator` by `DatabaseProvider::boot()`, which runs before
+  `CoreProvider::boot()`'s in-place upgrade check (AI_MEMORY D-018).
 - Idempotent; use `dbDelta()` for table creation; each migration's `down()` uses
   `$wpdb->prepare( 'DROP TABLE IF EXISTS %i', $table )` (the `%i` identifier placeholder, WP 6.2+) rather than
   string-interpolating the table name.
 
 ## Uninstall
-`uninstall.php` drops all four custom tables (via each migration's `down()`, injected directly into
+`uninstall.php` drops all five custom tables (via each migration's `down()`, injected directly into
 `Uninstaller` since migrations are never registered with the `Migrator` during an uninstall request) and
 deletes options **only if** `settings.delete_data_on_uninstall` is true.

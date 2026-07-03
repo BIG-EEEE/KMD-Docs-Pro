@@ -77,6 +77,14 @@ final class Schema {
 	public const REDIRECT_TARGET_TYPES = array( 'post', 'url' );
 
 	/**
+	 * Allowed values for a queued job's `status` column (M9 "Enterprise
+	 * Performance, Scalability & Production Optimization").
+	 *
+	 * @var list<string>
+	 */
+	public const JOB_STATUSES = array( 'queued', 'running', 'completed', 'failed', 'cancelled' );
+
+	/**
 	 * `register_post_type( self::POST_TYPE, ... )` arguments.
 	 *
 	 * @return array<string, mixed>
@@ -345,6 +353,16 @@ final class Schema {
 	}
 
 	/**
+	 * Table name for the background job queue table (M9): queued/running/
+	 * completed/failed units of deferred work (search indexing, cache
+	 * warming, database maintenance), processed by
+	 * `Services\Queue\BackgroundProcessor` on a WP-Cron tick.
+	 */
+	public static function jobs_table( string $wpdb_prefix ): string {
+		return $wpdb_prefix . 'kmd_docs_jobs';
+	}
+
+	/**
 	 * `dbDelta()`-compatible CREATE TABLE statement for the versions table.
 	 *
 	 * @param string $table           Fully-prefixed table name.
@@ -430,6 +448,38 @@ final class Schema {
 			updated_at DATETIME NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY source_path (source_path)
+		) {$charset_collate};";
+	}
+
+	/**
+	 * `dbDelta()`-compatible CREATE TABLE statement for the job queue table (M9).
+	 *
+	 * `payload`/`result` are JSON-encoded LONGTEXT (mirrors the existing
+	 * `positions`/`meta` JSON-in-LONGTEXT columns on the search index and
+	 * versions tables) rather than a normalized column-per-job-type shape,
+	 * since a job's payload is opaque to everything except the one handler
+	 * registered for its `type`.
+	 *
+	 * @param string $table           Fully-prefixed table name.
+	 * @param string $charset_collate `$wpdb->get_charset_collate()`.
+	 */
+	public static function jobs_table_sql( string $table, string $charset_collate ): string {
+		return "CREATE TABLE {$table} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			type VARCHAR(64) NOT NULL,
+			status VARCHAR(20) NOT NULL DEFAULT 'queued',
+			payload LONGTEXT NOT NULL,
+			result LONGTEXT NOT NULL,
+			progress TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			attempts SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+			max_attempts SMALLINT UNSIGNED NOT NULL DEFAULT 3,
+			error TEXT NOT NULL,
+			run_after DATETIME NOT NULL,
+			created_at DATETIME NOT NULL,
+			updated_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY status_run_after (status, run_after),
+			KEY type (type)
 		) {$charset_collate};";
 	}
 }

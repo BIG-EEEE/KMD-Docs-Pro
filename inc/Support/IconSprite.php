@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Support;
 
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\CacheManager;
+
 /**
  * Reads and caches the plugin's inline SVG icon sprite
  * (`assets/icons/sprite.svg`) for embedding once at the top of a page's own
@@ -23,7 +26,10 @@ namespace KMD\DocsPro\Support;
  * read-and-cache logic rather than duplicating it (hard rule: no
  * duplicated logic). Bound as a singleton by `Core\Providers\AssetProvider`
  * so the read only happens once per request no matter how many pages/
- * partials ask for it.
+ * partials ask for it; the file's contents are additionally cached across
+ * requests via {@see CacheManager} (pool `icon_sprite`, ROADMAP.md M9 "icon
+ * sprite caching") with a long TTL, since this file only ever changes on a
+ * plugin update.
  */
 final class IconSprite {
 
@@ -31,11 +37,14 @@ final class IconSprite {
 
 	private Paths $paths;
 
+	private CacheManager $cache;
+
 	private ?string $cached = null;
 
-	public function __construct( Filesystem $filesystem, Paths $paths ) {
+	public function __construct( Filesystem $filesystem, Paths $paths, CacheManager $cache ) {
 		$this->filesystem = $filesystem;
 		$this->paths      = $paths;
+		$this->cache      = $cache;
 	}
 
 	/**
@@ -44,8 +53,15 @@ final class IconSprite {
 	 */
 	public function inline(): string {
 		if ( null === $this->cached ) {
-			$contents     = $this->filesystem->read( $this->paths->join( 'assets/icons/sprite.svg' ) );
-			$this->cached = null !== $contents ? $contents : '';
+			$this->cached = $this->cache->remember(
+				CacheKeys::POOL_ICON_SPRITE,
+				CacheKeys::suffix( array( KMD_DOCS_PRO_VERSION ) ),
+				function (): string {
+					$contents = $this->filesystem->read( $this->paths->join( 'assets/icons/sprite.svg' ) );
+
+					return null !== $contents ? $contents : '';
+				}
+			);
 		}
 
 		return $this->cached;

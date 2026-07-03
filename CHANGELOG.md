@@ -8,6 +8,70 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.10.0] — 2026-07-06
+
+**Milestone M9 — Enterprise Performance, Scalability & Production
+Optimization.** An enterprise caching layer, a WP-Cron-backed background
+job queue, batched/self-repairing search indexing, database maintenance
+tooling, and a System Health page expanded into a full production
+diagnostics dashboard — engineered for 10,000–100,000+ document
+installations, with no regressions to any existing feature.
+
+### Added
+
+- **Enterprise Caching Layer**: `Services\Caching\CacheManager` — nine
+  named cache pools (breadcrumb, TOC, nav tree, search results, related,
+  version metadata, settings, icon sprite, full-page render), each backed
+  by an epoch-stamped key so `flush_pool()` invalidates an entire pool in
+  O(1) against WordPress's `wp_cache_*()` API (which has no native
+  "flush by prefix"). `CacheInvalidator` centralizes every invalidation
+  rule (document/taxonomy/settings/navigation/version-group changes).
+  Caching is automatically bypassed for any signed-in user who can see
+  draft/hidden content, so nothing here can ever serve cached content
+  meant only for a public reader to someone who should see more.
+  `Services\Caching\RenderCache` caches the complete rendered HTML of a
+  document/archive page for anonymous visitors.
+- **Background Processing Engine**: a new `kmd_docs_jobs` table
+  (`Models\Job`/`Repositories\JobRepository`) and a WP-Cron-backed queue
+  (`Services\Queue\QueueService`/`JobHandlerRegistry`/`BackgroundProcessor`,
+  a custom 1-minute cron schedule) — no third-party queue dependency.
+  Built-in job types: `search_reindex_batch` (self-chaining across cron
+  ticks), `search_index_document` (queued incremental indexing, on by
+  default), `cache_warm`, `db_maintenance`. Failed jobs retry with
+  exponential backoff up to their own `max_attempts`.
+- **Search scalability**: `SearchIndexer::reindex_batch()` processes one
+  page at a time; a full reindex can run synchronously (unchanged) or as
+  a self-chaining queued job across cron ticks. `SearchMaintenanceService`
+  detects documents whose index has drifted from their current content
+  (`_kmd_search_indexed_at` bookkeeping meta) and queues a targeted
+  re-index for exactly those documents.
+- **Database Optimization**: `DatabaseMaintenanceService` (orphaned
+  search-index/redirect cleanup, expired-transient sweeping, old-job
+  purging), `OptimizationService` (plain-English recommendations),
+  `QueryProfiler` (opt-in query-timing readout). Runs daily via cron when
+  enabled, or on demand from System Health.
+- **System Health production dashboard**: Recommendations, Cache, Search
+  Index, Database, Rendering, and Background Jobs sections (the last with
+  Cancel/Retry row actions), plus an expanded Environment panel
+  (OPcache/persistent-object-cache/WP-Cron detection).
+- **6 new Performance settings**: `render_cache_enabled`,
+  `render_cache_ttl`, `background_indexing_enabled`,
+  `background_processing_batch_size`, `automatic_maintenance_enabled`,
+  `debug_profiling_enabled`.
+- **Developer instrumentation**: `Support\Timer::measure()` and 7 new
+  hooks — `kmd_docs_pro/cache/hit`, `/cache/miss`, `/cache/invalidated`,
+  `/queue/job_dispatched`, `/job_completed`, `/job_failed`,
+  `/render/timing`.
+- **Icon sprite caching**: `Support\IconSprite` now caches across
+  requests via the new caching layer, keyed on the plugin version.
+
+### Changed
+
+- `ToolsPage`'s "Clear Caches" action now flushes every cache pool via
+  `CacheManager::flush_all()` instead of the single object-cache group.
+- `DatabaseProvider` now registers the M9 job-queue migration and
+  repository alongside the existing M2/M8 ones.
+
 ## [0.9.0] — 2026-07-04
 
 **Milestone M8 — Navigation Intelligence & Version Management.** Real

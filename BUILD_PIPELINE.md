@@ -100,5 +100,18 @@ composer test      # PHPUnit
 npm run lint:js && npm run lint:css && npm run typecheck
 ```
 
+## M9 — Enterprise Performance, Scalability & Production Optimization
+M9 is a backend/admin engineering milestone — no new Vite entries, no new
+frontend TS/SCSS. Every JS/CSS bundle size listed above is unchanged from
+M8. What's new is entirely PHP: the caching layer (`inc/Services/Caching/`),
+the background job queue (`inc/Services/Queue/`, a new `kmd_docs_jobs`
+table + migration `M0004_CreateJobsQueueTable`), the database maintenance
+services (`inc/Services/Maintenance/`), and three new service providers
+(`CacheProvider`, `QueueProvider`, `MaintenanceProvider`). `KMD_DOCS_PRO_DB_VERSION`
+bumped `3` → `4`; plugin version `0.9.0` → `0.10.0`. `QueueProvider`
+registers a custom `kmd_docs_pro_minutely` WP-Cron schedule (core's
+shortest built-in interval is hourly); `MaintenanceProvider` schedules a
+daily tick. Both are cleared on deactivation via `Core\Lifecycle\Deactivator::SCHEDULED_HOOKS`.
+
 ## Packaging
 `bin/build-zip.sh` assembles the distributable `kmd-docs-pro.zip` (see PACKAGE_CHECKLIST.md).
