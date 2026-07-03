@@ -60,6 +60,14 @@ default language, line numbers on/off, and wrap on/off.
 ### Media
 Lazy-loading for gallery images, the maximum gallery column count, and whether videos autoplay
 muted immediately after a visitor clicks play (videos never autoplay before that click).
+**M7 additions**: the default image quality (thumbnail/medium/large/full) served by Image Card,
+Gallery, and Comparison components; the default gallery layout (grid/masonry/carousel/justified —
+an individual `[kmd_gallery]` can still request a different layout explicitly); whether the image
+lightbox is enabled; whether SVG uploads are allowed (**off by default** — even when turned on,
+every uploaded SVG is still scanned and rejected if it contains a script, an event-handler
+attribute, or a reference to an external resource); the image loading placeholder style (blurred
+preview, skeleton shimmer, or none); and the Download Card/File Attachment layout (card, list row,
+or compact).
 
 ### Navigation
 Sidebar collapse behavior (collapse every branch except the active one, or leave everything

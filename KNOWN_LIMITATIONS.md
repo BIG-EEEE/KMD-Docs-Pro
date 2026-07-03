@@ -2,7 +2,55 @@
 
 Honest, living list of constraints and deferred scope. Update as decisions are made.
 
-## Current (end of M6)
+## Current (end of M7)
+- **Download count and PDF page count have no bundled tracking backend.**
+  `Services\Media\DownloadService::download_count()`/`pdf_page_count()` are
+  real methods returning `?int`, `null` until an integration hooks
+  `kmd_docs_pro/media/download_count`/`kmd_docs_pro/media/pdf_page_count` —
+  the same "honest empty state over a bundled tracker" pattern M6's
+  Analytics established, not an oversight.
+- **Video chapters only work for self-hosted (`file` provider) video.**
+  Seeking a native `<video>` element to a timestamp is a one-line browser
+  API; seeking a YouTube/Vimeo `<iframe>` would require depending on each
+  provider's own JS SDK just for chapter-seek support — out of scope for
+  what the M7 brief itself calls a "foundation." A YouTube/Vimeo embed with
+  a `chapters` attribute simply ignores it (no error, the chapters list
+  isn't rendered).
+- **Transcript is a plain collapsed content slot, not a synchronized/
+  auto-scroll transcript.** `[kmd_video]`'s enclosed content renders inside
+  a `<details>` element; there is no timestamp-linked highlighting as the
+  video plays.
+- **Gallery layouts are pure CSS — no masonry "packing" algorithm.** The
+  `masonry` layout uses CSS `columns` (items flow top-to-bottom then
+  wrap to the next column), which is visually similar to but not
+  identical to a true bin-packing masonry layout (e.g. Pinterest's) that
+  places each item in the shortest current column. Acceptable for a
+  documentation site's image counts; a JS packing engine was deliberately
+  not added (AI_MEMORY.md D-028: no JS packing/masonry engine).
+- **None of the 4 new M7 components (Image Card, File Attachment, Asset
+  Grid/File List, Image Comparison) have block equivalents yet** —
+  shortcode-only, the same authoring-surface gap as the remaining M3
+  components below. The `Blocks\AbstractBlock` framework (M5) makes each a
+  three-step addition whenever a future milestone picks this up.
+- **SVG uploads are off by default and real-validated, not merely gated.**
+  `svg_upload_enabled` defaults to `false`; even when a site owner turns it
+  on, every uploaded SVG is parsed and rejected if it contains a
+  `<script>`/`<foreignObject>` element, an `on*` event-handler attribute,
+  a reference to an external resource, or any element outside a hard-coded
+  safe-tag allowlist. This is deliberately conservative — a site that needs
+  a specific SVG feature the allowlist rejects should file that as a
+  scoped follow-up, not work around the validator.
+- **No live browser/WordPress verification of the Media Framework.** Like
+  every prior milestone, M7 was verified via `php -l`, `phpcs`/`phpstan`
+  (zero errors), `npm run lint:js`/`lint:css`/`typecheck`/`build` (zero
+  errors), and three hand-built standalone PHP harnesses (video-provider/
+  chapter logic, gallery-layout resolution against a stubbed
+  `SettingsService`, and SVG validation against four fixture files —a safe
+  SVG and three unsafe ones, confirming exactly the safe one passes). There
+  was no WordPress + MySQL runtime available to actually upload a file,
+  click through a gallery, or open the lightbox in a browser. Treat the
+  Media Framework as statically-verified, not manually tested, until
+  someone loads the plugin in a real WordPress install.
 - **Analytics has no bundled tracking backend.** `Services\Analytics::most_viewed()`/
   `searches_today()`/`failed_searches_today()` are real methods that return
   `null`/an empty list until an integration hooks
@@ -33,17 +81,21 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
   Dashboard, save a setting, run a Tools action, or pick a media library
   image. Treat the admin experience as statically-verified, not manually
   tested, until someone loads the plugin in a real WordPress install.
-- **10 of the 20 M3 content components have no block equivalent yet.** Steps,
-  Timeline, Keyboard Shortcut, Download Card, File Attachment, Button, Link
-  Preview, Responsive Table, Video Embed, and Image Gallery remain
-  shortcode-only (`[kmd_steps]`, `[kmd_video]`, etc.) — still fully
-  functional, just not authorable through the block inserter. This is a
-  deliberate "quality over quantity" scope call for M5 (AI_MEMORY.md D-026),
+- **8 of the original M3 content components have no block equivalent yet.**
+  Steps, Timeline, Keyboard Shortcut, Download Card, File Attachment
+  (implemented in M7 as `[kmd_file]` — previously on this list as a true
+  gap, now in the same "shortcode exists, no block yet" bucket as the
+  others), Link Preview, Video Embed, and Image Gallery remain
+  shortcode-only — still fully functional, just not authorable through the
+  block inserter. (Button and Responsive Table remain entirely
+  unimplemented — no shortcode, no partial, no block — genuine gaps rather
+  than a block-authoring limitation.) This is a deliberate "quality over
+  quantity" scope call for M5 (AI_MEMORY.md D-026),
   not an oversight: 12 blocks were built to full production quality
   (inspector controls, dark mode, accessibility, InnerBlocks composition)
   rather than spreading the same effort across all 20 superficially. The
   block framework (`Blocks\AbstractBlock`, ARCHITECTURE.md §7a) makes adding
-  each of the remaining 10 a three-step, same-shape change whenever a future
+  each of the remaining 8 a three-step, same-shape change whenever a future
   milestone picks this up. `Services\ShortcodeMigrator::convertible_tags()`
   only lists the 11 shortcode tags with a real block equivalent — an
   unlisted tag (e.g. `[kmd_steps]`) is never matched by the migration regex,

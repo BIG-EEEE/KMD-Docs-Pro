@@ -107,13 +107,13 @@ draft of this table were never built; admin request handling lives in
 - **Rendering Pipeline** (`RenderingService` + `TemplateLoader`, M3 — implemented) — resolves a template (theme override → plugin default), builds a view-model, renders, runs through content filters, returns HTML. Never echoes directly from services; returns strings. `Core\Providers\RenderingProvider` is the only caller that echoes, via its `template_redirect` hook.
 - **Content Processing** (`HeadingProcessor`, M3 — implemented) — single-pass `DOMDocument` transform: assigns stable deduplicated `id`s to `h2`-`h6`, injects anchor-link controls, returns a flat outline consumed as both in-content anchors and the on-page Table of Contents.
 - **View Assembly** (`DocumentViewFactory`, M3 — implemented) — builds the cached per-document view-model (keyed by post ID + modified time via `Services\Cache`) and the `popular()`/`recently_updated()` navigation lists.
-- **Content Components** (`ShortcodeService`, M3 — implemented) — registers 21 shortcode tags backing the 20 named content components in COMPONENT_LIBRARY.md; each delegates to an overridable `templates/partials/components/*.php` partial. Gutenberg blocks (M5, §7a) render through the exact same partials rather than duplicating markup (AI_MEMORY D-026).
+- **Content Components** (`ShortcodeService`, M3 — implemented, M7 — extended) — registers 27 shortcode tags backing the 25+ named content components in COMPONENT_LIBRARY.md; each delegates to an overridable `templates/partials/components/*.php` partial. Gutenberg blocks (M5, §7a) render through the exact same partials rather than duplicating markup (AI_MEMORY D-026). M7 added Image Card/File Attachment/Asset Grid/File List/Image Comparison and extended Download Card/Video/Gallery in place, all delegating to the new Media Framework (§7c) for their view-models rather than computing them inline.
 - **Search Engine** (`SearchIndexer` + `SearchService` + `SearchIndexRepository`, M4 — implemented) — write/read split mirroring `DocumentService`/`DocumentRepository`: `SearchIndexer` tokenizes and writes the inverted index (one row per `doc_id`/`term`/`field`, weighted title > alias > heading > keyword > excerpt > category/tag > slug > body), kept in sync incrementally by `SearchProvider` on every document save/trash/delete, with a batched full-reindex path; `SearchService` only ever reads it, returning ranked, visibility-filtered `SearchHit[]` with escaped-and-highlighted snippets, a prefix-expansion partial-match fallback, and 60-second result caching. The M3 search modal (`templates/partials/search-modal.php` + `assets/ts/frontend/search.ts`) now calls the real `GET /search` endpoint.
 - **Settings Engine** (`SettingsService`, M6 — implemented, see §7b) — derives the full settings schema/defaults/sanitizer generically from every registered `Admin\Settings\Contracts\SettingsSection`; single option `kmd_docs_pro_settings`. `brand_color` (M3) now lives in `BrandingSection`, its original source of truth.
 - **Analytics** (`Services\Analytics`, M6 — implemented) — a real, hookable seam (`kmd_docs_pro/analytics/*` filters) for view/search-volume tracking no backend ships with the plugin yet, plus one genuinely real method (`popular_categories()`) needing no external tracker. Consumed by the Dashboard's stat widgets.
-- **Media Engine** (`MediaService`, planned) — handles doc images/attachments, responsive sizes, and safe embeds. M3's content components (image gallery, video embed) render inline media directly, tunable via M6's Media settings section; a dedicated media-management engine is still M7 scope.
+- **Media Framework** (`Services\Media\*`, M7 — implemented, see §7c) — seven services (`MediaService`, `ImageService`, `GalleryService`, `VideoService`, `DownloadService`, `AssetManager`, `LightboxService`) handling responsive images, gallery layouts, video provider/chapter logic, download/file view-models, attachment-document relationships + upload security, and lightbox wiring — every one a thin wrapper over a WordPress core attachment/upload API, never a duplication of one.
 - **Theme Engine** (`ThemeService`, M3 — implemented) — resolves brand-color override → CSS custom properties (`kmd_docs_pro/theme/tokens` filter); light/dark/system persisted client-side (`assets/ts/frontend/theme.ts`) with a synchronous FOUC-prevention bootstrap script (`ThemeService::bootstrap_script()`).
-- **Version Engine** (`VersionService` + `DocVersionRepository`, M7 — planned beyond the M2 snapshot foundation) — snapshots doc revisions, exposes a version switcher, diffs.
+- **Version Engine** (`VersionService` + `DocVersionRepository`, still only the M2 snapshot foundation) — snapshots doc revisions; a version switcher and diffs remain unscoped future work, not part of M7's brief (which was media/asset-only — see PROJECT_STATE.md).
 - **Asset Pipeline** (`AssetService`) — reads `dist/manifest.json`, enqueues hashed JS/CSS with correct dependencies and `defer`/`type=module`.
 
 ## 7a. Block Framework (M5 — implemented)
@@ -180,10 +180,14 @@ production-quality blocks (Callout, Badge, Divider, Card, Card Grid,
 Accordion + Accordion Item, Tabs + Tab, Code Block, Code Group, API
 Endpoint); the remaining components (Steps, Timeline, Keyboard Shortcut,
 Download Card, File Attachment, Button, Link Preview, Responsive Table,
-Video Embed, Image Gallery) stay shortcode-only for now — a deliberate
+Video Embed, Image Gallery) stayed shortcode-only for now — a deliberate
 "quality over quantity" scope call, not an oversight (AI_MEMORY D-026,
 KNOWN_LIMITATIONS.md). The framework above makes adding each of them a
-three-step, same-shape change.
+three-step, same-shape change. (M7 update: File Attachment, listed here as
+"shortcode-only" but not actually built yet at M5 time, now genuinely
+exists as `[kmd_file]` — same status as the others in this list, real
+shortcode, no block. Button and Responsive Table are still fully
+unimplemented — see KNOWN_LIMITATIONS.md.)
 
 ## 7b. Settings Engine & Admin Experience (M6 — implemented)
 
@@ -272,6 +276,68 @@ default) plus one genuinely real method (`popular_categories()`, sorted by
 WordPress core's own per-term post counts) — the Dashboard renders an
 honest empty state rather than a misleading zero when nothing has hooked
 the tracking filters.
+
+## 7c. Media Framework (M7 — implemented)
+
+**Seven services, one provider, no rendering of its own.**
+`Core\Providers\MediaProvider` binds seven `Services\Media\*` singletons —
+`MediaService`, `ImageService`, `GalleryService`, `VideoService`,
+`DownloadService`, `AssetManager`, `LightboxService` — every one a data/
+validation layer only. Rendering stays exactly where it already lived
+(`Services\ShortcodeService` + `templates/partials/components/*.php`), so
+the Media Framework can never become a second, parallel rendering path.
+`ShortcodeService` now injects all seven and delegates to them for every
+Media-adjacent shortcode's view-model.
+
+**Extend WordPress, never duplicate it.** Every method wraps a core
+attachment/upload API: `MediaService::image_data()` wraps
+`wp_get_attachment_image_src()`/`_srcset()`/`_sizes()`;
+`ImageService::blur_placeholder()` wraps `wp_get_image_editor()` (works
+with whichever of GD/Imagick the host actually has); `AssetManager::validate_mime()`
+wraps `wp_check_filetype_and_ext()`. No new image-processing or
+responsive-image dependency was added (DEPENDENCIES.md policy unchanged).
+
+**Upload-time security is real, not decorative.** `MediaProvider::boot()`
+hooks `upload_mimes` (adds/removes the `svg` MIME type per the
+`svg_upload_enabled` Media setting, off by default) and
+`wp_handle_upload_prefilter` (runs `AssetManager::validate_mime()` on every
+upload, plus `AssetManager::validate_svg()` — a real `DOMDocument`-based
+scan rejecting `<script>`/`<foreignObject>` elements, `on*` event-handler
+attributes, external `href`/`xlink:href` references, and any element
+outside a hard-coded safe-tag allowlist — on any `.svg` upload). This runs
+for every upload through the normal Media Library, not just a
+plugin-specific upload form.
+
+**Gallery layouts are pure CSS.** `grid`/`masonry`/`carousel` (`slider` is
+an accepted alias)/`justified` are keyed off one `data-kmd-gallery-layout`
+attribute — `GalleryService::resolve_layout()` only validates/normalizes
+the requested layout name, it never computes a packing/masonry algorithm in
+PHP or JS. "Comparison"/"Before-After" (`[kmd_compare]`) is a separate
+two-image component, not a gallery layout, since its drag-handle
+interaction is fundamentally different from an N-image grid.
+
+**Video chapters are self-hosted-video-only.** `VideoService::detect_provider()`
+(moved from `ShortcodeService`, which now delegates rather than duplicating
+the logic) and `parse_chapters()` back a chapter-seek feature that only
+works for the `file` provider — seeking a native `<video>` element is a
+one-line browser API; seeking a YouTube/Vimeo `<iframe>` would require
+depending on each provider's own JS SDK just for this, out of scope for a
+"foundation" (see KNOWN_LIMITATIONS.md).
+
+**File Manager relationships live in attachment post meta.** `AssetManager`
+stores which `kmd_doc` documents reference an attachment
+(`_kmd_attached_documents`), its admin-assigned category
+(`_kmd_asset_category`), and its version-replacement history
+(`_kmd_asset_versions`) as post meta on the attachment post itself — no
+schema change, no new table; DB version stays `2`. The attachment remains a
+normal WordPress attachment post uploaded through the normal Media Library.
+
+**Download count and PDF page count are hookable seams, not bundled
+tracking.** `DownloadService::download_count()`/`pdf_page_count()` return
+`?int`, both null until an integration hooks
+`kmd_docs_pro/media/download_count`/`kmd_docs_pro/media/pdf_page_count` —
+the same "honest empty state over a bundled tracker" pattern
+`Services\Analytics` established in M6.
 
 ## 8. Rendering Pipeline (detail)
 

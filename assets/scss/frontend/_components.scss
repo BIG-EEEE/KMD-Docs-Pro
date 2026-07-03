@@ -500,21 +500,33 @@ a.kmd-card:hover {
 	}
 }
 
-// ---- Download card ------------------------------------------------------
+// ---- Download card (base structure; layout variants + File Attachment's
+// shared rules live in _media.scss) --------------------------------------
 
 .kmd-download {
 	align-items: center;
 	border: 1px solid var(--kmd-color-border);
 	border-radius: var(--kmd-radius-md);
-	color: var(--kmd-color-text);
 	display: flex;
-	gap: var(--kmd-space-3);
+	gap: var(--kmd-space-2);
 	padding: var(--kmd-space-3) var(--kmd-space-4);
 	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
+	}
+
+	&__link {
+		align-items: center;
 		color: var(--kmd-color-text);
+		display: flex;
+		flex: 1;
+		gap: var(--kmd-space-3);
+		min-width: 0;
+
+		&:hover {
+			color: var(--kmd-color-text);
+		}
 	}
 
 	&__icon {
@@ -522,9 +534,20 @@ a.kmd-card:hover {
 		flex-shrink: 0;
 	}
 
+	&__body {
+		min-width: 0;
+	}
+
 	&__label {
 		display: block;
 		font-weight: var(--kmd-fw-ui);
+	}
+
+	&__description {
+		color: var(--kmd-color-text-muted);
+		display: block;
+		font-size: var(--kmd-fs-sm);
+		margin-top: 0.15em;
 	}
 
 	&__meta {
@@ -532,11 +555,28 @@ a.kmd-card:hover {
 		display: block;
 		font-size: var(--kmd-fs-xs);
 	}
+
+	&__preview {
+		align-items: center;
+		border-radius: var(--kmd-radius-sm);
+		color: var(--kmd-color-text-muted);
+		display: flex;
+		flex-shrink: 0;
+		height: 32px;
+		justify-content: center;
+		width: 32px;
+
+		&:hover {
+			background: var(--kmd-color-surface);
+			color: var(--kmd-color-accent);
+		}
+	}
 }
 
-// ---- Video facade -------------------------------------------------------
+// ---- Video facade (M7: __player is the aspect-ratio-clipped box; chapters
+// overlay it, the transcript sits below, outside the clip) -----------------
 
-.kmd-video {
+.kmd-video__player {
 	aspect-ratio: 16 / 9;
 	background: linear-gradient(135deg, var(--kmd-color-surface), var(--kmd-color-border));
 	border-radius: var(--kmd-radius-lg);
@@ -546,6 +586,8 @@ a.kmd-card:hover {
 
 .kmd-video__facade {
 	align-items: center;
+	background-position: center;
+	background-size: cover;
 	color: var(--kmd-color-text);
 	display: flex;
 	flex-direction: column;
@@ -572,8 +614,8 @@ a.kmd-card:hover {
 	transform: scale(1.06);
 }
 
-.kmd-video iframe,
-.kmd-video video {
+.kmd-video__player iframe,
+.kmd-video__player video {
 	border: 0;
 	height: 100%;
 	inset: 0;

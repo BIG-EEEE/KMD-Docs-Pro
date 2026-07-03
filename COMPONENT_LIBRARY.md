@@ -172,15 +172,31 @@ Method + path + description block for REST/API documentation.
 - Block: `Blocks\ApiEndpointBlock` (`method`/`path`/`auth` attributes + unrestricted InnerBlocks — compose the body from Code Group, a table, and paragraphs rather than dedicated sub-fields; a deliberate design choice, not a gap).
 
 ### 23. Download Card — `kmd-download` ✅ — `[kmd_download]`
-File download affordance with name/size/type.
+File download affordance with name/size/type. **M7**: optional `id` attribute
+pulls real Media Library metadata (`Services\Media\DownloadService`) instead
+of free-text fields; adds version/description/last-updated/download-count
+(hookable seam, empty until a tracker is wired) and a `card`/`list`/`compact`
+layout (Media setting `download_layout`); a PDF gets an inline "open in a new
+tab" affordance. The original free-text `url`/`label`/`size`/`type`
+attributes still work unchanged.
 
 ### 24. Video Embed — `kmd-video` ✅ — `[kmd_video]`
 Click-to-load facade (thumbnail + play control) — no request to
 YouTube/Vimeo until the user clicks, for performance and privacy.
+**M7**: optional poster image, a WebVTT captions track, chapter markers
+(self-hosted `file` provider only — see KNOWN_LIMITATIONS.md), and a
+collapsed transcript slot. `Services\Media\VideoService` now owns provider
+detection and chapter parsing.
 - `assets/ts/frontend/video.ts`.
 
 ### 25. Image Gallery — `kmd-gallery` ✅ — `[kmd_gallery]` / `[kmd_gallery_item]`
-Responsive image grid.
+Responsive image grid. **M7**: 4 real layouts — `grid`, `masonry`, `carousel`
+(`slider` accepted as an alias), `justified` — all pure CSS, no JS packing
+engine (Media setting `gallery_style` sets the default; a `layout` attribute
+overrides per-gallery). Gallery items gain optional attachment-ID awareness
+(real `srcset`/`sizes` via `Services\Media\MediaService`), lightbox wiring,
+and a blur/skeleton loading placeholder (Media setting `placeholder_style`).
+- `assets/ts/frontend/gallery.ts` (carousel prev/next buttons only).
 
 ### 26. Link Preview — `kmd-link-preview` ✅ — `[kmd_link_preview]`
 Card-style rich link with title/description/favicon.
@@ -194,13 +210,58 @@ partial its shortcode uses. Full inspector controls (`InspectorControls` +
 `@wordpress/components`), `RichText`/`PlainText` inline editing, dark mode
 and responsive behavior inherited for free from the shared `style` handle
 (loaded into both the editor canvas iframe and the frontend). Steps,
-Timeline, Keyboard Shortcut, Download Card, File Attachment, Button, Link
-Preview, Responsive Table, Video Embed, and Image Gallery remain
+Timeline, Keyboard Shortcut, Download Card, File Attachment (#29, built in
+M7 as `[kmd_file]`), Link Preview, Video Embed, and Image Gallery remain
 shortcode-only for now — a scoped "quality over quantity" call
 (KNOWN_LIMITATIONS.md), not an oversight; the framework makes each a
-straightforward follow-up.
+straightforward follow-up. Button and Responsive Table remain entirely
+unimplemented (no shortcode, no partial) — genuine gaps, not merely
+block-less.
 - A shortcode-to-block migration tool (`Admin\ShortcodeMigrationTool`) converts existing content, opt-in, per document.
 - 8 starter block patterns (`Blocks\DocumentationPatterns`): Getting Started, Installation Guide, API Reference, FAQ, Tutorial, Release Notes, Troubleshooting, Changelog.
+
+### 28. Image Card — `kmd-image` ✅ (M7) — `[kmd_image]`
+Standalone responsive image with alignment (`left`/`center`/`right`/`full`),
+corner-radius and shadow modifiers, a size preset or an explicit Media
+Library attachment ID, a blur-up/skeleton loading placeholder, and lightbox
+wiring. Not a block yet — shortcode-only, same as most of #18–#26.
+
+### 29. File Attachment — `kmd-file` ✅ (M7) — `[kmd_file]`
+Inline file reference distinct from Download Card (#23): built for referencing
+a file from within a document's body copy rather than as a standalone
+download affordance. Real Media Library metadata via an attachment `id`, or
+free-text fields (same fallback contract as Download Card). A PDF gets an
+inline `<iframe>` preview (see #31) in addition to the "open"/"download"
+actions.
+
+### 30. Asset Grid / File List — `kmd-asset-grid` ✅ (M7) — `[kmd_assets]` / `[kmd_asset]`
+A grid or list of Media Library attachments — filename, size, friendly
+type label, admin-assigned category (`Services\Media\AssetManager`), and a
+thumbnail for image attachments. `layout="grid"` (default) or `layout="list"`.
+
+### 31. PDF Preview ✅ (M7, part of #29 File Attachment)
+Not a separate shortcode — an inline `<iframe>` preview automatically shown
+by File Attachment (and the PDF branch of Download Card) when the
+referenced file's MIME type is `application/pdf`, plus "open in new tab"/
+"download" actions and a page-count display (`Services\Media\DownloadService::pdf_page_count()`,
+a hookable seam — see KNOWN_LIMITATIONS.md).
+
+### 32. Image Comparison — `kmd-compare` ✅ (M7) — `[kmd_compare]`
+Before/after slider over exactly two images (attachment IDs or URLs) with a
+drag handle (`assets/ts/frontend/compare.ts` — mouse, touch, and
+arrow-key-accessible). A distinct component from Gallery, not a gallery
+layout, since it operates on exactly two images with different interaction
+semantics.
+
+### Lightbox ✅ (M7, cross-cutting — not its own shortcode)
+Click-to-zoom viewer wired onto Gallery items (#25) and Image Card (#28) via
+`Services\Media\LightboxService` (opt-out: Media setting `lightbox_enabled`).
+Keyboard navigation (arrow keys, escape), touch swipe, click-to-zoom, a
+browser-native Fullscreen API toggle, captions, a thumbnail strip,
+next-image preload, and a focus trap. Images are grouped for prev/next
+navigation by their nearest `[data-kmd-component="gallery"]` ancestor (a
+standalone Image Card is its own one-image group).
+- `assets/ts/frontend/lightbox.ts`.
 
 ## Component States Matrix
 Each interactive component defines: default, hover, focus-visible, active, disabled, loading, error.

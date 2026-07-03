@@ -22,6 +22,7 @@ use KMD\DocsPro\Core\Providers\DocumentationProvider;
 use KMD\DocsPro\Core\Providers\FrontendProvider;
 use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
+use KMD\DocsPro\Core\Providers\MediaProvider;
 use KMD\DocsPro\Core\Providers\RenderingProvider;
 use KMD\DocsPro\Core\Providers\RestProvider;
 use KMD\DocsPro\Core\Providers\SearchProvider;
@@ -56,7 +57,10 @@ final class Plugin {
 	 * boot() only registers hooks for later lifecycle events); BlocksProvider
 	 * has no ordering constraint at all (every block resolves
 	 * `Services\RenderingService` lazily, at render time, long after every
-	 * provider has both registered and booted — AI_MEMORY.md D-026); then the
+	 * provider has both registered and booted — AI_MEMORY.md D-026); MediaProvider
+	 * likewise has no ordering constraint — every `Services\Media\*` service is
+	 * resolved lazily (at shortcode-render or upload-filter time), long after
+	 * every provider has registered and booted (AI_MEMORY.md D-028); then the
 	 * remaining core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
@@ -70,6 +74,7 @@ final class Plugin {
 		RenderingProvider::class,
 		BlocksProvider::class,
 		SettingsProvider::class,
+		MediaProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,
 		AdminProvider::class,

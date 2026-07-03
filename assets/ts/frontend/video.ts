@@ -2,28 +2,34 @@
  * Video embed facade: swaps the click-to-load placeholder for the real
  * `<iframe>`/`<video>` only on click, so an embedded video makes no network
  * request until the visitor opts in (see `templates/partials/components/video.php`).
+ *
+ * Chapter markers (self-hosted videos only — see `Services\Media\VideoService`)
+ * seek the loaded `<video>` element; they're inert until then, since there's
+ * nothing to seek before the visitor opts into loading the video.
  */
 
 import { qsa } from './dom';
 
 export function initVideoFacades(): void {
-	qsa<HTMLElement>( '[data-kmd-component="video"]' ).forEach( ( container ) => {
-		const button = container.querySelector<HTMLButtonElement>( '.kmd-video__facade' );
+	qsa<HTMLElement>( '.kmd-video__player' ).forEach( ( player ) => {
+		const button = player.querySelector<HTMLButtonElement>( '.kmd-video__facade' );
 
-		button?.addEventListener( 'click', () => load( container ), { once: true } );
+		button?.addEventListener( 'click', () => load( player ), { once: true } );
 	} );
 }
 
-function load( container: HTMLElement ): void {
-	const url = container.dataset.kmdVideoUrl;
-	const provider = container.dataset.kmdVideoProvider;
-	const autoplayMuted = 'true' === container.dataset.kmdVideoAutoplayMuted;
+function load( player: HTMLElement ): void {
+	const url = player.dataset.kmdVideoUrl;
+	const provider = player.dataset.kmdVideoProvider;
+	const autoplayMuted = 'true' === player.dataset.kmdVideoAutoplayMuted;
+	const captions = player.dataset.kmdVideoCaptions;
 
 	if ( undefined === url ) {
 		return;
 	}
 
-	container.innerHTML = '';
+	const facade = player.querySelector( '.kmd-video__facade' );
+	facade?.remove();
 
 	if ( 'file' === provider ) {
 		const video = document.createElement( 'video' );
@@ -31,7 +37,17 @@ function load( container: HTMLElement ): void {
 		video.controls = true;
 		video.autoplay = true;
 		video.muted = autoplayMuted;
-		container.appendChild( video );
+
+		if ( undefined !== captions && '' !== captions ) {
+			const track = document.createElement( 'track' );
+			track.kind = 'captions';
+			track.src = captions;
+			track.default = true;
+			video.appendChild( track );
+		}
+
+		player.prepend( video );
+		wireChapters( player, video );
 		return;
 	}
 
@@ -40,7 +56,17 @@ function load( container: HTMLElement ): void {
 	iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
 	iframe.allowFullscreen = true;
 	iframe.title = 'Embedded video';
-	container.appendChild( iframe );
+	player.prepend( iframe );
+}
+
+function wireChapters( player: HTMLElement, video: HTMLVideoElement ): void {
+	qsa<HTMLLIElement>( '.kmd-video__chapter', player ).forEach( ( item ) => {
+		item.addEventListener( 'click', () => {
+			const seconds = Number( item.dataset.kmdVideoSeek ?? '0' );
+			video.currentTime = seconds;
+			void video.play();
+		} );
+	} );
 }
 
 function embedUrl( url: string, provider: string | undefined, autoplayMuted: boolean ): string {

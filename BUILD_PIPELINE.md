@@ -18,13 +18,16 @@ npm run build                                      # compiles assets → dist/ +
 
 ## What Vite produces
 Six entries exist as of M6 (`vite.config.js`'s `build.rollupOptions.input`):
-`frontend`/`frontend-style` (M3, reader), `editor`/`editor-style` (M5,
-block editor), and `admin`/`admin-style` (M6, the top-level admin
-experience). Every entry must point at a source directory that already
-exists — Vite fails the whole build on a missing entry point.
-- `dist/js/frontend.[hash].js` (~64KB / ~23KB gzip) — reader TS: theme
+`frontend`/`frontend-style` (M3, reader; grew in M7 with the Media
+Framework's TS/SCSS), `editor`/`editor-style` (M5, block editor), and
+`admin`/`admin-style` (M6, the top-level admin experience). Every entry
+must point at a source directory that already exists — Vite fails the
+whole build on a missing entry point.
+- `dist/js/frontend.[hash].js` (~71KB / ~25KB gzip) — reader TS: theme
   toggle, sidebar, TOC scroll-spy, search modal, tabs, copy buttons, Prism
-  highlighting, table wrapping, video facade.
+  highlighting, table wrapping, video facade (M7: +chapter-seek, captions
+  track), lightbox (M7), gallery carousel nav (M7), image comparison drag
+  handle (M7).
 - `dist/js/editor.[hash].js` (~8.4KB / ~2.3KB gzip) — registers all 12
   M5 blocks. Deliberately tiny: it imports `@wordpress/blocks`,
   `@wordpress/block-editor`, `@wordpress/components`, `@wordpress/element`,
@@ -34,7 +37,10 @@ exists — Vite fails the whole build on a missing entry point.
   the color-field sync, and the logo/favicon media picker (wraps WordPress
   core's own `wp.media()`, enqueued via `wp_enqueue_media()` only on the
   Settings screen). No third-party admin UI framework.
-- `dist/css/frontend-style.[hash].css` / `dist/css/editor-style.[hash].css`
+- `dist/css/frontend-style.[hash].css` (~52KB / ~9KB gzip, grew in M7 with
+  `_media.scss` — gallery layouts, Image Card, Lightbox, video chapters/
+  transcript, Download Card layout variants, File Attachment, Asset Grid,
+  Image Comparison) / `dist/css/editor-style.[hash].css`
   — compiled SCSS. `frontend-style` is the one CSS handle referenced by
   every block's `block.json` `style` field, so it loads into both the
   reader page and the block-editor canvas iframe automatically (WordPress

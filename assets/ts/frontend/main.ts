@@ -8,8 +8,11 @@
  * enqueues it on reader pages.
  */
 
+import { initImageCompare } from './compare';
 import { initCopyButtons } from './copy';
+import { initGalleryCarousels } from './gallery';
 import { initHighlighting } from './highlight';
+import { initLightbox } from './lightbox';
 import { initSearch } from './search';
 import { initSidebar } from './sidebar';
 import { initResponsiveTables } from './tables';
@@ -28,6 +31,9 @@ function init(): void {
 	initHighlighting();
 	initResponsiveTables();
 	initVideoFacades();
+	initGalleryCarousels();
+	initLightbox();
+	initImageCompare();
 }
 
 if ( 'loading' === document.readyState ) {

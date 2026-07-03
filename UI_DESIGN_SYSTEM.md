@@ -137,8 +137,14 @@ step.
 - Under `prefers-reduced-motion: reduce`, disable transitions/animations except opacity fades ≤ 120ms.
 
 ## Icons
-- Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts. 50 symbols as of M6 (18 added for the admin experience: dashboard, settings, palette, droplet, layout, code, image, compass, gauge, tool, terminal, exchange, refresh, trash, server, activity, shield, upload). The one exception is the top-level admin menu's own icon (`dashicons-book-alt`) — the single Dashicon the M6 brief allows, since it's WordPress's own `add_menu_page()` icon slot, not a sprite symbol.
+- Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts. 58 symbols as of M7 (18 added in M6 for the admin experience; 8 more added in M7 for the Media Framework: `zoom-in`, `zoom-out`, `expand`, `minimize`, `chevron-left`, `list`, `split`, `pdf`). The one exception is the top-level admin menu's own icon (`dashicons-book-alt`) — the single Dashicon the M6 brief allows, since it's WordPress's own `add_menu_page()` icon slot, not a sprite symbol. Still no Dashicons anywhere on the frontend.
 
 ## States & Focus
 - Every interactive element has a visible focus ring: `0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent)`.
 - Hover, active, disabled, and loading states defined per component in COMPONENT_LIBRARY.md.
+
+## Media components (M7)
+- **Gallery layouts**: `grid`/`masonry`/`carousel`/`justified`, pure CSS strategies keyed off `data-kmd-gallery-layout` — masonry via CSS `columns`, carousel via flex + `scroll-snap-type: x mandatory`, justified via `flex: 1 0 auto` with a fixed row height. No JS layout/packing engine.
+- **Loading placeholders**: `blur` (a cached base64 data-URI generated once via `wp_get_image_editor()`), `skeleton` (a CSS-only `linear-gradient` shimmer, `@keyframes kmd-media-shimmer`, disabled entirely under `prefers-reduced-motion: reduce`), or `none` — Media setting `placeholder_style`.
+- **Lightbox**: a single lazily-built overlay (`.kmd-lightbox`, `role="dialog"`), `z-index: 100` (above the search modal's `60`). Zoom is a CSS `transform: scale(1.75)` toggle, not a separate zoomed image asset; fullscreen uses the browser's native Fullscreen API on the overlay element itself.
+- **Image Comparison**: the "before" image is clipped via `clip-path: inset(0 <n>% 0 0)` on a wrapping element, driven by `compare.ts` translating pointer/touch/arrow-key input into a percentage; degrades to a static 50/50 split with no JS (never a broken layout).

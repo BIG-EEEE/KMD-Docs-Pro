@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-02 (end of M6).
+> **Last updated:** 2026-07-03 (end of M7).
 
 ## Hard rules (never violate)
 
@@ -31,7 +31,7 @@
   the register phase. Lifecycle callbacks (activate/uninstall) use it WITHOUT
   booting, so they never attach runtime hooks.
 - **Constants are the source of truth** for version/paths, defined in the
-  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.7.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
+  bootstrap: `KMD_DOCS_PRO_VERSION` (`0.8.0`), `KMD_DOCS_PRO_DB_VERSION` (`2`),
   `KMD_DOCS_PRO_MIN_PHP` (`8.2`), `KMD_DOCS_PRO_MIN_WP` (`6.4`),
   `KMD_DOCS_PRO_FILE|DIR|URL|BASENAME`. Providers read these directly.
 
@@ -638,6 +638,92 @@
     never explicitly asked for, so it wasn't invented speculatively
     (SECURITY_GUIDE.md: sanitize every option; hard rule #7).
 
+- **[D-028] Milestone M7 — Media & Asset Experience Platform.** Key calls
+  made building the Media Framework (image/gallery/video/download/file
+  management on top of the WordPress Media Library):
+  - **Every Media service is a thin, typed wrapper over a WordPress core
+    attachment/upload API — never a re-implementation.** `MediaService`
+    wraps `wp_get_attachment_image_src()`/`_srcset()`/`_sizes()`/
+    `wp_get_attachment_caption()`; `ImageService`'s blur-placeholder
+    generator wraps `wp_get_image_editor()` (works with whichever of
+    GD/Imagick the host has, no bundled image library); `AssetManager`'s
+    MIME check wraps `wp_check_filetype_and_ext()`. This directly satisfies
+    the brief's own "integrate fully with the Media Library... avoid
+    duplicating WordPress functionality, extend it" instruction and keeps
+    every new dependency-free (DEPENDENCIES.md policy unchanged this
+    milestone — no new runtime deps).
+  - **Gallery layouts are pure CSS, keyed off one `data-kmd-gallery-layout`
+    attribute — no JS packing/masonry engine.** `grid` (CSS Grid),
+    `masonry` (CSS `columns`), `carousel` (flex + `scroll-snap`, native
+    swipe/trackpad-scrollable without JS), `justified` (flex-grow via
+    fixed row height). `slider` from the brief is accepted as an alias of
+    `carousel` — normalized in `GalleryService::resolve_layout()` rather
+    than shipping two near-identical layouts (hard rule #3). "Comparison"/
+    "Before-After" is a **separate component** (`[kmd_compare]`), not a
+    gallery layout, since it operates on exactly two images with different
+    (drag-handle) interaction semantics.
+  - **Video chapters are scoped to self-hosted (`file` provider) video
+    only.** Seeking a native `<video>` element to a timestamp is a one-line
+    browser API (`video.currentTime = n`); seeking a YouTube/Vimeo
+    `<iframe>` needs that provider's own JS SDK (`postMessage` protocol) —
+    depending on a third-party embed API just for chapter markers is out of
+    scope for what the brief itself calls a "foundation." Transcript
+    support is a plain pre-rendered `<details>` content slot, not a
+    synchronized/auto-scroll transcript.
+  - **`ShortcodeService::video_provider()` was moved into
+    `Services\Media\VideoService::detect_provider()`, not duplicated** —
+    once the Media Framework needed the same provider-sniffing logic
+    `ShortcodeService` had inlined since M3, `ShortcodeService` now injects
+    `VideoService` and delegates (hard rule #3: one responsibility, one
+    home).
+  - **Download count and PDF page count are hookable seams with no bundled
+    tracking/rendering backend** (`kmd_docs_pro/media/download_count`,
+    `kmd_docs_pro/media/pdf_page_count`, both `?int`, null until an
+    integration hooks them) — the identical "honest empty state over a
+    bundled tracker" pattern `Services\Analytics` established in M6,
+    reused rather than re-invented.
+  - **SVG uploads are opt-in (`svg_upload_enabled`, default `false`) and
+    real-validated even when enabled**, not a decorative toggle.
+    `AssetManager::validate_svg()` does actual `DOMDocument`-based
+    validation: rejects `<script>`/`<foreignObject>` via a raw string
+    check before parsing (belt-and-braces against a parser that might
+    tolerate malformed markup), rejects any `on*=` event-handler attribute
+    via regex, then walks every parsed element confirming it's on a
+    hard-coded safe-tag allowlist and that every `href`/`xlink:href` is a
+    same-document `#fragment` reference, not an external URL. Wired into
+    WordPress's own upload pipeline via `upload_mimes` (adds/removes the
+    `svg` MIME per the setting) and `wp_handle_upload_prefilter`
+    (`Core\Providers\MediaProvider::boot()`), so validation runs on every
+    upload, not just ones that go through a plugin-specific form.
+  - **The File Manager (`AssetManager`) stores document-attachment
+    relationships, category, and version history as post meta on the
+    attachment post itself** (`_kmd_attached_documents`,
+    `_kmd_asset_category`, `_kmd_asset_versions`) — the attachment stays a
+    normal WordPress attachment post uploaded through the normal Media
+    Library; nothing new is added to the schema (DB version stays `2`).
+    Mirrors how `Models\Document`'s `related_documents` field already
+    relates one `kmd_doc` to others.
+  - **The existing `MediaSection` gained 6 fields (`image_quality`,
+    `gallery_style`, `lightbox_enabled`, `svg_upload_enabled`,
+    `placeholder_style`, `download_layout`) rather than a new settings
+    section** — the Settings Engine's own "adding a setting is a two-step
+    change" design (D-027) means there was never a reason to invent a
+    second Media-adjacent section.
+  - **`Core\Providers\MediaProvider` has no ordering constraint in
+    `Plugin::PROVIDERS`** — every `Services\Media\*` service is resolved
+    lazily (at shortcode-render or upload-filter time), long after every
+    provider has both registered and booted, the same reasoning D-026
+    already established for `BlocksProvider`. Placed after
+    `SettingsProvider` purely for readability (Media settings are declared
+    there), not because boot order requires it.
+  - **`[kmd_download]`/`[kmd_video]`/`[kmd_gallery]`/`[kmd_gallery_item]`
+    were extended in place, not duplicated into new tags.** All four
+    gained optional attachment-ID awareness and new attributes
+    (version/description for downloads; poster/captions/chapters for
+    video; layout for galleries) while their original free-text/URL
+    attribute contract keeps working unchanged — existing M3 content using
+    these shortcodes renders identically to before.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -684,7 +770,45 @@ int $limit), `kmd_docs_pro/analytics/searches_today` (int|null),
 `Services\Analytics`'s tracking-backend integration seam, empty/null by
 default). `kmd_docs_pro/admin/screens` (list — existed since M1, dormant
 until this milestone actually populated it with the new top-level menu's
-hook suffixes).
+hook suffixes). **New in M7**: `kmd_docs_pro/media/download_count`
+(int|null $count, int $attachment_id — `Services\Media\DownloadService`'s
+tracking-backend integration seam, null by default),
+`kmd_docs_pro/media/pdf_page_count` (int|null $count, int $attachment_id —
+same pattern, for a PDF's page count).
+
+## Media Framework cheat-sheet (M7)
+
+- `inc/Services/Media/`: `MediaService` (attachment→responsive-image-data/
+  file-metadata, the foundation every other Media service builds on),
+  `ImageService` (size presets, alignment/radius/shadow modifier classes,
+  blur-placeholder generation+caching), `GalleryService` (layout
+  resolution, column-count clamping), `VideoService` (provider detection,
+  chapter parsing/formatting), `DownloadService` (unified download/file
+  view-model from either an attachment ID or free-text fields, download
+  count), `AssetManager` (document-attachment relationships, category,
+  version history, MIME/SVG upload validation), `LightboxService`
+  (enabled-check + `data-kmd-lightbox-*` attribute builder). All seven are
+  singletons bound in `Core\Providers\MediaProvider`.
+- `ShortcodeService` now depends on all seven and delegates to them —
+  `Services\Media\*` classes never render HTML themselves (that stays in
+  `templates/partials/components/*.php`), only compute the view-model a
+  partial needs.
+- 27 shortcode tags total as of M7 (see `ShortcodeService::register_hooks()`
+  for the full list) — `[kmd_image]`, `[kmd_file]`, `[kmd_assets]`/
+  `[kmd_asset]`, `[kmd_compare]` are new; `[kmd_download]`, `[kmd_video]`,
+  `[kmd_gallery]`/`[kmd_gallery_item]` were extended, not replaced.
+- New frontend TS modules (`assets/ts/frontend/`): `lightbox.ts`,
+  `gallery.ts` (carousel prev/next buttons only — other layouts are pure
+  CSS), `compare.ts` (drag-handle). `video.ts` gained chapter-seek wiring
+  and a captions `<track>`. New SCSS: `assets/scss/frontend/_media.scss`
+  (gallery layout variants, Image Card, Lightbox, video chapters/
+  transcript, Download Card layout variants, File Attachment, Asset Grid,
+  Image Comparison) — base Download Card/Gallery/Video rules stay in
+  `_components.scss` (M3), only restructured where the markup itself
+  changed (Download Card's anchor became a wrapping `<div>` to fit an
+  optional second "open PDF" link; Video's aspect-ratio-clipped box was
+  renamed `.kmd-video__player` so the transcript, which must NOT be
+  clipped, could move outside it).
 
 ## Container cheat-sheet
 
@@ -695,7 +819,7 @@ hook suffixes).
 - Throws `NotFoundException` (PSR-11 `NotFoundExceptionInterface`) for unknown
   ids and `ContainerException` for unresolvable/circular dependencies.
 
-## Folder tree (M6)
+## Folder tree (M7)
 
 ```
 kmd-docs-pro/
@@ -703,9 +827,9 @@ kmd-docs-pro/
 ├── uninstall.php             # WP_UNINSTALL_PLUGIN entry → Plugin::uninstall()
 ├── phpstan-bootstrap.php     # PHPStan-only: redeclares KMD_DOCS_PRO_* constants (M2.5) — keep in sync with kmd-docs-pro.php
 ├── composer.json / composer.lock   # psr-4 + files autoload, dev tooling (lock committed since M2; M5: analyse script passes --memory-limit=1G)
-├── package.json              # Vite/TS/SCSS build tooling (v0.7.0)
+├── package.json              # Vite/TS/SCSS build tooling (v0.8.0)
 ├── vite.config.js            # M6: +admin/admin-style entries; wordpressExternals() Rollup plugin (M5, unrelated to the admin bundle) externalizes @wordpress/* against window.wp.*
-├── .phpcs.xml / .phpstan.neon      # unchanged this milestone — inc/Admin/Settings (M6) is already covered by the existing `inc` path in both
+├── .phpcs.xml / .phpstan.neon      # unchanged this milestone — inc/Services/Media and inc/Core/Providers/MediaProvider.php (M7) are already covered by the existing `inc` path in both
 ├── config/
 │   └── app.php               # app config (name, slug, asset entries incl. M6 admin/admin_style, rest ns)
 ├── logs/                     # runtime logs (ships with .gitkeep only)
@@ -721,15 +845,15 @@ kmd-docs-pro/
 │       ├── toc-rail.php       # M6: +toc_behavior data attr, +show_feedback_widget gate
 │       ├── search-modal.php   # M6: +debounce_ms/history_enabled data attrs
 │       ├── topbar.php, breadcrumb.php, prev-next.php
-│       └── components/        # 22 partials — M6: gallery.php (+max_columns var), gallery-item.php (+lazy), video.php (+autoplay_muted)
+│       └── components/        # 27 partials — M7: image-card.php, file-attachment.php, asset-grid.php, asset-grid-item.php, image-compare.php (new); download-card.php (+version/description/updated/download_count/is_pdf/layout), gallery.php (+layout), gallery-item.php (+srcset/sizes/lightbox_attrs/placeholder), video.php (+poster/captions/chapters/transcript, __player wrapper)
 ├── assets/
-│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons (dashboard, settings, palette, droplet, layout, code, image, compass, gauge, tool, terminal, exchange, refresh, trash, server, activity, shield, upload) — 50 symbols total
+│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons; M7: +8 media icons (zoom-in, zoom-out, expand, minimize, chevron-left, list, split, pdf) — 58 symbols total
 │   ├── scss/
-│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules), base, layout (M6: +sidebar--static), sidebar (M6: +logo-image swap), topbar, prose, components (M6: badge--new uses accent-secondary), code, search-modal, home
+│   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules), base, layout (M6: +sidebar--static), sidebar (M6: +logo-image swap), topbar, prose, components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup), media.scss (M7 — new: gallery layouts, Image Card, Lightbox, video chapters/transcript, download layout variants, File Attachment, Asset Grid, Image Comparison), code, search-modal, home
 │   │   ├── editor/              # M5 — editor-canvas-only chrome; unchanged this milestone
 │   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states
 │   └── ts/
-│       ├── frontend/            # dom, sidebar, theme, toc (M6: +toc_behavior gate), search (M6: +debounce/history from data attrs), tabs, copy, tables, video (M6: +autoplay_muted), highlight, main
+│       ├── frontend/            # dom, sidebar, theme, toc (M6: +toc_behavior gate), search (M6: +debounce/history from data attrs), tabs, copy, tables, video (M6: +autoplay_muted; M7: +chapter-seek, captions track, __player-scoped queries), highlight, main (M7: +3 new inits), lightbox.ts (M7 — new), gallery.ts (M7 — new, carousel nav only), compare.ts (M7 — new, drag handle)
 │       ├── editor/               # M5 — no-JSX (createElement), one folder per block; unchanged this milestone
 │       └── admin/                # M6 — main.ts (entry), settings-tabs.ts (panel switching + ?tab= sync), media-picker.ts (wraps wp.media(), ambient Window.wp.media shim), color-picker.ts (native color input <-> hidden value sync)
 └── inc/
@@ -760,7 +884,8 @@ kmd-docs-pro/
     │   │   ├── HealthProvider.php     # M6: +6 checks (database_tables, search_index, permalinks, uploads_writable, scheduled_events, rest_api)
     │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027)
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
-    │   │   └── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
+    │   │   ├── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
+    │   │   └── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
     │   └── Lifecycle/
     │       ├── Installer.php          # idempotent install
     │       ├── Activator.php          # activation hook
@@ -805,7 +930,7 @@ kmd-docs-pro/
     │       ├── Contracts/SettingsSection.php   # slug()/label()/icon()/description()/fields()/custom_html()
     │       ├── AbstractSettingsSection.php      # default description()/custom_html() ('')
     │       ├── SettingsRegistry.php             # holds registered sections, field() cross-section lookup
-    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media, Navigation, Performance, Advanced, Developer, ImportExport
+    │       └── Sections/                        # 12 built-in sections — General, Appearance, Branding, Reader, Search, Editor, Media (M7: +6 fields, 9 total), Navigation, Performance, Advanced, Developer, ImportExport
     ├── Blocks/                        # M5 — Gutenberg block framework (ARCHITECTURE.md §7a)
     │   ├── Contracts/Block.php        # name()/metadata_path()/render()
     │   ├── AbstractBlock.php          # base class — protected const SLUG is the only per-block override needed for name()/metadata_path()
@@ -841,13 +966,21 @@ kmd-docs-pro/
     │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script — M6: +9 Appearance/Branding token overrides, logo/favicon URLs, density/font-scale/typography, default_theme_mode
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
     │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly, cached per doc+modified-time
-    │   ├── ShortcodeService.php       # M3 — registers 21 shortcode tags — M6: SettingsService-backed defaults for code language/numbers/wrap, gallery columns/lazy-load, video autoplay-muted
+    │   ├── ShortcodeService.php       # M3 — registers 27 shortcode tags (M7: +5) — M6: SettingsService-backed defaults for code language/numbers/wrap, gallery columns/lazy-load, video autoplay-muted; M7: injects all 7 Media services, delegates video-provider detection to VideoService
     │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService
     │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads — M6: result-count/cache-ttl/history/highlighting via SettingsService
     │   ├── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
     │   ├── ShortcodeMigrator.php      # M5 — converts the 11 TAG_MAP shortcode tags to block-comment form, recursively; unlisted tags round-trip untouched
     │   ├── SettingsService.php        # M6 — the Settings Engine: defaults()/schema()/sanitize()/update()/get(), derived generically from every registered SettingsSection
-    │   └── Analytics.php              # M6 — most_viewed()/searches_today()/failed_searches_today() (real hookable seam, empty until a tracker is wired), popular_categories() (real data)
+    │   ├── Analytics.php              # M6 — most_viewed()/searches_today()/failed_searches_today() (real hookable seam, empty until a tracker is wired), popular_categories() (real data)
+    │   └── Media/                     # M7 — the Media Framework, every method a typed wrapper over a WP core attachment/upload API
+    │       ├── MediaService.php       # attachment→responsive-image-data (wp_get_attachment_image_src/_srcset/_sizes) + file metadata (size/mime/type-label)
+    │       ├── ImageService.php       # size presets, alignment/radius/shadow modifier classes, blur-placeholder generation+caching (wp_get_image_editor)
+    │       ├── GalleryService.php     # layout resolution (grid/masonry/carousel incl. "slider" alias/justified), column-count clamping
+    │       ├── VideoService.php       # provider detection (moved from ShortcodeService), chapter parsing/formatting (self-hosted video only)
+    │       ├── DownloadService.php    # unified download/file view-model (attachment ID or free-text), download_count()/pdf_page_count() hookable seams
+    │       ├── AssetManager.php       # document-attachment relationships/category/version history (post meta), MIME + real DOMDocument-based SVG validation
+    │       └── LightboxService.php    # enabled-check + data-kmd-lightbox-* attribute builder
     ├── Support/
     │   ├── Paths.php                  # filesystem paths (traversal-safe) — M5: +blocks() for block.json lookup
     │   ├── Urls.php                   # URL builder
@@ -962,3 +1095,38 @@ kmd-docs-pro/
   bool key means unchecked, not a different tab" rule (see D-027) depends on
   this staying true. Don't split the settings form into multiple per-tab
   `<form>` elements without re-deriving that rule.
+- **`DOMElement`/`DOMAttr::$localName` trips
+  `WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase`**
+  even though it's PHP's own native DOM extension property, not ours to
+  rename — `AssetManager::validate_svg()` has two narrowly-scoped
+  `phpcs:ignore` comments for exactly this. The same false positive will
+  recur in any future DOM-walking code that reads `->localName` (a sibling
+  gotcha to D-024's DOM-processing list, since `HeadingProcessor` didn't
+  happen to touch this specific property).
+- **Stylelint's `no-descending-specificity` rule fires across the whole
+  file, not just within one selector block** — a shared "skeleton shimmer"
+  rule written once for two different components (Gallery item + Image
+  Card) couldn't be one grouped selector, because each component's own
+  base rule needed to sit at a different specificity relative to it. Fixed
+  by extracting the shared declarations into a `%placeholder` (`@extend`ed
+  from each component's own correctly-ordered position) rather than one
+  combined selector — the same fix shape applies to the Lightbox's
+  `&:hover` state, which had to move out of the grouped base-style block
+  and become its own combined selector placed *after* every individual
+  positional rule (lower-specificity rules must appear first in the file).
+- **`Services\Media\DownloadService`/`ImageService` both need
+  `Services\SettingsService`, and neither sits anywhere near
+  `Admin\ImportExportTool`'s dependency chain** — confirmed via the same
+  Reflection-based DI-cycle harness used for D-027, re-run with all seven
+  Media services and `ShortcodeService`'s new constructor params added to
+  its checked-class list. Safe today; if a future Media service ever needs
+  to depend on something `ImportExportTool`-adjacent
+  (`DocumentService`/`CategoryService`/`HierarchyManager`/repositories),
+  re-run that harness before assuming it's still safe.
+- **`.kmd-video`'s aspect-ratio-clipped box is `.kmd-video__player`, not
+  `.kmd-video` itself** (renamed in M7) — the outer `.kmd-video` is now an
+  unclipped wrapper so the optional transcript `<details>` (a sibling of
+  `__player`, not a child) never gets cut off by `overflow: hidden`. Any
+  future addition to the video component that needs the full aspect-ratio
+  box should target `__player`; anything that should sit below the video
+  (not overlay it) should be a sibling of `__player`, not a child.

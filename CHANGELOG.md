@@ -8,6 +8,63 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.8.0] — 2026-07-03
+
+**Milestone M7 — Media & Asset Experience Platform.** A reusable Media
+Framework — seven services, one provider, no rendering logic of its own —
+turning image, gallery, video, download, and file handling into a real,
+DI-integrated subsystem built on top of (never duplicating) WordPress's own
+Media Library and attachment APIs.
+
+### Added
+
+- **Media Framework**: `Core\Providers\MediaProvider` binds seven
+  `Services\Media\*` singletons — `MediaService` (attachment→responsive-image
+  data + file metadata), `ImageService` (size presets, alignment/radius/
+  shadow, blur-placeholder generation), `GalleryService` (layout
+  resolution, column clamping), `VideoService` (provider detection, chapter
+  parsing), `DownloadService` (unified download/file view-model, download
+  count), `AssetManager` (document-attachment relationships, category,
+  version history, MIME/SVG upload validation), `LightboxService`
+  (enabled-check + attribute builder). `ShortcodeService` now injects all
+  seven rather than computing Media-adjacent view-models inline.
+- **5 new content components**: Image Card (`[kmd_image]` — alignment,
+  radius, shadow, blur/skeleton placeholder, lightbox), File Attachment
+  (`[kmd_file]` — real attachment metadata or free-text, inline PDF
+  preview), Asset Grid/File List (`[kmd_assets]`/`[kmd_asset]`), Image
+  Comparison (`[kmd_compare]` — drag-handle before/after slider).
+- **Gallery layouts**: `grid`/`masonry`/`carousel` (`slider` accepted as an
+  alias)/`justified`, all pure CSS (no JS packing engine); `[kmd_gallery]`
+  and its items gained attachment-ID awareness, real `srcset`/`sizes`, and
+  lightbox wiring.
+- **Lightbox**: keyboard navigation, touch swipe, click-to-zoom, browser
+  Fullscreen API toggle, captions, thumbnail strip, next-image preload,
+  and a focus trap (`assets/ts/frontend/lightbox.ts`).
+- **Video enhancements**: poster images, a WebVTT captions track, chapter
+  markers (self-hosted video only), and a collapsed transcript slot.
+- **Download Card enhancements**: optional attachment-ID metadata, version,
+  description, last-updated date, a download-count display (hookable
+  seam), a PDF "open in new tab" affordance, and 3 layout variants.
+- **SVG upload security**: real `DOMDocument`-based validation rejecting
+  `<script>`/`<foreignObject>` elements, `on*` event-handler attributes,
+  external resource references, and any element outside a safe allowlist —
+  wired into `upload_mimes`/`wp_handle_upload_prefilter`. Off by default
+  (Media setting `svg_upload_enabled`).
+- **9 total Media settings** (6 new): image quality, gallery layout,
+  lightbox on/off, SVG uploads on/off, loading placeholder style, and
+  download layout.
+- **8 new icons**: `zoom-in`, `zoom-out`, `expand`, `minimize`,
+  `chevron-left`, `list`, `split`, `pdf`.
+
+### Changed
+
+- `ShortcodeService`'s video-provider detection moved to
+  `Services\Media\VideoService::detect_provider()` — delegated to, not
+  duplicated, once a second caller needed the same logic.
+- `.kmd-video`'s aspect-ratio-clipped box renamed `.kmd-video__player` so
+  the new transcript slot (a sibling, not a child) isn't clipped by
+  `overflow: hidden`.
+
 ## [0.7.0] — 2026-07-02
 
 **Milestone M6 — Premium Admin Experience & Settings Engine.** A reusable
