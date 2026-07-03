@@ -108,8 +108,8 @@ final class LinkAuditPage extends AbstractAdminPage implements Bootable {
 				<table class="widefat striped">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Document', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Broken URL', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Document', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Broken URL', 'kmd-docs-pro' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -128,9 +128,9 @@ final class LinkAuditPage extends AbstractAdminPage implements Bootable {
 				<table class="widefat striped">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Document', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Shortcode', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Missing Attachment ID', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Document', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Shortcode', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Missing Attachment ID', 'kmd-docs-pro' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>

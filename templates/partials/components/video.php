@@ -37,7 +37,7 @@ declare(strict_types=1);
 		<button
 			type="button"
 			class="kmd-video__facade"
-			aria-label="<?php echo esc_attr( '' !== $title ? sprintf( 'Play video: %s', $title ) : __( 'Play video', 'kmd-docs-pro' ) ); ?>"
+			aria-label="<?php echo esc_attr( '' !== $title ? sprintf( /* translators: %s: video title. */ __( 'Play video: %s', 'kmd-docs-pro' ), $title ) : __( 'Play video', 'kmd-docs-pro' ) ); ?>"
 			<?php
 			if ( '' !== $poster ) :
 				?>
@@ -51,10 +51,12 @@ declare(strict_types=1);
 			<?php endif; ?>
 		</button>
 		<?php if ( array() !== $chapters ) : ?>
-			<ol class="kmd-video__chapters">
+			<ol class="kmd-video__chapters" aria-label="<?php esc_attr_e( 'Chapters', 'kmd-docs-pro' ); ?>">
 				<?php foreach ( $chapters as $chapter ) : ?>
-					<li class="kmd-video__chapter" data-kmd-video-seek="<?php echo esc_attr( (string) $chapter['seconds'] ); ?>">
-						<?php echo esc_html( $chapter['label'] ); ?>
+					<li>
+						<button type="button" class="kmd-video__chapter" data-kmd-video-seek="<?php echo esc_attr( (string) $chapter['seconds'] ); ?>">
+							<?php echo esc_html( $chapter['label'] ); ?>
+						</button>
 					</li>
 				<?php endforeach; ?>
 			</ol>

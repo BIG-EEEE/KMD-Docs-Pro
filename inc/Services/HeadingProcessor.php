@@ -92,7 +92,14 @@ final class HeadingProcessor {
 				$anchor = $dom->createElement( 'a' );
 				$anchor->setAttribute( 'href', '#' . $id );
 				$anchor->setAttribute( 'class', 'kmd-heading-anchor' );
-				$anchor->setAttribute( 'aria-label', sprintf( 'Link to "%s"', $text ) );
+				$anchor->setAttribute(
+					'aria-label',
+					sprintf(
+						/* translators: %s: heading text. */
+						__( 'Link to "%s"', 'kmd-docs-pro' ),
+						$text
+					)
+				);
 				$heading->appendChild( $anchor );
 
 				$toc[] = array(

@@ -11,7 +11,7 @@
  * `@wordpress/blocks`/`@wordpress/block-editor` (see AI_MEMORY.md D-026).
  */
 
-import { qs, qsa } from '../frontend/dom';
+import { qs, qsa, ta } from '../frontend/dom';
 
 interface WpMediaAttachment {
 	id: number;
@@ -83,8 +83,8 @@ export function initMediaPickers(): void {
 
 			if ( null === frame ) {
 				frame = media( {
-					title: 'Select an image',
-					button: { text: 'Use this image' },
+					title: ta( 'selectAnImage', 'Select an image' ),
+					button: { text: ta( 'useThisImage', 'Use this image' ) },
 					multiple: false,
 					library: { type: 'image' },
 				} );

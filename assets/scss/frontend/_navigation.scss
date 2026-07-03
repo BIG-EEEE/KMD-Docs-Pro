@@ -16,7 +16,7 @@
 .kmd-sidebar__version-icon {
 	color: var(--kmd-color-text-muted);
 	flex-shrink: 0;
-	left: var(--kmd-space-2);
+	inset-inline-start: var(--kmd-space-2);
 	pointer-events: none;
 	position: absolute;
 }
@@ -30,7 +30,8 @@
 	cursor: pointer;
 	font-size: var(--kmd-fs-xs);
 	font-weight: var(--kmd-fw-ui);
-	padding: 0.3em 1.5em 0.3em 1.8em;
+	padding-block: 0.3em;
+	padding-inline: 1.8em 1.5em;
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
@@ -88,7 +89,7 @@
 		display: inline-flex;
 		font-weight: var(--kmd-fw-ui);
 		gap: var(--kmd-space-1);
-		margin-left: auto;
+		margin-inline-start: auto;
 
 		&:hover {
 			color: var(--kmd-color-accent-hover);
@@ -104,10 +105,10 @@
 	border-radius: var(--kmd-radius-full);
 	color: var(--kmd-color-success);
 	display: flex;
+	inset-inline-end: var(--kmd-space-3);
 	justify-content: center;
 	padding: 2px;
 	position: absolute;
-	right: var(--kmd-space-3);
 	top: var(--kmd-space-1);
 
 	&[hidden] {

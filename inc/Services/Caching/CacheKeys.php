@@ -38,8 +38,6 @@ final class CacheKeys {
 	public const POOL_NAV_TREE       = 'nav_tree';
 	public const POOL_SEARCH_RESULTS = 'search_results';
 	public const POOL_RELATED        = 'related';
-	public const POOL_VERSION_META   = 'version_meta';
-	public const POOL_SETTINGS       = 'settings';
 	public const POOL_ICON_SPRITE    = 'icon_sprite';
 	public const POOL_RENDER         = 'render';
 
@@ -54,8 +52,6 @@ final class CacheKeys {
 		self::POOL_NAV_TREE,
 		self::POOL_SEARCH_RESULTS,
 		self::POOL_RELATED,
-		self::POOL_VERSION_META,
-		self::POOL_SETTINGS,
 		self::POOL_ICON_SPRITE,
 		self::POOL_RENDER,
 	);
@@ -87,10 +83,6 @@ final class CacheKeys {
 
 	public static function search_results( string $query, int $limit, bool $can_see_drafts ): string {
 		return self::suffix( array( md5( $query ), $limit, $can_see_drafts ? 1 : 0 ) );
-	}
-
-	public static function version_meta(): string {
-		return self::suffix( array( 'all' ) );
 	}
 
 	public static function render_page( int $doc_id, string $modified, string $version_slug ): string {

@@ -155,9 +155,9 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 			<table class="kmd-table">
 				<thead>
 					<tr>
-						<th><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
-						<th><?php esc_html_e( 'Check', 'kmd-docs-pro' ); ?></th>
-						<th><?php esc_html_e( 'Details', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Check', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Details', 'kmd-docs-pro' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -192,10 +192,10 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 			<table class="kmd-table">
 				<thead>
 					<tr>
-						<th><?php esc_html_e( 'Pool', 'kmd-docs-pro' ); ?></th>
-						<th><?php esc_html_e( 'Hits', 'kmd-docs-pro' ); ?></th>
-						<th><?php esc_html_e( 'Misses', 'kmd-docs-pro' ); ?></th>
-						<th><?php esc_html_e( 'Invalidations', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Pool', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Hits', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Misses', 'kmd-docs-pro' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Invalidations', 'kmd-docs-pro' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -238,7 +238,7 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 			<h2><?php esc_html_e( 'Database', 'kmd-docs-pro' ); ?></h2>
 			<table class="kmd-table">
 				<thead>
-					<tr><th><?php esc_html_e( 'Table', 'kmd-docs-pro' ); ?></th><th><?php esc_html_e( 'Rows', 'kmd-docs-pro' ); ?></th></tr>
+					<tr><th scope="col"><?php esc_html_e( 'Table', 'kmd-docs-pro' ); ?></th><th scope="col"><?php esc_html_e( 'Rows', 'kmd-docs-pro' ); ?></th></tr>
 				</thead>
 				<tbody>
 					<?php foreach ( $this->db_maintenance->table_stats() as $table => $rows ) : ?>
@@ -329,13 +329,13 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 				<table class="widefat striped">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'ID', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Type', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Progress', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Attempts', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Updated', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Actions', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'ID', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Type', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Progress', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Attempts', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Updated', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Actions', 'kmd-docs-pro' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -496,7 +496,7 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 
 		delete_transient( self::TRANSIENT_KEY );
 
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $message ) . '</p></div>';
+		echo '<div class="notice notice-success is-dismissible" role="status"><p>' . esc_html( $message ) . '</p></div>';
 	}
 
 	private function job_action_url( string $action, int $id ): string {

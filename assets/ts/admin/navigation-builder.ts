@@ -13,7 +13,7 @@
  * blocked from managing navigation.
  */
 
-import { qs } from '../frontend/dom';
+import { qs, ta } from '../frontend/dom';
 
 interface NavNode {
 	type: 'document' | 'category' | 'link' | 'heading';
@@ -173,6 +173,38 @@ export function initNavigationBuilder(): void {
 		render();
 	}
 
+	/**
+	 * Nest a node under its immediately preceding sibling — the keyboard
+	 * equivalent of dragging a row onto the "middle third" of the row above
+	 * it. Together with {@see outdentNode()} this makes cross-level moves
+	 * (re-nesting) fully keyboard-operable, closing the one gap the
+	 * drag-and-drop-only design otherwise left (WCAG 2.1.1).
+	 */
+	function indentNode( path: number[] ): void {
+		const ownIndex = path[ path.length - 1 ];
+
+		if ( undefined === ownIndex || ownIndex < 1 ) {
+			return;
+		}
+
+		const newParentPath = [ ...path.slice( 0, -1 ), ownIndex - 1 ];
+		moveNode( path, newParentPath, 'inside' );
+	}
+
+	/**
+	 * Move a node out from under its parent to become the parent's next
+	 * sibling — the keyboard equivalent of dragging a nested row out to the
+	 * level above it.
+	 */
+	function outdentNode( path: number[] ): void {
+		if ( path.length < 2 ) {
+			return;
+		}
+
+		const parentPath = path.slice( 0, -1 );
+		moveNode( path, parentPath, 'after' );
+	}
+
 	function buildNodeElement( node: NavNode, path: number[] ): HTMLLIElement {
 		const li = document.createElement( 'li' );
 		li.className = 'kmd-nav-builder__node';
@@ -230,13 +262,17 @@ export function initNavigationBuilder(): void {
 			node.hidden = hideCheckbox.checked;
 		} );
 		hideLabel.appendChild( hideCheckbox );
-		hideLabel.append( ' Hidden' );
+		hideLabel.append( ' ' + ta( 'hidden', 'Hidden' ) );
 		row.appendChild( hideLabel );
+
+		const nodeName = '' !== node.label ? node.label : ta( 'untitledItem', 'Untitled item' );
+		const ownIndex = path[ path.length - 1 ] ?? 0;
 
 		const moveUpButton = document.createElement( 'button' );
 		moveUpButton.type = 'button';
 		moveUpButton.className = 'kmd-nav-builder__move';
-		moveUpButton.setAttribute( 'aria-label', 'Move up' );
+		moveUpButton.setAttribute( 'aria-label', ta( 'moveUp', 'Move "%s" up' ).replace( '%s', nodeName ) );
+		moveUpButton.disabled = 0 === ownIndex;
 		moveUpButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-right" style="transform:rotate(-90deg)"></use></svg>';
 		moveUpButton.addEventListener( 'click', () => moveWithinSiblings( path, -1 ) );
 		row.appendChild( moveUpButton );
@@ -244,15 +280,33 @@ export function initNavigationBuilder(): void {
 		const moveDownButton = document.createElement( 'button' );
 		moveDownButton.type = 'button';
 		moveDownButton.className = 'kmd-nav-builder__move';
-		moveDownButton.setAttribute( 'aria-label', 'Move down' );
+		moveDownButton.setAttribute( 'aria-label', ta( 'moveDown', 'Move "%s" down' ).replace( '%s', nodeName ) );
 		moveDownButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-right" style="transform:rotate(90deg)"></use></svg>';
 		moveDownButton.addEventListener( 'click', () => moveWithinSiblings( path, 1 ) );
 		row.appendChild( moveDownButton );
 
+		const outdentButton = document.createElement( 'button' );
+		outdentButton.type = 'button';
+		outdentButton.className = 'kmd-nav-builder__move';
+		outdentButton.setAttribute( 'aria-label', ta( 'outdent', 'Move "%s" out one level' ).replace( '%s', nodeName ) );
+		outdentButton.disabled = path.length < 2;
+		outdentButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-left"></use></svg>';
+		outdentButton.addEventListener( 'click', () => outdentNode( path ) );
+		row.appendChild( outdentButton );
+
+		const indentButton = document.createElement( 'button' );
+		indentButton.type = 'button';
+		indentButton.className = 'kmd-nav-builder__move';
+		indentButton.setAttribute( 'aria-label', ta( 'indent', 'Nest "%s" under the previous item' ).replace( '%s', nodeName ) );
+		indentButton.disabled = 0 === ownIndex;
+		indentButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-right"></use></svg>';
+		indentButton.addEventListener( 'click', () => indentNode( path ) );
+		row.appendChild( indentButton );
+
 		const deleteButton = document.createElement( 'button' );
 		deleteButton.type = 'button';
 		deleteButton.className = 'kmd-nav-builder__delete';
-		deleteButton.setAttribute( 'aria-label', 'Remove item' );
+		deleteButton.setAttribute( 'aria-label', ta( 'removeItem', 'Remove "%s"' ).replace( '%s', nodeName ) );
 		deleteButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-trash"></use></svg>';
 		deleteButton.addEventListener( 'click', () => removeAtPath( path ) );
 		row.appendChild( deleteButton );
@@ -316,6 +370,7 @@ export function initNavigationBuilder(): void {
 		wrap.className = 'kmd-nav-builder__add';
 
 		const docSelect = document.createElement( 'select' );
+		docSelect.setAttribute( 'aria-label', ta( 'documentToAdd', 'Document to add' ) );
 		documents.forEach( ( doc ) => {
 			const option = document.createElement( 'option' );
 			option.value = String( doc.id );
@@ -325,7 +380,7 @@ export function initNavigationBuilder(): void {
 		const addDocButton = document.createElement( 'button' );
 		addDocButton.type = 'button';
 		addDocButton.className = 'kmd-btn kmd-btn--secondary';
-		addDocButton.textContent = 'Add Document';
+		addDocButton.textContent = ta( 'addDocument', 'Add Document' );
 		addDocButton.addEventListener( 'click', () => {
 			const selected = documents.find( ( doc ) => String( doc.id ) === docSelect.value );
 
@@ -336,6 +391,7 @@ export function initNavigationBuilder(): void {
 		} );
 
 		const catSelect = document.createElement( 'select' );
+		catSelect.setAttribute( 'aria-label', ta( 'categoryToAdd', 'Category to add' ) );
 		categories.forEach( ( cat ) => {
 			const option = document.createElement( 'option' );
 			option.value = String( cat.id );
@@ -345,7 +401,7 @@ export function initNavigationBuilder(): void {
 		const addCatButton = document.createElement( 'button' );
 		addCatButton.type = 'button';
 		addCatButton.className = 'kmd-btn kmd-btn--secondary';
-		addCatButton.textContent = 'Add Category';
+		addCatButton.textContent = ta( 'addCategory', 'Add Category' );
 		addCatButton.addEventListener( 'click', () => {
 			const selected = categories.find( ( cat ) => String( cat.id ) === catSelect.value );
 
@@ -358,18 +414,18 @@ export function initNavigationBuilder(): void {
 		const addLinkButton = document.createElement( 'button' );
 		addLinkButton.type = 'button';
 		addLinkButton.className = 'kmd-btn kmd-btn--secondary';
-		addLinkButton.textContent = 'Add External Link';
+		addLinkButton.textContent = ta( 'addExternalLink', 'Add External Link' );
 		addLinkButton.addEventListener( 'click', () => {
-			tree.push( { type: 'link', id: 0, label: 'New Link', url: 'https://', icon: '', hidden: false, children: [] } );
+			tree.push( { type: 'link', id: 0, label: ta( 'newLink', 'New Link' ), url: 'https://', icon: '', hidden: false, children: [] } );
 			render();
 		} );
 
 		const addHeadingButton = document.createElement( 'button' );
 		addHeadingButton.type = 'button';
 		addHeadingButton.className = 'kmd-btn kmd-btn--secondary';
-		addHeadingButton.textContent = 'Add Section Heading';
+		addHeadingButton.textContent = ta( 'addSectionHeading', 'Add Section Heading' );
 		addHeadingButton.addEventListener( 'click', () => {
-			tree.push( { type: 'heading', id: 0, label: 'New Section', url: '', icon: '', hidden: false, children: [] } );
+			tree.push( { type: 'heading', id: 0, label: ta( 'newSection', 'New Section' ), url: '', icon: '', hidden: false, children: [] } );
 			render();
 		} );
 
@@ -406,7 +462,7 @@ export function initNavigationBuilder(): void {
 		const saveButton = document.createElement( 'button' );
 		saveButton.type = 'submit';
 		saveButton.className = 'kmd-btn kmd-btn--primary';
-		saveButton.textContent = 'Save Navigation';
+		saveButton.textContent = ta( 'saveNavigation', 'Save Navigation' );
 		form.appendChild( saveButton );
 
 		form.addEventListener( 'submit', () => {

@@ -40,7 +40,7 @@ function initScrollSpy(): void {
 
 	const headings = qsa<HTMLElement>( '.kmd-prose .kmd-heading' ).filter( ( heading ) => linkByTargetId.has( heading.id ) );
 
-	if ( 0 === headings.length ) {
+	if ( 0 === headings.length || 'undefined' === typeof IntersectionObserver ) {
 		return;
 	}
 

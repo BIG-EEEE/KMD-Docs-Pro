@@ -17,6 +17,12 @@ use KMD\DocsPro\Interfaces\LoggerInterface;
  * Deactivation is non-destructive: it flushes rewrite rules and clears the
  * plugin's scheduled events, but never touches user data or capabilities — that
  * is reserved for uninstall, and only when the operator opts in.
+ *
+ * Multisite-aware (M10): WordPress calls the deactivation hook once with
+ * `$network_wide = true` on a network deactivation without looping sites —
+ * {@see self::deactivate()} does that itself via `switch_to_blog()`, so every
+ * site's own scheduled cron events actually get cleared, not just whichever
+ * site the hook happened to fire in.
  */
 final class Deactivator {
 
@@ -41,8 +47,24 @@ final class Deactivator {
 
 	/**
 	 * Handle deactivation.
+	 *
+	 * @param bool $network_wide Whether the plugin is being network-deactivated.
 	 */
-	public function deactivate(): void {
+	public function deactivate( bool $network_wide = false ): void {
+		if ( $network_wide && is_multisite() ) {
+			foreach ( get_sites( array( 'fields' => 'ids' ) ) as $site_id ) {
+				switch_to_blog( (int) $site_id );
+				$this->deactivate_for_current_site();
+				restore_current_blog();
+			}
+
+			return;
+		}
+
+		$this->deactivate_for_current_site();
+	}
+
+	private function deactivate_for_current_site(): void {
 		foreach ( self::SCHEDULED_HOOKS as $hook ) {
 			wp_clear_scheduled_hook( $hook );
 		}

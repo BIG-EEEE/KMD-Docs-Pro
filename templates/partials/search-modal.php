@@ -38,6 +38,7 @@ declare(strict_types=1);
 				placeholder="<?php esc_attr_e( 'Search documentation…', 'kmd-docs-pro' ); ?>"
 			/>
 			<span class="kmd-search-modal__spinner" data-kmd-search-loading hidden aria-hidden="true"></span>
+			<span class="kmd-visually-hidden" data-kmd-search-status role="status" aria-live="polite" aria-atomic="true"></span>
 			<button type="button" class="kmd-search-modal__clear-recent" data-kmd-search-clear-recent hidden>
 				<?php esc_html_e( 'Clear', 'kmd-docs-pro' ); ?>
 			</button>
@@ -46,7 +47,7 @@ declare(strict_types=1);
 			</button>
 		</div>
 		<div class="kmd-search-modal__body" id="kmd-search-results" role="listbox" aria-label="<?php esc_attr_e( 'Search results', 'kmd-docs-pro' ); ?>">
-			<div class="kmd-search-modal__recent" data-kmd-search-recent>
+			<div class="kmd-search-modal__recent" data-kmd-search-recent role="group" aria-label="<?php esc_attr_e( 'Recent searches', 'kmd-docs-pro' ); ?>">
 				<!-- Populated client-side from localStorage, or with live results once a query is typed. -->
 			</div>
 			<div class="kmd-search-modal__empty" data-kmd-search-empty>

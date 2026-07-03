@@ -3,7 +3,7 @@
  * confirmation via the button's own label swapping to "Copied".
  */
 
-import { qs, qsa } from './dom';
+import { qs, qsa, t } from './dom';
 
 export function initCopyButtons(): void {
 	qsa<HTMLButtonElement>( '[data-kmd-copy-target]' ).forEach( ( button ) => {
@@ -38,7 +38,7 @@ async function handleCopy( button: HTMLButtonElement ): Promise<void> {
 	const originalText = label?.textContent ?? '';
 
 	if ( null !== label ) {
-		label.textContent = 'Copied';
+		label.textContent = t( 'copied', 'Copied' );
 	}
 
 	window.setTimeout( () => {

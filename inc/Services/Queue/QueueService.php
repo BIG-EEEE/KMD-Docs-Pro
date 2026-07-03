@@ -62,10 +62,6 @@ final class QueueService {
 		return $id;
 	}
 
-	public function status( int $id ): ?Job {
-		return $this->jobs->find( $id );
-	}
-
 	/**
 	 * Cancel a still-queued job (a no-op once it has started running).
 	 */

@@ -12,7 +12,7 @@
 
 .kmd-sidebar {
 	background: var(--kmd-color-bg);
-	border-right: 1px solid var(--kmd-color-border);
+	border-inline-end: 1px solid var(--kmd-color-border);
 	display: flex;
 	flex-direction: column;
 	flex-shrink: 0;
@@ -44,13 +44,22 @@
 @media (width <= 959px) {
 	.kmd-sidebar {
 		box-shadow: var(--kmd-shadow-lg);
-		inset: 0 25% 0 0;
+		inset-block: 0;
+		inset-inline: 0 25%;
 		max-width: 360px;
 		position: fixed;
+
+		// `translateX()` has no logical/direction-aware equivalent yet, so
+		// the drawer's hidden (off-screen) position is flipped explicitly
+		// for `[dir="rtl"]` below rather than expressed as one rule.
 		transform: translateX(-100%);
 		transition: transform var(--kmd-duration-entrance) var(--kmd-ease);
 		visibility: hidden;
 		width: auto;
+	}
+
+	[dir='rtl'] .kmd-sidebar {
+		transform: translateX(100%);
 	}
 
 	.kmd-shell.kmd-sidebar-is-open .kmd-sidebar {
@@ -62,7 +71,7 @@
 		align-items: center;
 		display: inline-flex;
 		justify-content: center;
-		margin-left: auto;
+		margin-inline-start: auto;
 	}
 
 	.kmd-sidebar-overlay {
@@ -141,7 +150,8 @@
 	grid-row: 2;
 	max-height: calc(100vh - var(--kmd-topbar-height));
 	overflow-y: auto;
-	padding: var(--kmd-space-6) var(--kmd-space-5) var(--kmd-space-6) 0;
+	padding-block: var(--kmd-space-6);
+	padding-inline: 0 var(--kmd-space-5);
 	position: sticky;
 	top: var(--kmd-topbar-height);
 }

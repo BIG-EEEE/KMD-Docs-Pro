@@ -102,7 +102,7 @@
 
 	span:nth-child(2) {
 		flex: 1;
-		text-align: left;
+		text-align: start;
 	}
 
 	&:hover {
@@ -132,11 +132,11 @@
 .kmd-sidebar__group {
 	list-style: none;
 	margin: 0;
-	padding: 0 0 0 var(--kmd-space-4);
+	padding-inline-start: var(--kmd-space-4);
 }
 
 .kmd-sidebar__nav > .kmd-sidebar__group {
-	padding-left: 0;
+	padding-inline-start: 0;
 }
 
 .kmd-sidebar__item {
@@ -167,7 +167,7 @@
 }
 
 .kmd-sidebar__item:not(.kmd-sidebar__item--parent) .kmd-sidebar__row {
-	padding-left: 24px;
+	padding-inline-start: 24px;
 }
 
 .kmd-sidebar__children[hidden] {

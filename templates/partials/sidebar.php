@@ -67,7 +67,13 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 				'<button type="button" class="kmd-sidebar__toggle" aria-expanded="%s" aria-controls="kmd-sidebar-group-%d" aria-label="%s"><svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-right"></use></svg></button>',
 				$expanded ? 'true' : 'false',
 				$node_id,
-				esc_attr__( 'Toggle section', 'kmd-docs-pro' )
+				esc_attr(
+					sprintf(
+						/* translators: %s: the navigation section's own label. */
+						__( 'Toggle %s section', 'kmd-docs-pro' ),
+						$node['label']
+					)
+				)
 			);
 		}
 

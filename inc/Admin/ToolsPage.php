@@ -262,7 +262,7 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 
 		delete_transient( self::TRANSIENT_KEY );
 
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $message ) . '</p></div>';
+		echo '<div class="notice notice-success is-dismissible" role="status"><p>' . esc_html( $message ) . '</p></div>';
 	}
 
 	/**

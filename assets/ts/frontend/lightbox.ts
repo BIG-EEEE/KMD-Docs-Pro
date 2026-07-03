@@ -11,7 +11,7 @@
  * only ever moves within the same gallery.
  */
 
-import { qs, qsa, trapFocus } from './dom';
+import { qs, qsa, t, trapFocus } from './dom';
 
 interface LightboxItem {
 	src: string;
@@ -59,19 +59,19 @@ function build(): HTMLDivElement {
 			<img class="kmd-lightbox__image" alt="" />
 			<figcaption class="kmd-lightbox__caption"></figcaption>
 		</figure>
-		<button type="button" class="kmd-lightbox__nav kmd-lightbox__nav--prev" aria-label="Previous image">
+		<button type="button" class="kmd-lightbox__nav kmd-lightbox__nav--prev" aria-label="${ t( 'lightboxPrevious', 'Previous image' ) }">
 			<svg width="20" height="20"><use href="#kmd-icon-chevron-left"></use></svg>
 		</button>
-		<button type="button" class="kmd-lightbox__nav kmd-lightbox__nav--next" aria-label="Next image">
+		<button type="button" class="kmd-lightbox__nav kmd-lightbox__nav--next" aria-label="${ t( 'lightboxNext', 'Next image' ) }">
 			<svg width="20" height="20"><use href="#kmd-icon-chevron-right"></use></svg>
 		</button>
-		<button type="button" class="kmd-lightbox__zoom" aria-label="Toggle zoom">
+		<button type="button" class="kmd-lightbox__zoom" aria-label="${ t( 'lightboxToggleZoom', 'Toggle zoom' ) }">
 			<svg width="20" height="20"><use href="#kmd-icon-zoom-in"></use></svg>
 		</button>
-		<button type="button" class="kmd-lightbox__fullscreen" aria-label="Toggle fullscreen">
+		<button type="button" class="kmd-lightbox__fullscreen" aria-label="${ t( 'lightboxToggleFullscreen', 'Toggle fullscreen' ) }">
 			<svg width="20" height="20"><use href="#kmd-icon-expand"></use></svg>
 		</button>
-		<button type="button" class="kmd-lightbox__close" aria-label="Close">
+		<button type="button" class="kmd-lightbox__close" aria-label="${ t( 'lightboxClose', 'Close' ) }">
 			<svg width="20" height="20"><use href="#kmd-icon-x"></use></svg>
 		</button>
 		<div class="kmd-lightbox__thumbs"></div>
@@ -79,7 +79,7 @@ function build(): HTMLDivElement {
 
 	el.setAttribute( 'role', 'dialog' );
 	el.setAttribute( 'aria-modal', 'true' );
-	el.setAttribute( 'aria-label', 'Image viewer' );
+	el.setAttribute( 'aria-label', t( 'lightboxViewer', 'Image viewer' ) );
 
 	qs<HTMLButtonElement>( '.kmd-lightbox__close', el )?.addEventListener( 'click', close );
 	qs<HTMLButtonElement>( '.kmd-lightbox__nav--prev', el )?.addEventListener( 'click', () => show( index - 1 ) );
@@ -187,11 +187,16 @@ function renderThumbs( el: HTMLDivElement ): void {
 		return;
 	}
 
+	const thumbLabel = t( 'lightboxGoToImage', 'Go to image %d' );
+
 	rail.innerHTML = group
-		.map( ( item, i ) => `<img class="kmd-lightbox__thumb${ i === index ? ' is-active' : '' }" src="${ item.src }" alt="" data-index="${ i }" />` )
+		.map(
+			( item, i ) =>
+				`<button type="button" class="kmd-lightbox__thumb${ i === index ? ' is-active' : '' }" data-index="${ i }" aria-label="${ thumbLabel.replace( '%d', String( i + 1 ) ) }"><img src="${ item.src }" alt="" /></button>`
+		)
 		.join( '' );
 
-	qsa<HTMLImageElement>( '.kmd-lightbox__thumb', rail ).forEach( ( thumb, i ) => {
+	qsa<HTMLButtonElement>( '.kmd-lightbox__thumb', rail ).forEach( ( thumb, i ) => {
 		thumb.addEventListener( 'click', () => show( i ) );
 	} );
 }

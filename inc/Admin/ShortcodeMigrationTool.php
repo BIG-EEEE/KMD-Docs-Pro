@@ -155,14 +155,14 @@ final class ShortcodeMigrationTool implements Bootable {
 		}
 
 		if ( 'success' === $status ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' .
+			echo '<div class="notice notice-success is-dismissible" role="status"><p>' .
 				esc_html__( 'Shortcodes were converted to native blocks.', 'kmd-docs-pro' ) .
 				'</p></div>';
 
 			return;
 		}
 
-		echo '<div class="notice notice-error is-dismissible"><p>' .
+		echo '<div class="notice notice-error is-dismissible" role="alert"><p>' .
 			esc_html__( 'The document could not be updated. Please try again.', 'kmd-docs-pro' ) .
 			'</p></div>';
 	}

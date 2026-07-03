@@ -336,13 +336,20 @@
 }
 
 .kmd-video__chapter {
+	background: none;
+	border: 0;
 	border-radius: var(--kmd-radius-sm);
 	color: #ffffff;
 	cursor: pointer;
+	display: block;
+	font-family: inherit;
 	font-size: var(--kmd-fs-xs);
 	padding: var(--kmd-space-1) var(--kmd-space-2);
+	text-align: start;
+	width: 100%;
 
-	&:hover {
+	&:hover,
+	&:focus-visible {
 		background: color-mix(in srgb, white 15%, transparent);
 	}
 }

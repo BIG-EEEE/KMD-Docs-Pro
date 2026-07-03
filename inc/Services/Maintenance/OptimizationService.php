@@ -126,7 +126,7 @@ final class OptimizationService {
 		$counts = wp_count_posts( Schema::POST_TYPE );
 		$total  = 0;
 
-		foreach ( array( 'publish', 'draft', 'pending', 'private', 'future' ) as $status ) {
+		foreach ( Schema::ELIGIBLE_DOCUMENT_STATUSES as $status ) {
 			$total += (int) ( $counts->{$status} ?? 0 );
 		}
 

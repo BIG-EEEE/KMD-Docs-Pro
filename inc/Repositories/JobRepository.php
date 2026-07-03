@@ -191,21 +191,6 @@ final class JobRepository {
 		);
 	}
 
-	public function update_progress( int $id, int $progress ): void {
-		$table = Schema::jobs_table( $this->wpdb->prefix );
-
-		$this->wpdb->update(
-			$table,
-			array(
-				'progress'   => max( 0, min( 100, $progress ) ),
-				'updated_at' => current_time( 'mysql', true ),
-			),
-			array( 'id' => $id ),
-			array( '%d', '%s' ),
-			array( '%d' )
-		);
-	}
-
 	/**
 	 * Cancel a still-queued job. No-op (returns false) once it has started
 	 * running or already reached a terminal status.

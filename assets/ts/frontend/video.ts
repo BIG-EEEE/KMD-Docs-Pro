@@ -8,7 +8,7 @@
  * nothing to seek before the visitor opts into loading the video.
  */
 
-import { qsa } from './dom';
+import { qsa, t } from './dom';
 
 export function initVideoFacades(): void {
 	qsa<HTMLElement>( '.kmd-video__player' ).forEach( ( player ) => {
@@ -55,12 +55,12 @@ function load( player: HTMLElement ): void {
 	iframe.src = embedUrl( url, provider, autoplayMuted );
 	iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
 	iframe.allowFullscreen = true;
-	iframe.title = 'Embedded video';
+	iframe.title = t( 'embeddedVideo', 'Embedded video' );
 	player.prepend( iframe );
 }
 
 function wireChapters( player: HTMLElement, video: HTMLVideoElement ): void {
-	qsa<HTMLLIElement>( '.kmd-video__chapter', player ).forEach( ( item ) => {
+	qsa<HTMLButtonElement>( '.kmd-video__chapter', player ).forEach( ( item ) => {
 		item.addEventListener( 'click', () => {
 			const seconds = Number( item.dataset.kmdVideoSeek ?? '0' );
 			video.currentTime = seconds;

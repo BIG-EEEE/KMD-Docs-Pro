@@ -468,11 +468,15 @@ wrapper class): `CacheKeys` (the one place every cache key shape is defined),
 save/trash/delete, taxonomy edit, settings update, navigation-override save,
 or version-group change flushes exactly the pools it can affect), and
 `RenderCache` (the full-page HTML cache built on top of `CacheManager`).
-Nine named pools: `breadcrumb`, `toc`, `nav_tree`, `search_results`,
-`related`, `version_meta`, `settings`, `icon_sprite`, `render` — there is
-deliberately no separate `sidebar` pool, since the sidebar partial is a pure
-function of `nav_tree` plus view-only parameters, and caching it separately
-would duplicate the same data at two layers.
+Seven named pools: `breadcrumb`, `toc`, `nav_tree`, `search_results`,
+`related`, `icon_sprite`, `render` — there is deliberately no separate
+`sidebar` pool (the sidebar partial is a pure function of `nav_tree` plus
+view-only parameters, and caching it separately would duplicate the same
+data at two layers) and no separate `version_meta`/`settings` pools either
+(M10 cleanup: both were reserved-but-never-populated seams with no real
+producer — removed rather than left as dead capacity; `SearchService`'s
+own result cache was migrated onto `search_results` in the same pass,
+replacing its previous hand-rolled, invalidation-blind cache key).
 
 Because WordPress's `wp_cache_*()` API has no "delete every key matching a
 prefix" primitive, each pool's key is stamped with an integer "epoch"

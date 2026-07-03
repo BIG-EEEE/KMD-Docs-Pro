@@ -62,6 +62,17 @@ final class Schema {
 	public const DIFFICULTY_LEVELS = array( 'beginner', 'intermediate', 'advanced' );
 
 	/**
+	 * Every `post_status` a document can have and still count as "real" for
+	 * search indexing/counting purposes (M10 cleanup — previously the same
+	 * five-element array was hand-copied in `SearchIndexer`,
+	 * `SearchService`, `SearchMaintenanceService`, and `OptimizationService`,
+	 * a real drift risk since nothing enforced the copies staying in sync).
+	 *
+	 * @var list<string>
+	 */
+	public const ELIGIBLE_DOCUMENT_STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
+
+	/**
 	 * Allowed values for a version group's `status` column (M8 "Navigation
 	 * Intelligence & Version Management").
 	 *

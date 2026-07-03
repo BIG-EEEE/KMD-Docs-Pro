@@ -23,15 +23,6 @@ use KMD\DocsPro\Services\Queue\QueueService;
 final class SearchMaintenanceService {
 
 	/**
-	 * Every post status a reindex covers — must mirror
-	 * {@see SearchIndexer::reindex_batch()}'s own query so "stale" and
-	 * "indexed" agree on what's in scope.
-	 *
-	 * @var list<string>
-	 */
-	private const ELIGIBLE_STATUSES = array( 'publish', 'draft', 'pending', 'private', 'future' );
-
-	/**
 	 * How many stale documents one {@see self::repair()} call queues at
 	 * once — bounded so a site with a large, freshly-imported drift doesn't
 	 * flood the queue in a single request.
@@ -53,7 +44,7 @@ final class SearchMaintenanceService {
 	 * @return list<int>
 	 */
 	public function find_stale( int $limit = 200 ): array {
-		return $this->index->stale_document_ids( Schema::POST_TYPE, self::ELIGIBLE_STATUSES, $limit );
+		return $this->index->stale_document_ids( Schema::POST_TYPE, Schema::ELIGIBLE_DOCUMENT_STATUSES, $limit );
 	}
 
 	/**

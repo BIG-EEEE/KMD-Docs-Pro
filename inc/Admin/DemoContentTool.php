@@ -94,7 +94,7 @@ final class DemoContentTool implements Bootable {
 			<h1><?php esc_html_e( 'Generate Demo Content', 'kmd-docs-pro' ); ?></h1>
 
 			<?php if ( is_array( $result ) ) : ?>
-				<div class="notice notice-success is-dismissible">
+				<div class="notice notice-success is-dismissible" role="status">
 					<p>
 						<?php
 						printf(

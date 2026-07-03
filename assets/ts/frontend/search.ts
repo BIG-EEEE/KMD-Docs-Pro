@@ -9,18 +9,7 @@
  * the client-side complement for everyone else).
  */
 
-import { qs, qsa, trapFocus } from './dom';
-
-interface KmdDocsProGlobals {
-	restUrl: string;
-	nonce: string;
-}
-
-declare global {
-	interface Window {
-		kmdDocsPro?: KmdDocsProGlobals;
-	}
-}
+import { qs, qsa, t, trapFocus } from './dom';
 
 interface SearchHit {
 	id: number;
@@ -84,6 +73,7 @@ export function initSearch(): void {
 	const emptyTitle = qs<HTMLElement>( '.kmd-search-modal__empty-title', emptyState ?? undefined );
 	const emptyBody = qs<HTMLElement>( '.kmd-search-modal__empty-body', emptyState ?? undefined );
 	const loadingState = qs<HTMLElement>( '[data-kmd-search-loading]' );
+	const statusRegion = qs<HTMLElement>( '[data-kmd-search-status]' );
 	const openTriggers = qsa<HTMLElement>( '[data-kmd-search-open]' );
 	const closeTriggers = qsa<HTMLElement>( '[data-kmd-search-close]' );
 	const clearRecentTrigger = qs<HTMLElement>( '[data-kmd-search-clear-recent]' );
@@ -104,8 +94,18 @@ export function initSearch(): void {
 	let currentOptions: HTMLElement[] = [];
 	let activeIndex = -1;
 
+	const announce = ( message: string ): void => {
+		if ( null !== statusRegion ) {
+			statusRegion.textContent = message;
+		}
+	};
+
 	const setLoading = ( loading: boolean ): void => {
 		loadingState?.toggleAttribute( 'hidden', ! loading );
+
+		if ( loading ) {
+			announce( t( 'searching', 'Searching…' ) );
+		}
 	};
 
 	const setEmpty = ( visible: boolean, title?: string, body?: string ): void => {
@@ -179,16 +179,25 @@ export function initSearch(): void {
 		clearRecentTrigger?.toggleAttribute( 'hidden', 0 === terms.length );
 
 		if ( 0 === terms.length ) {
-			setEmpty( true, 'Search documentation', 'Start typing to search, or press ↑/↓ to browse recent searches.' );
+			setEmpty(
+				true,
+				t( 'searchDocumentation', 'Search documentation' ),
+				t( 'searchEmptyHint', 'Start typing to search, or press ↑/↓ to browse recent searches.' )
+			);
 			refreshOptions();
 			return;
 		}
 
 		setEmpty( false );
 
+		// The container itself already carries `role="group"`/`aria-label="Recent searches"`
+		// (templates/partials/search-modal.php) — this visible label is redundant for
+		// assistive tech, so it's hidden from the accessibility tree rather than
+		// exposed as a second, un-owned text node inside the `listbox`.
 		const label = document.createElement( 'p' );
 		label.className = 'kmd-search-modal__group-label';
-		label.textContent = 'Recent searches';
+		label.setAttribute( 'aria-hidden', 'true' );
+		label.textContent = t( 'recentSearches', 'Recent searches' );
 		recentContainer.appendChild( label );
 
 		terms.forEach( ( term ) => {
@@ -231,7 +240,8 @@ export function initSearch(): void {
 		clearRecentTrigger?.setAttribute( 'hidden', '' );
 
 		if ( 0 === hits.length ) {
-			setEmpty( true, 'No results found', 'Try a different search term, or check your spelling.' );
+			setEmpty( true, t( 'noResultsFound', 'No results found' ), t( 'noResultsHint', 'Try a different search term, or check your spelling.' ) );
+			announce( t( 'noResultsFound', 'No results found' ) );
 			refreshOptions();
 			return;
 		}
@@ -239,9 +249,10 @@ export function initSearch(): void {
 		setEmpty( false );
 
 		const groups = new Map<string, SearchHit[]>();
+		const fallbackCategory = t( 'documentationCategory', 'Documentation' );
 
 		hits.forEach( ( hit ) => {
-			const key = '' !== hit.category ? hit.category : 'Documentation';
+			const key = '' !== hit.category ? hit.category : fallbackCategory;
 			const group = groups.get( key ) ?? [];
 			group.push( hit );
 			groups.set( key, group );
@@ -250,15 +261,28 @@ export function initSearch(): void {
 		groups.forEach( ( groupHits, category ) => {
 			const groupEl = document.createElement( 'div' );
 			groupEl.setAttribute( 'data-kmd-search-result-group', '' );
+			// `role="group"` (rather than a bare `<div>`) is a listbox-owned element
+			// the ARIA APG explicitly allows nesting inside `role="listbox"`, unlike
+			// a plain, un-owned wrapper — the visible label below is redundant once
+			// the group itself has this accessible name, so it's hidden from AT.
+			groupEl.setAttribute( 'role', 'group' );
+			groupEl.setAttribute( 'aria-label', category );
 
 			const label = document.createElement( 'p' );
 			label.className = 'kmd-search-modal__group-label';
+			label.setAttribute( 'aria-hidden', 'true' );
 			label.textContent = category;
 			groupEl.appendChild( label );
 
 			groupHits.forEach( ( hit ) => groupEl.appendChild( buildResultLink( hit ) ) );
 			resultsContainer.appendChild( groupEl );
 		} );
+
+		announce(
+			1 === hits.length
+				? t( 'resultsFoundOne', '1 result found' )
+				: t( 'resultsFoundMany', '%d results found' ).replace( '%d', String( hits.length ) )
+		);
 
 		refreshOptions();
 	};
@@ -383,7 +407,8 @@ export function initSearch(): void {
 				}
 
 				setLoading( false );
-				setEmpty( true, 'Something went wrong', 'Please try your search again.' );
+				setEmpty( true, t( 'searchErrorTitle', 'Something went wrong' ), t( 'searchErrorHint', 'Please try your search again.' ) );
+				announce( t( 'searchErrorTitle', 'Something went wrong' ) );
 			} );
 	};
 

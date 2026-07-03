@@ -79,11 +79,11 @@ final class RedirectManagerPage extends AbstractAdminPage implements Bootable {
 				<table class="widefat striped">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'From', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'To', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Hits', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Actions', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'From', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'To', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Hits', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Actions', 'kmd-docs-pro' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -223,7 +223,7 @@ final class RedirectManagerPage extends AbstractAdminPage implements Bootable {
 
 		delete_transient( self::TRANSIENT_KEY );
 
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $message ) . '</p></div>';
+		echo '<div class="notice notice-success is-dismissible" role="status"><p>' . esc_html( $message ) . '</p></div>';
 	}
 
 	/**

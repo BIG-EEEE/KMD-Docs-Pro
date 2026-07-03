@@ -44,7 +44,7 @@ foreach ( $breadcrumb_items as $kmd_index => $kmd_item ) {
 					<span class="kmd-breadcrumb__current" aria-current="page"><?php echo esc_html( $kmd_item['label'] ); ?></span>
 				<?php endif; ?>
 				<?php if ( $kmd_index < count( $breadcrumb_items ) - 1 ) : ?>
-					<svg class="kmd-breadcrumb__sep" width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-right"></use></svg>
+					<svg class="kmd-breadcrumb__sep kmd-icon--directional" width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-right"></use></svg>
 				<?php endif; ?>
 			</li>
 		<?php endforeach; ?>

@@ -13,9 +13,9 @@
 }
 
 .kmd-nav-builder__children {
-	border-left: 2px solid var(--kmd-color-border);
-	margin-left: var(--kmd-space-5);
-	padding-left: var(--kmd-space-3);
+	border-inline-start: 2px solid var(--kmd-color-border);
+	margin-inline-start: var(--kmd-space-5);
+	padding-inline-start: var(--kmd-space-3);
 }
 
 .kmd-nav-builder__node {

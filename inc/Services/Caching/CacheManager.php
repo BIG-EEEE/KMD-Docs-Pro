@@ -61,8 +61,6 @@ final class CacheManager {
 		CacheKeys::POOL_NAV_TREE       => 3600,
 		CacheKeys::POOL_SEARCH_RESULTS => 60,
 		CacheKeys::POOL_RELATED        => 3600,
-		CacheKeys::POOL_VERSION_META   => 3600,
-		CacheKeys::POOL_SETTINGS       => 3600,
 		CacheKeys::POOL_ICON_SPRITE    => 86400,
 		CacheKeys::POOL_RENDER         => 300,
 	);

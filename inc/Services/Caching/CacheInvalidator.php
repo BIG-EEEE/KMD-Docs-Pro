@@ -78,6 +78,7 @@ final class CacheInvalidator {
 		$this->cache->flush_pool( CacheKeys::POOL_NAV_TREE );
 		$this->cache->flush_pool( CacheKeys::POOL_BREADCRUMB );
 		$this->cache->flush_pool( CacheKeys::POOL_RELATED );
+		$this->cache->flush_pool( CacheKeys::POOL_SEARCH_RESULTS );
 		$this->cache->flush_pool( CacheKeys::POOL_RENDER );
 	}
 
@@ -88,7 +89,6 @@ final class CacheInvalidator {
 		$this->cache->flush_pool( CacheKeys::POOL_RENDER );
 		$this->cache->flush_pool( CacheKeys::POOL_TOC );
 		$this->cache->flush_pool( CacheKeys::POOL_RELATED );
-		$this->cache->flush_pool( CacheKeys::POOL_SETTINGS );
 	}
 
 	/**
@@ -103,7 +103,6 @@ final class CacheInvalidator {
 	 * @internal `kmd_docs_pro/version_group/changed` callback.
 	 */
 	public function on_version_group_changed(): void {
-		$this->cache->flush_pool( CacheKeys::POOL_VERSION_META );
 		$this->cache->flush_pool( CacheKeys::POOL_NAV_TREE );
 		$this->cache->flush_pool( CacheKeys::POOL_RENDER );
 	}
@@ -113,6 +112,7 @@ final class CacheInvalidator {
 		$this->cache->flush_pool( CacheKeys::POOL_TOC );
 		$this->cache->flush_pool( CacheKeys::POOL_RELATED );
 		$this->cache->flush_pool( CacheKeys::POOL_NAV_TREE );
+		$this->cache->flush_pool( CacheKeys::POOL_SEARCH_RESULTS );
 		$this->cache->flush_pool( CacheKeys::POOL_RENDER );
 	}
 }

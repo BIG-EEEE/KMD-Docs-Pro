@@ -238,7 +238,7 @@ final class ImportExportTool implements Bootable {
 		delete_transient( self::TRANSIENT_KEY );
 
 		if ( true === ( $result['success'] ?? false ) ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' .
+			echo '<div class="notice notice-success is-dismissible" role="status"><p>' .
 				esc_html(
 					sprintf(
 						/* translators: 1: categories imported, 2: documents imported, 3: versions imported. */
@@ -253,7 +253,7 @@ final class ImportExportTool implements Bootable {
 			return;
 		}
 
-		echo '<div class="notice notice-error is-dismissible"><p>' .
+		echo '<div class="notice notice-error is-dismissible" role="alert"><p>' .
 			esc_html( (string) ( $result['message'] ?? __( 'The import could not be completed.', 'kmd-docs-pro' ) ) ) .
 			'</p></div>';
 	}

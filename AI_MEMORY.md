@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-06 (end of M9).
+> **Last updated:** 2026-07-08 (end of M10).
 
 ## Hard rules (never violate)
 
@@ -924,6 +924,56 @@
     layer needed to touch, so "clear caches" actually clears every M9 pool
     (including the new full-page render cache), not just the raw object
     cache group it flushed before pools existed.
+
+- **[D-031] Milestone M10 — Accessibility, Internationalization &
+  Enterprise Readiness.** A hardening pass, not a feature milestone —
+  audited via 4 parallel research-only agents (accessibility; i18n/RTL/
+  browser-compat; security/multisite/PHP-compat; dead code), then fixes
+  applied directly. Key decisions:
+  - **A real multisite bug shipped since M1 and was only now caught:**
+    `Plugin::activate()`/`Activator::activate()` never accepted or acted on
+    WordPress's own `$network_wide` activation-hook argument, so a
+    network-activated install only ever ran `Installer::install()`
+    (migrations + `Capabilities::install()`'s role grants) against whichever
+    single site the hook fired in. Fixed by giving `Activator`/`Deactivator`
+    a `bool $network_wide` parameter that loops `get_sites()` +
+    `switch_to_blog()` when true, and adding a `wp_initialize_site` hook
+    (gated on `is_plugin_active_for_network()`) so a site created *after*
+    network activation is provisioned automatically too. `uninstall.php`
+    needed no equivalent fix — WordPress core's own `uninstall_plugin()`
+    already loops every site a plugin was active on for an `uninstall.php`-based
+    uninstall.
+  - **Every user-facing TS string is now translatable via two
+    `wp_localize_script()` payloads, not a build-time i18n tool.** A `.ts`
+    file has no PHP `__()` pipeline; `dom.ts` gained `t()`/`ta()` (frontend/
+    admin respectively), each reading `window.kmdDocsPro.i18n`/
+    `window.kmdDocsProAdmin.i18n` with the call site's own English string as
+    the fallback (so a stale build or missing key still renders correct
+    English). `FrontendProvider::frontend_i18n_strings()`/
+    `AdminProvider::admin_i18n_strings()` are the two single sources of
+    truth for what's in each payload — add a key there, not inline in the
+    localize call.
+  - **`CacheKeys::POOL_VERSION_META`/`POOL_SETTINGS` were removed, not
+    wired up.** Both were reserved-but-never-populated M9 seams (flushed by
+    `CacheInvalidator` but nothing ever called `remember()` under either
+    pool) — dead capacity, not a bug, but the exact class of thing hard rule
+    #2 says not to leave lying around. `SearchService`'s own pre-M9
+    hand-rolled cache (a locally-built key, no invalidation hook, pure TTL)
+    was migrated onto `CacheManager`'s `search_results` pool in the same
+    pass — this was a genuine drift risk the cleanup audit caught, now
+    fixed rather than two of the same problem.
+  - **Navigation Builder re-nesting is now keyboard-operable** (Indent/
+    Outdent buttons alongside the existing Move Up/Down pair) — the one
+    Critical accessibility gap the drag-and-drop-only design left, per
+    WCAG 2.1.1. Cross-level moves no longer require a pointer; same-level
+    reordering already didn't (M8).
+  - **RTL support added via logical CSS properties where the browser
+    handles it for free, `[dir="rtl"]` overrides only where it can't**
+    (`transform: translateX()` and directional icon glyphs have no logical
+    equivalent yet). Scoped to the highest-impact, structurally-significant
+    spots (sidebar drawer, TOC rail, breadcrumb/pager icons, timeline,
+    callout accent border, nav-tree indentation) rather than an exhaustive
+    project-wide sweep — see PROJECT_STATE.md's Known follow-ups.
 
 ## Public extension points (stable contract)
 

@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Rest;
 
-use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;
 

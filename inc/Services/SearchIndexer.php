@@ -218,7 +218,7 @@ final class SearchIndexer {
 		$query = new WP_Query(
 			array(
 				'post_type'              => Schema::POST_TYPE,
-				'post_status'            => array( 'publish', 'draft', 'pending', 'private', 'future' ),
+				'post_status'            => Schema::ELIGIBLE_DOCUMENT_STATUSES,
 				'posts_per_page'         => $batch_size,
 				'offset'                 => $offset,
 				'orderby'                => 'ID',
@@ -274,7 +274,7 @@ final class SearchIndexer {
 		$counts = wp_count_posts( Schema::POST_TYPE );
 		$total  = 0;
 
-		foreach ( array( 'publish', 'draft', 'pending', 'private', 'future' ) as $status ) {
+		foreach ( Schema::ELIGIBLE_DOCUMENT_STATUSES as $status ) {
 			$total += (int) ( $counts->{$status} ?? 0 );
 		}
 

@@ -15,6 +15,8 @@ use KMD\DocsPro\Models\SearchHit;
 use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Repositories\SearchIndexRepository;
 use KMD\DocsPro\Security\Capabilities;
+use KMD\DocsPro\Services\Caching\CacheKeys;
+use KMD\DocsPro\Services\Caching\CacheManager;
 use KMD\DocsPro\Support\Sanitizer;
 
 /**
@@ -45,7 +47,7 @@ final class SearchService {
 
 	private UrlManager $urls;
 
-	private Cache $cache;
+	private CacheManager $cache;
 
 	private Options $options;
 
@@ -59,7 +61,7 @@ final class SearchService {
 		DocumentRepository $documents,
 		HierarchyManager $hierarchy,
 		UrlManager $urls,
-		Cache $cache,
+		CacheManager $cache,
 		Options $options,
 		Sanitizer $sanitizer,
 		SettingsService $settings
@@ -95,10 +97,10 @@ final class SearchService {
 		}
 
 		$can_see_drafts = current_user_can( Capabilities::EDIT_DOCS );
-		$cache_key      = 'search_' . md5( $query . '|' . $limit . '|' . ( $can_see_drafts ? '1' : '0' ) );
 
 		$result = $this->cache->remember(
-			$cache_key,
+			CacheKeys::POOL_SEARCH_RESULTS,
+			CacheKeys::search_results( $query, $limit, $can_see_drafts ),
 			fn (): array => $this->execute( $query, $limit, $can_see_drafts ),
 			max( 1, $this->sanitizer->int( $this->settings->get( 'search_cache_ttl', 60 ) ) )
 		);
@@ -165,7 +167,7 @@ final class SearchService {
 
 		$total_documents = 0;
 
-		foreach ( array( 'publish', 'draft', 'pending', 'private', 'future' ) as $status ) {
+		foreach ( Schema::ELIGIBLE_DOCUMENT_STATUSES as $status ) {
 			$total_documents += (int) ( $counts[ $status ] ?? 0 );
 		}
 

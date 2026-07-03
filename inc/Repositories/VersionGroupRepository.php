@@ -142,13 +142,6 @@ final class VersionGroupRepository {
 		return false !== $this->wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
 	}
 
-	public function count(): int {
-		$wpdb  = $this->wpdb;
-		$table = Schema::version_groups_table( $wpdb->prefix );
-
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
-	}
-
 	/**
 	 * Build a VersionGroup from a raw `$wpdb` associative row.
 	 *

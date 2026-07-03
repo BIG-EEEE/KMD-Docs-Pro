@@ -38,10 +38,6 @@ final class JobHandlerRegistry {
 		$this->handlers[ $type ] = $handler;
 	}
 
-	public function has( string $type ): bool {
-		return isset( $this->handlers[ $type ] );
-	}
-
 	/**
 	 * Run the handler registered for a job type.
 	 *

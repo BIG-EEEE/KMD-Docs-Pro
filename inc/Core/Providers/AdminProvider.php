@@ -94,6 +94,12 @@ final class AdminProvider extends AbstractServiceProvider {
 							'kmd-docs-pro-admin-style',
 							(string) $config->get( 'app.assets.entries.admin_style', '' )
 						);
+
+						wp_localize_script(
+							'kmd-docs-pro-admin',
+							'kmdDocsProAdmin',
+							array( 'i18n' => self::admin_i18n_strings() )
+						);
 					}
 				);
 			}
@@ -141,5 +147,40 @@ final class AdminProvider extends AbstractServiceProvider {
 		$screens = (array) apply_filters( 'kmd_docs_pro/admin/screens', array() );
 
 		return in_array( $hook_suffix, $screens, true );
+	}
+
+	/**
+	 * Every user-facing string the admin TS bundle needs (M10) — read back
+	 * via `dom.ts`'s `ta()` helper, the admin-bundle counterpart of
+	 * {@see \KMD\DocsPro\Core\Providers\FrontendProvider::frontend_i18n_strings()}.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function admin_i18n_strings(): array {
+		return array(
+			'documentToAdd'     => __( 'Document to add', 'kmd-docs-pro' ),
+			'addDocument'       => __( 'Add Document', 'kmd-docs-pro' ),
+			'categoryToAdd'     => __( 'Category to add', 'kmd-docs-pro' ),
+			'addCategory'       => __( 'Add Category', 'kmd-docs-pro' ),
+			'addExternalLink'   => __( 'Add External Link', 'kmd-docs-pro' ),
+			'newLink'           => __( 'New Link', 'kmd-docs-pro' ),
+			'addSectionHeading' => __( 'Add Section Heading', 'kmd-docs-pro' ),
+			'newSection'        => __( 'New Section', 'kmd-docs-pro' ),
+			'saveNavigation'    => __( 'Save Navigation', 'kmd-docs-pro' ),
+			'hidden'            => __( 'Hidden', 'kmd-docs-pro' ),
+			'untitledItem'      => __( 'Untitled item', 'kmd-docs-pro' ),
+			/* translators: %s: the navigation item's own label. */
+			'moveUp'            => __( 'Move "%s" up', 'kmd-docs-pro' ),
+			/* translators: %s: the navigation item's own label. */
+			'moveDown'          => __( 'Move "%s" down', 'kmd-docs-pro' ),
+			/* translators: %s: the navigation item's own label. */
+			'outdent'           => __( 'Move "%s" out one level', 'kmd-docs-pro' ),
+			/* translators: %s: the navigation item's own label. */
+			'indent'            => __( 'Nest "%s" under the previous item', 'kmd-docs-pro' ),
+			/* translators: %s: the navigation item's own label. */
+			'removeItem'        => __( 'Remove "%s"', 'kmd-docs-pro' ),
+			'selectAnImage'     => __( 'Select an image', 'kmd-docs-pro' ),
+			'useThisImage'      => __( 'Use this image', 'kmd-docs-pro' ),
+		);
 	}
 }

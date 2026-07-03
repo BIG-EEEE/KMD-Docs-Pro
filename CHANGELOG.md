@@ -8,6 +8,50 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.11.0] — 2026-07-08
+
+**Milestone M10 — Accessibility, Internationalization & Enterprise
+Readiness.** A hardening pass across M1–M9: no new end-user features.
+
+### Fixed
+
+- **Multisite**: network-activating the plugin only ever ran migrations
+  and granted role capabilities on whichever single site the activation
+  hook fired against. `Activator`/`Deactivator` now loop every site on
+  network activation/deactivation; a new `wp_initialize_site` hook
+  provisions sites created afterward on an already-network-activated
+  install.
+- **Accessibility**: keyboard-operable video-chapter and lightbox-thumbnail
+  controls; a live-region status announcement and valid `role="group"`
+  result grouping in the search modal; `role="status"`/`role="alert"` on
+  every admin notice; `scope="col"` on every admin data table header;
+  WCAG-AA-contrast `--kmd-color-success`/`--kmd-color-warning` tokens;
+  keyboard Indent/Outdent controls in the Navigation Builder (closing the
+  one drag-and-drop-only gap for cross-level re-nesting).
+- **Internationalization**: every remaining untranslated PHP string wrapped;
+  every user-facing frontend/admin TypeScript string now translatable via
+  `wp_localize_script()` payloads read through new `t()`/`ta()` helpers.
+- **RTL**: sidebar drawer, TOC rail, breadcrumb/pager icons, timeline,
+  callout accent border, and nav-tree indentation converted to logical CSS
+  properties or an explicit `[dir="rtl"]` mirror rule.
+- **Browser compatibility**: `toc.ts`'s `IntersectionObserver` usage is now
+  feature-detected like every other module already was.
+
+### Changed
+
+- `SearchService`'s hand-rolled result cache (a local key, no invalidation
+  hook) migrated onto `CacheManager`'s `search_results` pool, so it's
+  correctly invalidated on document/taxonomy changes instead of relying on
+  a bare TTL.
+- Removed two reserved-but-never-populated cache pools
+  (`version_meta`, `settings`) and several other dead methods found during
+  a codebase cleanup pass (`RedirectRepository::count()`,
+  `VersionGroupRepository::count()`, `QueueService::status()`,
+  `JobRepository::update_progress()`, `JobHandlerRegistry::has()`).
+- Hoisted a "which post statuses count as a real document" array,
+  previously hand-copied in five files, into one
+  `Schema::ELIGIBLE_DOCUMENT_STATUSES` constant.
+
 ## [0.10.0] — 2026-07-06
 
 **Milestone M9 — Enterprise Performance, Scalability & Production

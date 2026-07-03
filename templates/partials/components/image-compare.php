@@ -18,7 +18,7 @@
 
 declare(strict_types=1);
 ?>
-<div class="kmd-compare" data-kmd-component="image-compare" role="group" aria-label="<?php echo esc_attr( sprintf( '%1$s / %2$s image comparison', $before_label, $after_label ) ); ?>">
+<div class="kmd-compare" data-kmd-component="image-compare" role="group" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: "before" label, 2: "after" label. */ __( '%1$s / %2$s image comparison', 'kmd-docs-pro' ), $before_label, $after_label ) ); ?>">
 	<div class="kmd-compare__frame">
 		<img class="kmd-compare__image kmd-compare__image--after" src="<?php echo esc_url( $after_src ); ?>" alt="<?php echo esc_attr( $after_label ); ?>" loading="lazy" decoding="async" />
 		<div class="kmd-compare__before-clip">

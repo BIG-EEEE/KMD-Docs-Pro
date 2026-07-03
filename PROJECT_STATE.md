@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-06 (end of M9).
+> **Last updated:** 2026-07-08 (end of M10).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.10.0` |
-| Current milestone | **M9 — Enterprise Performance, Scalability & Production Optimization** ✅ complete |
-| Next milestone | M10 — REST API surface (Documents/Categories/Search now shipped; Versions/Navigation/Redirects/Settings/Media/Feedback controllers remain — see "Known follow-ups") |
-| DB schema version | `4` (`kmd_docs_versions`, `kmd_docs_search_index`, `kmd_docs_version_groups`, `kmd_docs_redirects`, `kmd_docs_jobs` — the last one new this milestone) |
+| Current version | `0.11.0` |
+| Current milestone | **M10 — Accessibility, Internationalization & Enterprise Readiness** ✅ complete |
+| Next milestone | M11 — Premium UI Beautification (per the M10 brief); the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
+| DB schema version | `4` (unchanged this milestone — M10 was a hardening pass, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -30,8 +30,9 @@
 | M7 | Media & Asset Experience Platform | ✅ Complete |
 | M8 | Navigation Intelligence & Version Management | ✅ Complete |
 | M9 | Enterprise Performance, Scalability & Production Optimization | ✅ Complete |
-| M10 | REST API surface | ⏭️ Next |
-| M11+ | See ROADMAP.md | ⬜ Planned |
+| M10 | Accessibility, Internationalization & Enterprise Readiness | ✅ Complete |
+| M11 | Premium UI Beautification | ⏭️ Next |
+| M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⬜ Planned |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
 > the next placeholder milestone into something else), this M9 brief
@@ -363,11 +364,15 @@ existing shortcodes (M5):
   `admin_post.php` pattern every M6 admin page already established.
 - **1 new icon (M8)**: `grip` (a drag-handle glyph for the Navigation
   Builder's draggable rows) added to the sprite — 59 symbols total.
-- **Enterprise Caching Layer (M9)**: `inc/Services/Caching/` (`CacheKeys`,
-  `CacheManager`, `CacheInvalidator`, `RenderCache`) — nine cache pools
-  (breadcrumb, TOC, nav tree, search results, related, version metadata,
-  settings, icon sprite, full-page render), each invalidated by exactly the
-  content/config changes that can affect it via one central
+- **Enterprise Caching Layer (M9, trimmed in M10)**: `inc/Services/Caching/`
+  (`CacheKeys`, `CacheManager`, `CacheInvalidator`, `RenderCache`) — seven
+  cache pools (breadcrumb, TOC, nav tree, search results, related, icon
+  sprite, full-page render; the original `version_meta`/`settings` pools
+  were removed in M10 as reserved-but-never-populated dead capacity, and
+  `SearchService`'s own hand-rolled result cache was migrated onto the
+  `search_results` pool so it finally gets real invalidation instead of a
+  bare TTL), each invalidated by exactly the content/config changes that
+  can affect it via one central
   `CacheInvalidator`. Every pool automatically bypasses caching for any
   signed-in user who can see draft/hidden content
   (`current_user_can('edit_kmd_docs')`) — the one rule that keeps the whole
@@ -426,6 +431,34 @@ existing shortcodes (M5):
   sprite's contents across requests via the M9 caching layer (keyed on the
   plugin version, so an update busts it automatically), on top of its
   existing per-request instance cache.
+- **Accessibility, Internationalization & Enterprise Readiness (M10)**: a
+  hardening pass across M1–M9, not a new feature milestone. Highlights:
+  keyboard-operable video-chapter/lightbox-thumbnail controls (converted
+  from bare `<img>`/`<li>` to real `<button>`s), a live-region status
+  announcement + valid `role="group"` result grouping in the search modal,
+  every admin success/error notice now carries `role="status"`/`role="alert"`,
+  every admin data table header now has `scope="col"`, WCAG-AA-contrast
+  `--kmd-color-success`/`--kmd-color-warning` tokens, and real keyboard
+  indent/outdent controls in the Navigation Builder (closing the one
+  drag-and-drop-only gap for cross-level re-nesting). Every user-facing
+  frontend/admin TS string is now translatable via two new
+  `wp_localize_script()` payloads (`kmdDocsPro.i18n`, `kmdDocsProAdmin.i18n`)
+  read through `dom.ts`'s `t()`/`ta()` helpers. RTL support: sidebar
+  drawer/TOC rail/breadcrumb+pager icons/timeline/callout accent
+  border/nav-tree indentation converted to logical CSS properties or an
+  explicit `[dir="rtl"]` mirror rule. A real, previously-shipped multisite
+  bug was fixed — `Activator`/`Deactivator` never handled WordPress's own
+  `$network_wide` activation-hook argument, so a network-activated site
+  only ever got its database tables and role capabilities on whichever
+  single site the hook happened to fire against; both now loop every site
+  via `switch_to_blog()`, and a new `wp_initialize_site` hook provisions
+  any site created afterward on an already-network-activated install.
+  Caching layer cleanup: two reserved-but-never-populated pools
+  (`version_meta`, `settings`) were removed, and `SearchService`'s own
+  hand-rolled result cache was migrated onto `CacheManager`'s
+  `search_results` pool, replacing a cache key with no real invalidation
+  hook at all with one `CacheInvalidator` now correctly flushes on
+  document/taxonomy changes.
 
 ## What does NOT exist yet
 
@@ -629,6 +662,20 @@ later milestones.
 
 ## Known follow-ups
 
+- **M10**: the Versions/Redirects/Link-Audit admin pages' stateful row
+  actions (Set Default/Archive/Restore/Delete/Run Scan) remain `<a href>`
+  GET links, not `<button>`s posting a form — they are fully keyboard
+  operable today (a real, focusable link), but WCAG 4.1.2 best practice
+  prefers a `button` role for an action rather than navigation. Converting
+  them means moving from nonce-in-URL GET requests to POST forms across
+  ~6 admin pages, deferred as a larger, separate change rather than rushed
+  into this hardening pass. RTL coverage converted the highest-impact,
+  structurally-significant physical CSS properties (sidebar drawer, TOC
+  rail, breadcrumb/pager icon mirroring, timeline, callout accent border,
+  nav-tree indentation in both the frontend and the admin Navigation
+  Builder) to logical properties or an explicit `[dir="rtl"]` rule — the
+  remaining, lower-impact physical properties scattered through
+  `_media.scss`/`_code.scss`/`_cards.scss` were not exhaustively swept.
 - Provide `phpcs.xml.dist` / `phpstan.neon.dist` if not already present, and
   wire CI to run lint + analyse + test on push. `phpstan-bootstrap.php` must
   stay in sync with the `define()` calls in `kmd-docs-pro.php` if the

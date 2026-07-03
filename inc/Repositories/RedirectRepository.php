@@ -131,13 +131,6 @@ final class RedirectRepository {
 		return false !== $this->wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
 	}
 
-	public function count(): int {
-		$wpdb  = $this->wpdb;
-		$table = Schema::redirects_table( $wpdb->prefix );
-
-		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $table ) );
-	}
-
 	/**
 	 * IDs of `post`-type redirects whose target post no longer exists — left
 	 * behind when a document a redirect points at is permanently deleted

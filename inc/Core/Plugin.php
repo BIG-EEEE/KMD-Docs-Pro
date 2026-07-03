@@ -161,6 +161,10 @@ final class Plugin {
 		register_deactivation_hook( $this->file, array( $this, 'deactivate' ) );
 
 		add_action( 'plugins_loaded', array( $this, 'boot' ), 5 );
+
+		if ( is_multisite() ) {
+			add_action( 'wp_initialize_site', array( $this, 'activate_new_site' ), 10, 1 );
+		}
 	}
 
 	/**
@@ -190,19 +194,46 @@ final class Plugin {
 	/**
 	 * Activation callback.
 	 *
+	 * @param bool $network_wide Whether the plugin is being network-activated
+	 *                            (WordPress's own second argument to an
+	 *                            activation hook callback).
 	 * @internal Registered via {@see register_activation_hook()}.
 	 */
-	public function activate(): void {
-		$this->container()->get( Activator::class )->activate();
+	public function activate( bool $network_wide = false ): void {
+		$this->container()->get( Activator::class )->activate( $network_wide );
+	}
+
+	/**
+	 * Provision a newly created site on a network the plugin is already
+	 * network-activated on, so it gets the same tables/capabilities every
+	 * other site received at network-activation time.
+	 *
+	 * @param \WP_Site $new_site The site just created.
+	 * @internal `wp_initialize_site` callback — WordPress core fires this
+	 *           while already switched into the new site's context.
+	 */
+	public function activate_new_site( \WP_Site $new_site ): void {
+		if ( ! function_exists( 'is_plugin_active_for_network' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+
+		if ( ! is_plugin_active_for_network( $this->basename ) ) {
+			return;
+		}
+
+		$this->container()->get( Activator::class )->activate( false );
 	}
 
 	/**
 	 * Deactivation callback.
 	 *
+	 * @param bool $network_wide Whether the plugin is being network-deactivated
+	 *                            (WordPress's own second argument to a
+	 *                            deactivation hook callback).
 	 * @internal Registered via {@see register_deactivation_hook()}.
 	 */
-	public function deactivate(): void {
-		$this->container()->get( Deactivator::class )->deactivate();
+	public function deactivate( bool $network_wide = false ): void {
+		$this->container()->get( Deactivator::class )->deactivate( $network_wide );
 	}
 
 	/**

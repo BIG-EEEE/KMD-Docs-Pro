@@ -18,8 +18,13 @@
 	// back to the primary accent when no override is configured, so this
 	// token is a no-op change for every site that hasn't set one.
 	--kmd-color-accent-secondary: var(--kmd-color-accent);
-	--kmd-color-success: #12a150;
-	--kmd-color-warning: #c77700;
+
+	// M10: darkened from #12a150/#c77700 so text set in these colors on a
+	// white/near-white surface meets WCAG 1.4.3's 4.5:1 minimum contrast
+	// ratio (both previously computed to ~3.4:1) — background/badge use
+	// (which pairs these with a light tint, not raw white text) is unaffected.
+	--kmd-color-success: #0a7a3c;
+	--kmd-color-warning: #a86400;
 	--kmd-color-danger: #d92d20;
 	--kmd-color-code-bg: #0f1117;
 	--kmd-color-code-text: #e6e8ec;

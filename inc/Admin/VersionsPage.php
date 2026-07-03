@@ -90,11 +90,11 @@ final class VersionsPage extends AbstractAdminPage implements Bootable {
 				<table class="widefat striped">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Label', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Slug', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Default', 'kmd-docs-pro' ); ?></th>
-							<th><?php esc_html_e( 'Actions', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Label', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Slug', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Default', 'kmd-docs-pro' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Actions', 'kmd-docs-pro' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
@@ -103,7 +103,7 @@ final class VersionsPage extends AbstractAdminPage implements Bootable {
 								<td><strong><?php echo esc_html( $version->label() ); ?></strong></td>
 								<td><code><?php echo esc_html( $version->slug() ); ?></code></td>
 								<td><span class="kmd-badge"><?php echo esc_html( ucfirst( $version->status() ) ); ?></span></td>
-								<td><?php echo $version->is_default() ? '✓' : ''; ?></td>
+								<td><?php echo $version->is_default() ? esc_html__( 'Yes', 'kmd-docs-pro' ) : esc_html__( 'No', 'kmd-docs-pro' ); ?></td>
 								<td>
 									<?php if ( ! $version->is_default() ) : ?>
 										<a href="<?php echo esc_url( $this->action_url( self::SET_DEFAULT_ACTION, $version->id() ) ); ?>"><?php esc_html_e( 'Set Default', 'kmd-docs-pro' ); ?></a> |
@@ -352,7 +352,7 @@ final class VersionsPage extends AbstractAdminPage implements Bootable {
 
 		delete_transient( self::TRANSIENT_KEY );
 
-		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $message ) . '</p></div>';
+		echo '<div class="notice notice-success is-dismissible" role="status"><p>' . esc_html( $message ) . '</p></div>';
 	}
 
 	/**

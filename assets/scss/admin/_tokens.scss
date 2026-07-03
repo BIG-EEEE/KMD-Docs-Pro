@@ -11,8 +11,10 @@
 	--kmd-color-accent: #2f6bff;
 	--kmd-color-accent-hover: #1f4fd1;
 	--kmd-color-accent-contrast: #ffffff;
-	--kmd-color-success: #12a150;
-	--kmd-color-warning: #c77700;
+
+	// M10: darkened from #12a150/#c77700 for WCAG 1.4.3 4.5:1 text contrast — see the matching note in frontend/_tokens.scss.
+	--kmd-color-success: #0a7a3c;
+	--kmd-color-warning: #a86400;
 	--kmd-color-danger: #d92d20;
 	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
 	--kmd-font-code: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;

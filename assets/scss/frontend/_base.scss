@@ -75,6 +75,14 @@ html:has(.kmd-reader) {
 	width: 1px;
 }
 
+// Mirrors any icon whose glyph "points" a reading direction (breadcrumb
+// separators, prev/next pager arrows) so it still points the correct way in
+// an RTL locale — applied via a CSS transform rather than swapping sprite
+// symbols, since the same glyph mirrors correctly either way (M10).
+[dir='rtl'] .kmd-icon--directional {
+	transform: scaleX(-1);
+}
+
 .kmd-skip-link {
 	background: var(--kmd-color-accent);
 	border-radius: var(--kmd-radius-md);
