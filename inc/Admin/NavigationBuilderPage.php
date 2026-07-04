@@ -99,7 +99,7 @@ final class NavigationBuilderPage extends AbstractAdminPage implements Bootable 
 			data-categories="<?php echo esc_attr( (string) wp_json_encode( $this->category_options() ) ); ?>"
 			data-save-url="<?php echo esc_url( $this->action_url( self::SAVE_ACTION ) ); ?>"
 			data-nonce-field="_kmd_nonce"
-			data-nonce-value="<?php echo esc_attr( wp_create_nonce( self::NONCE_ACTION ) ); ?>"
+			data-nonce-value="<?php echo esc_attr( $this->nonces->create( self::NONCE_ACTION ) ); ?>"
 		>
 			<p><?php esc_html_e( 'Loading editor…', 'kmd-docs-pro' ); ?></p>
 		</div>

@@ -45,10 +45,14 @@
 	color: var(--kmd-color-text-muted);
 	font-size: var(--kmd-fs-xs);
 	font-weight: var(--kmd-fw-ui);
-	letter-spacing: 0.04em;
-	margin-top: var(--kmd-space-3);
+	letter-spacing: var(--kmd-ls-wide);
+	margin-top: var(--kmd-space-5);
 	padding: var(--kmd-space-2) var(--kmd-space-3);
 	text-transform: uppercase;
+}
+
+.kmd-sidebar__group:first-child > .kmd-sidebar__item--heading:first-child {
+	margin-top: 0;
 }
 
 // ---- Related Articles ----------------------------------------------------

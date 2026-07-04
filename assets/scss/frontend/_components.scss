@@ -825,13 +825,14 @@ a.kmd-card:hover {
 
 .kmd-toc__link {
 	border-inline-start: 2px solid transparent;
+	border-radius: 0 var(--kmd-radius-sm) var(--kmd-radius-sm) 0;
 	color: var(--kmd-color-text-muted);
 	display: block;
 	font-size: var(--kmd-fs-sm);
 	margin-inline-start: -1px;
-	padding-block: var(--kmd-space-1);
-	padding-inline: var(--kmd-space-3) 0;
-	transition: color var(--kmd-duration-micro) var(--kmd-ease), border-color var(--kmd-duration-micro) var(--kmd-ease);
+	padding-block: var(--kmd-space-2);
+	padding-inline: var(--kmd-space-3);
+	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease), border-color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		color: var(--kmd-color-text);
@@ -849,6 +850,7 @@ a.kmd-card:hover {
 }
 
 .kmd-toc__link.is-active {
+	background: color-mix(in srgb, var(--kmd-color-accent) 8%, transparent);
 	border-inline-start-color: var(--kmd-color-accent);
 	color: var(--kmd-color-accent);
 	font-weight: var(--kmd-fw-ui);

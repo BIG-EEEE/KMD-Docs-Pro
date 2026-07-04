@@ -12,6 +12,7 @@ namespace KMD\DocsPro\Core\Lifecycle;
 use KMD\DocsPro\Database\Migrator;
 use KMD\DocsPro\Interfaces\LoggerInterface;
 use KMD\DocsPro\Security\Capabilities;
+use KMD\DocsPro\Services\Caching\CacheManager;
 use KMD\DocsPro\Services\Options;
 
 /**
@@ -36,23 +37,28 @@ final class Upgrader {
 
 	private Capabilities $capabilities;
 
+	private CacheManager $cache;
+
 	private LoggerInterface $logger;
 
 	/**
 	 * @param Options         $options      Option store.
 	 * @param Migrator        $migrator     Migration runner.
 	 * @param Capabilities    $capabilities Capability manager.
+	 * @param CacheManager    $cache        Cache manager.
 	 * @param LoggerInterface $logger       Logger.
 	 */
 	public function __construct(
 		Options $options,
 		Migrator $migrator,
 		Capabilities $capabilities,
+		CacheManager $cache,
 		LoggerInterface $logger
 	) {
 		$this->options      = $options;
 		$this->migrator     = $migrator;
 		$this->capabilities = $capabilities;
+		$this->cache        = $cache;
 		$this->logger       = $logger;
 	}
 
@@ -74,6 +80,14 @@ final class Upgrader {
 
 		if ( $version_changed ) {
 			$this->capabilities->install();
+
+			// An in-place file update (the normal deploy path — no
+			// activation hook fires) can change bundled static assets
+			// (e.g. the icon sprite) or any cached-page-affecting markup
+			// without any single document/setting save to trigger the
+			// usual CacheInvalidator hooks. Flushing every pool here closes
+			// that gap so a version bump always serves fresh output.
+			$this->cache->flush_all();
 		}
 
 		$applied = $this->migrator->migrate();

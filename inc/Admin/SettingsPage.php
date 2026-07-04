@@ -260,8 +260,8 @@ final class SettingsPage extends AbstractAdminPage implements Bootable {
 
 		$this->nonces->check_admin( self::NONCE_ACTION );
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above via Nonces::check_admin(); SettingsService::update()/sanitize() sanitizes every field against the declared schema.
-		$this->settings->update( wp_unslash( $_POST ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified above via Nonces::check_admin(); SettingsService::update()/sanitize() sanitizes every field against the declared schema, unslashing each string-typed value exactly once itself (see Support\Sanitizer) — unslashing the whole array here too would strip literal backslashes via a second stripslashes() pass (M11.1 fix, see AI_MEMORY.md D-033).
+		$this->settings->update( $_POST );
 
 		set_transient( self::TRANSIENT_KEY, true, MINUTE_IN_SECONDS );
 

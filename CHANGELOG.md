@@ -8,6 +8,50 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.12.1] — 2026-07-08
+
+**Milestone M11.1 — Critical Bug Fix Sprint (Production Readiness).** A live
+WordPress test surfaced multiple production issues; this is exclusively a
+bug-fix pass, no new features.
+
+### Fixed
+
+- **Release blocker: every frontend/admin SVG icon rendered blank.** The
+  icon sprite's root `<svg style="display:none">` wrapper triggers a
+  well-documented WebKit/Safari bug: `<use>` elements fail to render
+  content from an ancestor with `display:none`, even when the `<use>`
+  itself is elsewhere in the visible DOM. Changed to
+  `position:absolute;width:0;height:0;overflow:hidden` (the standard
+  sprite-hiding technique that doesn't trigger this bug) in
+  `assets/icons/sprite.svg`.
+- **Every GET/link-triggered admin action was silently rejected as an
+  expired nonce.** `Security\Nonces::url()` appended the nonce under
+  WordPress's default `_wpnonce` query-arg name, but
+  `Nonces::check_admin()` checks `_kmd_nonce` by default — the two never
+  agreed. This broke the Navigation Builder's "Reset to automatic
+  navigation" link, every Version Manager row action (Set Default,
+  Restore, Archive, Clone, Delete), Redirect Manager's Delete action,
+  Link Audit's "Run Scan", and more. Fixed by making `Nonces::url()`
+  pass the same `_kmd_nonce` field name explicitly.
+- **Navigation Builder's Save button always failed nonce verification**
+  independently of the above — it minted its nonce via a raw
+  `wp_create_nonce()` call instead of the shared `Nonces::create()`
+  helper, so it never had the plugin's namespaced action string the
+  verifier checks against.
+- **Settings with backslashes (e.g. Advanced → Custom CSS) silently lost
+  them on save.** `SettingsPage::handle_save()` unslashed the whole
+  `$_POST` array before handing it to the sanitizer, which unslashes
+  every string-typed field again internally — a double `stripslashes()`
+  pass that corrupts any literal backslash the user typed.
+- **A version upgrade could leave stale cached output live for up to 24
+  hours.** An in-place file update (the normal deploy path) doesn't fire
+  WordPress's activation hook, and nothing previously invalidated the
+  Enterprise Caching Layer on a version change — `Upgrader::maybe_upgrade()`
+  now flushes every cache pool when the stored version differs from the
+  running code version.
+
+See AI_MEMORY.md D-033 for full root-cause detail on each fix.
+
 ## [0.12.0] — 2026-07-08
 
 **Milestone M11 — Premium UI, UX & Visual Design System.** A visual-polish

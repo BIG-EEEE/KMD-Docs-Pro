@@ -307,8 +307,16 @@ final class RenderingProvider extends AbstractServiceProvider {
 			'sidebar_html'           => $renderer->render_partial(
 				'sidebar',
 				array(
-					'tree'                     => $nav->tree_for( $active_version ),
-					'current_id'               => $current_id,
+					'tree'              => $nav->tree_for( $active_version ),
+					'current_id'        => $current_id,
+					'sticky'            => $theme->sticky_sidebar(),
+					'collapsed_default' => (bool) $settings->get( 'sidebar_collapsed_default', false ),
+					'footer_html'       => $renderer->render_partial( 'footer' ),
+				)
+			),
+			'topbar_html'            => $renderer->render_partial(
+				'topbar',
+				array(
 					'site_name'                => $site_name,
 					'home_url'                 => $home_url,
 					'version'                  => $version,
@@ -317,12 +325,8 @@ final class RenderingProvider extends AbstractServiceProvider {
 					'version_selector_enabled' => (bool) $settings->get( 'version_selector_enabled', true ),
 					'logo_url'                 => $theme->logo_url(),
 					'logo_dark_url'            => $theme->logo_dark_url(),
-					'sticky'                   => $theme->sticky_sidebar(),
-					'collapsed_default'        => (bool) $settings->get( 'sidebar_collapsed_default', false ),
 				)
 			),
-			'topbar_html'            => $renderer->render_partial( 'topbar' ),
-			'footer_html'            => $renderer->render_partial( 'footer' ),
 			'search_modal_html'      => $renderer->render_partial(
 				'search-modal',
 				array(

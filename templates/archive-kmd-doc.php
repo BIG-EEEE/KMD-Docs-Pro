@@ -18,7 +18,6 @@
  * @var string                                                                       $debug_comment    Render-timing HTML comment when debug mode is on, or ''.
  * @var string                                                                       $topbar_html      Rendered top bar.
  * @var string                                                                       $sidebar_html     Rendered sidebar.
- * @var string                                                                       $footer_html      Rendered "Powered by" footer.
  * @var bool                                                                         $continue_reading_enabled Whether to render the "Continue reading" prompt slot.
  *
  * @package KMD\DocsPro
@@ -56,14 +55,15 @@ use KMD\DocsPro\Support\IconHelper;
 <a class="kmd-skip-link" href="#kmd-main"><?php esc_html_e( 'Skip to content', 'kmd-docs-pro' ); ?></a>
 
 <div class="kmd-shell">
-	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/sidebar.php; already fully escaped there. ?>
-	<?php echo $sidebar_html; ?>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/topbar.php; already fully escaped there. ?>
+	<?php echo $topbar_html; ?>
 
-	<div class="kmd-shell__content">
-		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/topbar.php; already fully escaped there. ?>
-		<?php echo $topbar_html; ?>
+	<div class="kmd-shell__body">
+		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/sidebar.php; already fully escaped there. ?>
+		<?php echo $sidebar_html; ?>
 
-		<main class="kmd-main" id="kmd-main">
+		<div class="kmd-shell__content">
+			<main class="kmd-main" id="kmd-main">
 			<div class="kmd-main__inner kmd-main__inner--wide">
 				<header class="kmd-home__hero">
 					<h1 class="kmd-home__title"><?php echo esc_html( $site_name ); ?></h1>
@@ -132,11 +132,9 @@ use KMD\DocsPro\Support\IconHelper;
 				<?php endif; ?>
 			</div>
 		</main>
+		</div>
 	</div>
 </div>
-
-<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/footer.php; already fully escaped there. ?>
-<?php echo $footer_html; ?>
 
 <button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
 	<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-arrow-up"></use></svg>

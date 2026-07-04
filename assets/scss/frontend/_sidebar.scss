@@ -1,62 +1,6 @@
-// Sidebar navigation visuals (COMPONENT_LIBRARY.md #1).
-
-.kmd-sidebar__header {
-	align-items: center;
-	border-bottom: 1px solid var(--kmd-color-border);
-	display: flex;
-	gap: var(--kmd-space-2);
-	padding-bottom: var(--kmd-space-4);
-}
-
-.kmd-sidebar__logo {
-	align-items: center;
-	color: var(--kmd-color-text);
-	display: flex;
-	font-size: var(--kmd-fs-md);
-	font-weight: var(--kmd-fw-heading);
-	gap: var(--kmd-space-2);
-
-	&:hover {
-		color: var(--kmd-color-accent);
-	}
-}
-
-// Branding "Logo"/"Dark-mode logo" settings (M6) — the light-mode image is
-// shown by default and hidden in dark mode when a distinct dark variant
-// exists (both markup and CSS mirror the theme toggle's data-attribute
-// pattern already used throughout the reader).
-.kmd-sidebar__logo-image {
-	display: block;
-	max-height: 32px;
-	width: auto;
-
-	&--dark {
-		display: none;
-	}
-}
-
-[data-kmd-theme="dark"] {
-	.kmd-sidebar__logo-image--light {
-		display: none;
-	}
-
-	.kmd-sidebar__logo-image--dark {
-		display: block;
-	}
-}
-
-.kmd-sidebar__version {
-	align-items: center;
-	background: var(--kmd-color-surface);
-	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-full);
-	color: var(--kmd-color-text-muted);
-	display: inline-flex;
-	font-size: var(--kmd-fs-xs);
-	font-weight: var(--kmd-fw-ui);
-	gap: var(--kmd-space-1);
-	padding: var(--kmd-space-1) var(--kmd-space-2);
-}
+// Sidebar navigation visuals (COMPONENT_LIBRARY.md #1). Brand/logo, version
+// selector, and search live in the full-width top bar (_topbar.scss) —
+// this file is nav-only plus the sidebar-scoped footer credit.
 
 .kmd-sidebar__link {
 	align-items: center;
@@ -67,9 +11,10 @@
 	flex: 1;
 	font-size: var(--kmd-fs-sm);
 	gap: var(--kmd-space-2);
+	line-height: 1.4;
 	min-width: 0;
 	overflow: hidden;
-	padding: var(--kmd-space-2) var(--kmd-space-2) var(--kmd-space-2) calc(var(--kmd-space-2) - 2px);
+	padding: var(--kmd-space-3) var(--kmd-space-2) var(--kmd-space-3) calc(var(--kmd-space-2) - 2px);
 	text-overflow: ellipsis;
 	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
 	white-space: nowrap;
@@ -99,40 +44,31 @@
 	opacity: 0.75;
 }
 
-.kmd-sidebar__search {
+.kmd-sidebar__close {
 	align-items: center;
-	background: var(--kmd-color-surface);
+	background: var(--kmd-color-bg);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-md);
+	border-radius: var(--kmd-radius-full);
 	color: var(--kmd-color-text-muted);
-	display: flex;
-	font-size: var(--kmd-fs-sm);
-	gap: var(--kmd-space-2);
-	padding: var(--kmd-space-2) var(--kmd-space-3);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
-	width: 100%;
-
-	span:nth-child(2) {
-		flex: 1;
-		text-align: start;
-	}
-
-	&:hover {
-		border-color: var(--kmd-color-accent);
-	}
+	display: none;
+	height: 32px;
+	justify-content: center;
+	width: 32px;
 }
 
-.kmd-sidebar__search-kbd {
-	display: flex;
-	gap: 2px;
+@media (width <= 959px) {
+	.kmd-sidebar__close {
+		display: flex;
+		inset-inline-end: var(--kmd-space-4);
+		position: absolute;
+		top: var(--kmd-space-4);
+		z-index: 1;
+	}
 
-	kbd {
-		background: var(--kmd-color-bg);
-		border: 1px solid var(--kmd-color-border);
-		border-radius: var(--kmd-radius-sm);
-		font-family: var(--kmd-font-code);
-		font-size: 0.6875rem;
-		padding: 1px var(--kmd-space-1);
+	// Reserves room for the absolutely-positioned close button above, so it
+	// doesn't overlap the first nav item.
+	.kmd-sidebar__nav {
+		margin-top: calc(32px + var(--kmd-space-2));
 	}
 }
 

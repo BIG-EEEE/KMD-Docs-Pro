@@ -1,5 +1,126 @@
-// Top utility bar: mobile nav toggle, optional links, theme toggle
-// (COMPONENT_LIBRARY.md #14).
+// Top bar: brand/logo, version selector, search trigger, mobile nav toggle,
+// optional integrator links, theme toggle (COMPONENT_LIBRARY.md #14).
+
+.kmd-topbar__brand {
+	align-items: center;
+	color: var(--kmd-color-text);
+	display: flex;
+	flex-shrink: 0;
+	font-size: var(--kmd-fs-md);
+	font-weight: var(--kmd-fw-heading);
+	gap: var(--kmd-space-2);
+
+	&:hover {
+		color: var(--kmd-color-accent);
+	}
+}
+
+// Branding "Logo"/"Dark-mode logo" settings (M6) — the light-mode image is
+// shown by default and hidden in dark mode when a distinct dark variant
+// exists (mirrors the theme toggle's data-attribute pattern).
+.kmd-topbar__logo-image {
+	display: block;
+	max-height: 28px;
+	width: auto;
+
+	&--dark {
+		display: none;
+	}
+}
+
+[data-kmd-theme="dark"] {
+	.kmd-topbar__logo-image--light {
+		display: none;
+	}
+
+	.kmd-topbar__logo-image--dark {
+		display: block;
+	}
+}
+
+.kmd-topbar__version-wrap {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-full);
+	display: inline-flex;
+	flex-shrink: 0;
+	gap: 2px;
+	padding-inline: var(--kmd-space-2) var(--kmd-space-1);
+	position: relative;
+}
+
+.kmd-topbar__version-select {
+	appearance: none;
+	background: none;
+	border: 0;
+	color: var(--kmd-color-text-muted);
+	cursor: pointer;
+	font-size: var(--kmd-fs-xs);
+	font-weight: var(--kmd-fw-ui);
+	padding-block: var(--kmd-space-1);
+	padding-inline-end: var(--kmd-space-4);
+}
+
+.kmd-topbar__version-chevron {
+	color: var(--kmd-color-text-muted);
+	inset-inline-end: var(--kmd-space-2);
+	pointer-events: none;
+	position: absolute;
+}
+
+.kmd-topbar__version {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-full);
+	color: var(--kmd-color-text-muted);
+	display: inline-flex;
+	flex-shrink: 0;
+	font-size: var(--kmd-fs-xs);
+	font-weight: var(--kmd-fw-ui);
+	padding: var(--kmd-space-1) var(--kmd-space-3);
+}
+
+.kmd-topbar__search {
+	align-items: center;
+	background: var(--kmd-color-surface);
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-md);
+	color: var(--kmd-color-text-muted);
+	display: flex;
+	flex: 1;
+	font-size: var(--kmd-fs-sm);
+	gap: var(--kmd-space-2);
+	margin-inline-end: auto;
+	max-width: 480px;
+	padding: var(--kmd-space-2) var(--kmd-space-3);
+	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
+
+	span:nth-child(2) {
+		flex: 1;
+		text-align: start;
+	}
+
+	&:hover {
+		border-color: var(--kmd-color-accent);
+	}
+}
+
+.kmd-topbar__search-kbd {
+	display: flex;
+	flex-shrink: 0;
+	gap: 2px;
+
+	kbd {
+		background: var(--kmd-color-bg);
+		border: 1px solid var(--kmd-color-border);
+		border-radius: var(--kmd-radius-sm);
+		font-family: var(--kmd-font-code);
+		font-size: 0.6875rem;
+		padding: 1px var(--kmd-space-1);
+	}
+}
 
 .kmd-topbar__menu {
 	align-items: center;
@@ -54,5 +175,29 @@
 		background: var(--kmd-color-bg);
 		box-shadow: var(--kmd-shadow-sm);
 		color: var(--kmd-color-accent);
+	}
+}
+
+@media (width <= 767px) {
+	.kmd-topbar__version-wrap,
+	.kmd-topbar__version,
+	.kmd-topbar__link {
+		display: none;
+	}
+
+	.kmd-topbar__brand span {
+		display: none;
+	}
+}
+
+@media (width <= 599px) {
+	.kmd-topbar__search span,
+	.kmd-topbar__search-kbd {
+		display: none;
+	}
+
+	.kmd-topbar__search {
+		flex: 0 0 auto;
+		padding: var(--kmd-space-2);
 	}
 }

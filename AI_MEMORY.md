@@ -1039,6 +1039,122 @@
     were explicitly left alone** — see PROJECT_STATE.md's Known follow-ups
     for why (same "polish, don't redesign" reasoning both times).
 
+- **[D-033] Milestone M11.1 — Critical Bug Fix Sprint (Production
+  Readiness).** A live WordPress test surfaced production issues; this
+  milestone is fixes only, no new features. Audited via 4 parallel
+  research-only agents (Navigation Builder; Settings; Versions/Redirects/
+  Link Audit; Dashboard/Search/Media/Gutenberg), each finding verified
+  against the actual source before any fix. Key decisions:
+  - **Root cause of "every SVG icon is blank": the icon sprite's root
+    `<svg style="display:none">` wrapper, a well-documented WebKit/Safari
+    bug.** Symbols are only ever referenced via same-document `<use
+    href="#kmd-icon-x">` (no cross-document sharing, per `IconSprite`'s
+    own docblock) — that part was always correct. The bug is that Safari
+    (unlike Chrome/Firefox) refuses to render `<use>` content when the
+    *source* element — or, critically, any of its DOM ancestors, even one
+    that has nothing to do with the specific `<symbol>` being
+    referenced — has `display:none`. Every icon on the page therefore
+    rendered blank in Safari specifically, while working in Chrome/
+    Firefox, which is exactly why this wasn't caught by this project's
+    own build/lint pipeline (no real browser in the sandbox) or a Windows-
+    Chrome-only spot check. Verified there was no ID mismatch between
+    every `#kmd-icon-*` reference across `templates`/`inc`/`assets/ts` and
+    every `<symbol id>` actually defined in the sprite (there wasn't
+    one — this ruled out the "typo'd icon name" theory before landing on
+    the real one). Fixed by swapping the wrapper's `display:none` for
+    `position:absolute;width:0;height:0;overflow:hidden` — the standard
+    technique that keeps the sprite invisible/non-interactive without
+    triggering the WebKit reference bug. `xlink:href` was considered (the
+    milestone brief asked) and deliberately NOT added alongside every
+    `href` — bare `href` on `<use>` has been supported in all four target
+    browsers (Chrome/Firefox/Safari/Edge) since ~2016; adding it to ~26
+    files' worth of `<use>` elements would have been a large, purely
+    mechanical, zero-benefit change for browsers actually in scope.
+  - **A single shared-helper bug (`Security\Nonces::url()`) silently broke
+    every GET/link-triggered admin action in the plugin.** `url()` calls
+    `wp_nonce_url($url, $action)` with no explicit `$name`, so WordPress
+    appends the nonce under its own default query-arg name, `_wpnonce` —
+    but `check_admin()` (and `field()`) default their own `$field`
+    parameter to `_kmd_nonce`, and the two were never reconciled. Every
+    link built via `url()` therefore carried a nonce under a key its own
+    matching `check_admin()` call never looked at, so `wp_verify_nonce()`
+    always failed and every such action died on "The link you followed
+    has expired." Proof this wasn't a one-off, isolated bug: one call
+    site (`ShortcodeMigrationTool::handle_migrate()`) had already
+    independently hit this exact problem and silently worked around it by
+    passing `'_wpnonce'` explicitly to its own `check_admin()` call — a
+    strong, pre-existing tell that the shared helper itself was wrong, not
+    any individual page. Fixed the helper (`url()` now passes
+    `'_kmd_nonce'` explicitly, matching `check_admin()`'s/`field()`'s
+    shared default) and removed the now-redundant/now-incorrect
+    `'_wpnonce'` override at the one compensating call site. This one
+    fix cascades to every page that builds a nonce'd link via
+    `Nonces::url()`: Navigation Builder's Reset link, every Version
+    Manager row action, Redirect Manager's Delete, Link Audit's Run
+    Scan, Tools Page, Health Page, and Import/Export's Export link — none
+    of these individual pages had a bug of their own; they were all
+    victims of the one shared helper.
+  - **Navigation Builder's Save button had a second, independent nonce
+    bug on top of the shared one above**: its nonce value was minted via
+    a raw `wp_create_nonce( self::NONCE_ACTION )` (bare action string
+    `'manage_navigation'`) instead of the shared `Nonces::create()`
+    helper (which produces the plugin-namespaced `'kmd_docs_pro/
+    manage_navigation'` that `guard()`'s `Nonces::check_admin()` actually
+    verifies against). A nonce minted for the wrong action string never
+    validates regardless of the field-name fix above — this needed its
+    own separate one-line fix (`$this->nonces->create(...)` instead of
+    the raw WP function).
+  - **Settings with a literal backslash (Advanced → Custom CSS being the
+    most concrete real-world case) silently lost it on save — a double
+    `wp_unslash()`.** `SettingsPage::handle_save()` called
+    `wp_unslash($_POST)` on the *whole* array before handing it to
+    `SettingsService::update()` → `sanitize()` → `sanitize_field()`,
+    which routes every string-typed field (`text`/`textarea`/`css`/`url`)
+    through a `Support\Sanitizer` method that *already* calls
+    `wp_unslash()` internally on that single value. `stripslashes()`
+    (what `wp_unslash()` wraps) is not idempotent — running it twice on
+    an already-correct string treats a literal `\<char>` sequence as an
+    escape and drops the backslash, silently corrupting anything with a
+    backslash in it (CSS unicode escapes like `\f101`, `\2014`, a Windows
+    path pasted into a text field, etc.). The established convention
+    elsewhere in the codebase (`Support\Request::query()`/`post()`)
+    already passes the *raw, still-slashed* superglobal value straight
+    into `Sanitizer` and lets it unslash exactly once —
+    `SettingsPage::handle_save()` was the one call site that didn't
+    follow that convention. Fixed by removing the outer `wp_unslash()`
+    call; `int`/`bool`/`attachment`/`color` field types are unaffected
+    either way (they don't call `wp_unslash()` internally and can't
+    meaningfully contain an escaped backslash: `int`/`bool`/`attachment`
+    cast away any string content, and a valid hex color never contains
+    one).
+  - **A version upgrade didn't invalidate the M9 Enterprise Caching
+    Layer.** `Core\Lifecycle\Upgrader::maybe_upgrade()` (the safety net
+    that runs schema migrations on `plugins_loaded` when an in-place file
+    update bypassed the activation hook, D-015/D-018) never touched
+    `CacheManager` at all. In practice the M9 render-page pool's 300s
+    default TTL means this self-heals quickly on the plugin's own
+    per-request object cache, but a persistent external cache
+    (Redis/Memcached — a realistic production configuration) could keep
+    serving pre-upgrade output (including, in this specific incident, a
+    page rendered with the pre-fix broken icon sprite baked into cached
+    HTML) for up to 24 hours (the icon-sprite pool's TTL) after deploying
+    a fix. `Upgrader` now takes `CacheManager` as a constructor
+    dependency (autowires cleanly — `register()` binds every provider's
+    services before any `boot()` runs, and `Upgrader::maybe_upgrade()` is
+    only ever invoked from `CoreProvider`'s `boot()`, never from the raw
+    activation-hook path where an object cache might not yet be
+    available) and calls `flush_all()` whenever a version change is
+    detected, alongside the existing capability-reconciliation step.
+  - **A broad code-path audit of Settings (schema/sanitize coverage,
+    save/reset, every settings-key call site), Dashboard (every
+    widget's data source), Search (indexing/REST/highlighting/keyboard
+    nav/empty states), Media components (gallery/lightbox/compare/video
+    attribute agreement), and all 12 Gutenberg blocks (render callback +
+    attribute round-trip) found zero further defects** — every value
+    traced to a real repository/service call or a real, correctly-wired
+    DOM listener, no stubs/TODOs/placeholder data found. Recorded here so
+    a future session doesn't re-audit the same ground from scratch.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,

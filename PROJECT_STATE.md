@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-08 (end of M11).
+> **Last updated:** 2026-07-08 (end of M11.1).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.12.0` |
-| Current milestone | **M11 — Premium UI, UX & Visual Design System** ✅ complete |
+| Current version | `0.12.1` |
+| Current milestone | **M11.1 — Critical Bug Fix Sprint (Production Readiness)** ✅ complete |
 | Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
-| DB schema version | `4` (unchanged this milestone — M11 was a visual-design pass, no schema change) |
+| DB schema version | `4` (unchanged this milestone — M11.1 was a bug-fix pass, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -32,6 +32,7 @@
 | M9 | Enterprise Performance, Scalability & Production Optimization | ✅ Complete |
 | M10 | Accessibility, Internationalization & Enterprise Readiness | ✅ Complete |
 | M11 | Premium UI, UX & Visual Design System | ✅ Complete |
+| M11.1 | Critical Bug Fix Sprint (Production Readiness) | ✅ Complete |
 | M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
@@ -42,7 +43,7 @@
 > static `ROADMAP.md` template; this file is kept in sync with reality, not
 > the template.
 
-## What exists now (M1 through M11)
+## What exists now (M1 through M11.1)
 
 The plugin boots through a dependency-injection container and a two-phase
 service-provider system (M1), has a working documentation data layer (M2),
@@ -486,6 +487,37 @@ existing shortcodes (M5):
   that white-on-badge contrast instead. The content/TOC grid is now capped
   and centered above a 1600px viewport so it doesn't stretch edge-to-edge on
   ultrawide monitors.
+- **Critical Bug Fix Sprint (M11.1)**: a live WordPress test surfaced
+  production issues; this milestone is exclusively fixes, no new features.
+  The release-blocker — every SVG icon rendering blank — traced to
+  `assets/icons/sprite.svg`'s root `<svg style="display:none">` wrapper, a
+  well-documented WebKit/Safari bug where `<use>` can't render content
+  from an ancestor with `display:none` even though the `<use>` itself is
+  elsewhere in the visible DOM; changed to the standard
+  `position:absolute;width:0;height:0;overflow:hidden` sprite-hiding
+  technique. Separately, `Security\Nonces::url()` appended its nonce under
+  `_wpnonce` while `Nonces::check_admin()` checked `_kmd_nonce` by
+  default — a single shared-helper bug that silently broke every
+  GET/link-triggered admin action in the plugin (Navigation Builder's
+  Reset link, every Version Manager row action, Redirect Manager's
+  Delete, Link Audit's Run Scan, Tools Page, Health Page, and
+  Import/Export's Export link); one of these call sites
+  (`ShortcodeMigrationTool`) had already independently worked around the
+  bug by passing `'_wpnonce'` explicitly to `check_admin()`, which is now
+  removed since the shared helper is fixed. Navigation Builder's Save
+  button had its own second, independent nonce bug (a raw
+  `wp_create_nonce()` call bypassing the shared namespacing helper).
+  `SettingsPage::handle_save()` was unslashing `$_POST` before handing it
+  to `SettingsService`, which unslashes every string-typed field again
+  internally — a double `stripslashes()` pass that silently stripped
+  literal backslashes from saved values (most visible in Advanced →
+  Custom CSS). `Core\Lifecycle\Upgrader` now flushes every
+  `CacheManager` pool on a detected version change, since an in-place
+  file update doesn't fire the activation hook that would otherwise be
+  the only other cache-invalidating event. A broad code-path audit of
+  Settings, Dashboard, Search, Media components, and every Gutenberg
+  block found no further defects — see AI_MEMORY.md D-033 for the full
+  root-cause writeup.
 
 ## What does NOT exist yet
 
@@ -690,6 +722,23 @@ later milestones.
 
 ## Known follow-ups
 
+- **M11.1**: no live WordPress install or real browser was available in this
+  sandbox — every fix in this milestone was verified by tracing the actual
+  request/render code paths (nonce action/field strings, sanitizer call
+  chains, DOM selector agreement between PHP output and TS) to a provable
+  root cause, not by clicking through a running site. State this plainly
+  rather than claiming a live click-through, same as M3's original
+  disclosure. The sprint's "visual polish to GitBook/Mintlify/Stripe/Vercel
+  quality," full responsive audit (mobile/tablet/desktop), and cross-browser
+  (Chrome/Firefox/Safari/Edge) verification items are inherently visual/
+  interactive checks that need an actual browser — recommend a real
+  browser-based QA pass (including the newly-fixed Safari SVG rendering)
+  before the M12 release. `color-mix()` (badges/callouts tinting) and
+  `:has()` (`html:has(.kmd-reader)` smooth-scroll in `_base.scss`) are both
+  real CSS features with incomplete support in some older browser versions
+  still in use — worth a support-matrix check against the plugin's actual
+  target audience before final release; neither causes broken layout when
+  unsupported, only a silently-skipped enhancement.
 - **M10**: the Versions/Redirects/Link-Audit admin pages' stateful row
   actions (Set Default/Archive/Restore/Delete/Run Scan) remain `<a href>`
   GET links, not `<button>`s posting a form — they are fully keyboard

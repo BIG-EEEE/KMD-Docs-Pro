@@ -118,7 +118,7 @@ final class ShortcodeMigrationTool implements Bootable {
 			wp_die( esc_html__( 'You are not allowed to perform this action.', 'kmd-docs-pro' ), '', array( 'response' => 403 ) );
 		}
 
-		$this->nonces->check_admin( self::NONCE_ACTION . '_' . $post_id, '_wpnonce' );
+		$this->nonces->check_admin( self::NONCE_ACTION . '_' . $post_id );
 
 		$document = $this->repository->find( $post_id );
 
