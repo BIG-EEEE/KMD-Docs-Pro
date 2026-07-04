@@ -4,7 +4,7 @@ Tags: documentation, knowledge base, search, docs, developer tools
 Requires at least: 6.4
 Tested up to: 6.7
 Requires PHP: 8.2
-Stable tag: 0.6.0
+Stable tag: 0.12.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ KMD Docs Pro turns a WordPress site into a fast, elegant, self-hosted documentat
 dedicated docs SaaS, but owned entirely by the site operator, with no external service dependency.
 
 This is a pre-1.0, in-development build. Features below reflect what is actually implemented as of the current
-milestone (M5); see the Changelog for what shipped in each release.
+milestone (M11.4); see the Changelog for what shipped in each release.
 
 **Implemented so far:**
 
@@ -26,28 +26,35 @@ milestone (M5); see the Changelog for what shipped in each release.
 * A complete REST API for documents, categories, and search under the `kmd-docs-pro/v1` namespace.
 * A premium reader frontend: a three-column layout (sidebar, content, table of contents), rendered as a
   complete, self-contained page rather than a themed WordPress page. Light/dark/system theming, fluid
-  typography, and 20 content components (callouts, tabs, code groups with syntax highlighting, accordions,
-  steps, timelines, API reference blocks, download cards, video embeds, image galleries, and more), authored as
-  shortcodes.
+  typography, and 20+ content components (callouts, tabs, code groups with syntax highlighting, accordions,
+  steps, timelines, API reference blocks, download cards, video embeds, image galleries, and more).
 * An intelligent, self-hosted search engine: a weighted inverted index (title/alias/heading/keyword/excerpt/
   category/tag/slug/body), incrementally maintained on every document change, with ranked results, highlighted
   snippets, and an instant search modal (Ctrl/Cmd+K) with full keyboard navigation.
+* A native Gutenberg authoring experience: 12 production-quality blocks in a dedicated "KMD Docs Pro" inserter
+  category, full inspector controls, dark mode, 8 ready-to-edit starter patterns, and a one-click
+  "Convert Shortcodes to Blocks" migration tool.
+* A full top-level admin experience: Dashboard, tabbed Settings (branding, appearance, search, media,
+  navigation, advanced), Tools (reindex/cache/demo content/debug export), System Health (diagnostics, job
+  queue, optimization recommendations), Navigation Builder (drag-and-drop sidebar override editor), Version
+  Manager (create/clone/archive/restore/compare documentation version groups), Redirect Manager, Link Audit,
+  and Import/Export.
+* A Media & Asset Experience Platform: image galleries (grid/masonry/justified/carousel), a lightbox, an
+  image comparison (before/after) component, file attachments and download cards with PDF preview, and
+  configurable media settings.
+* An Enterprise Caching Layer (pool-scoped invalidation, hit/miss/invalidation stats on the Health dashboard)
+  and a background job queue for long-running maintenance tasks.
+* WCAG AA accessibility throughout (keyboard navigation, focus traps, visible focus states,
+  `prefers-reduced-motion` support, live-region announcements) and full internationalization (every
+  user-facing string is translatable).
+* A self-contained inline-SVG icon library (`Support\Icon`) — no sprite file, no icon font, no external
+  request, reliable across any hosting environment.
 * A one-click demo content generator ("Documentation → Demo Content") that produces a realistic, deeply-nested
   set of categories and documents for local testing.
-* A native Gutenberg authoring experience: 12 production-quality blocks (Callout, Badge, Divider, Card, Card
-  Grid, Accordion, Accordion Item, Tabs, Tab, Code Block, Code Group, API Endpoint) in a dedicated "KMD Docs
-  Pro" inserter category, full inspector controls, dark mode, and 8 ready-to-edit starter patterns (Getting
-  Started, Installation Guide, API Reference, FAQ, Tutorial, Release Notes, Troubleshooting, Changelog). A
-  one-click "Convert Shortcodes to Blocks" migration tool is available per document; existing shortcodes keep
-  working unchanged either way.
-* WCAG AA accessibility groundwork throughout: keyboard navigation, focus traps, visible focus states, and
-  `prefers-reduced-motion` support.
 
 **Not yet implemented** (see `KNOWN_LIMITATIONS.md` in the repository for the full, current list): blocks for
-the remaining 10 content components (Steps, Timeline, Keyboard Shortcut, Download Card, File Attachment,
-Button, Link Preview, Responsive Table, Video Embed, Image Gallery — still available as shortcodes), an admin
-settings screen, document versioning restore/diff, media management, and true fuzzy/typo-tolerant search
-matching.
+a handful of the original content components that remain shortcode-only, a PHPUnit test suite, a bundled
+webfont (system-ui fallback in effect), and true fuzzy/typo-tolerant search matching.
 
 = Requirements =
 
@@ -87,6 +94,49 @@ and returns results instantly through the Ctrl/Cmd+K search modal.
 2. The instant search modal with keyboard navigation and highlighted results.
 
 == Changelog ==
+
+= 0.12.2 =
+**Design token overhaul + Remove the SVG Sprite System Entirely.** A stricter pixel-spec pass over the design
+tokens (new `--kmd-color-card` surface, derived accent-wash, extended spacing scale, softened shadows) and the
+complete replacement of the SVG sprite icon system with self-contained inline `<svg>` markup — no sprite file,
+no `<use>`/`xlink:href`, more reliable across shared hosting, CDNs, and caching layers. Full detail in
+`CHANGELOG.md`.
+
+= 0.12.1 =
+**Milestone M11.1 — Critical Bug Fix Sprint.** Fixed a Safari-specific bug that rendered every SVG icon blank,
+a shared nonce-helper bug that broke every GET/link-triggered admin action, a double-unslash bug that could
+silently strip backslashes from saved settings (notably Custom CSS), and a cache-invalidation gap on version
+upgrades. Bug fixes only, no new features.
+
+= 0.12.0 =
+**Milestone M11 — Premium UI, UX & Visual Design System.** A visual-polish pass across the whole reader and
+admin: new design tokens, a site-configurable "Documentation title" setting, a permanent "Powered by KMD Docs
+Pro" footer, and inline-SVG icons replacing the last frontend Dashicon usage.
+
+= 0.11.0 =
+**Milestone M10 — Accessibility, Internationalization & Enterprise Readiness.** A hardening pass: keyboard-
+operable controls throughout, live-region status announcements, full internationalization (every user-facing
+string translatable), and multisite-network compatibility fixes.
+
+= 0.10.0 =
+**Milestone M9 — Enterprise Performance, Scalability & Production Optimization.** Added the Enterprise Caching
+Layer (pool-scoped invalidation, hit/miss/invalidation stats), a background job queue for long-running
+maintenance tasks, and developer instrumentation hooks.
+
+= 0.9.0 =
+**Milestone M8 — Navigation Intelligence & Version Management.** Added documentation Version Groups
+(create/clone/archive/restore/compare), a drag-and-drop Navigation Builder for manual sidebar overrides, a
+Redirect Manager, and a Broken Link Detector.
+
+= 0.8.0 =
+**Milestone M7 — Media & Asset Experience Platform.** Added image galleries (grid/masonry/justified/carousel),
+a lightbox, an image comparison component, file attachments and download cards with PDF preview, and 9 new
+Media settings.
+
+= 0.7.0 =
+**Milestone M6 — Premium Admin Experience & Settings Engine.** Added a full top-level admin experience:
+Dashboard, tabbed Settings, Tools, and System Health — every widget backed by a real repository/service, no
+placeholder data.
 
 = 0.6.0 =
 **Milestone M5 — Premium Gutenberg Experience & Native Documentation Blocks.**
@@ -156,6 +206,10 @@ and returns results instantly through the Ctrl/Cmd+K search modal.
 end-user features in this release.
 
 == Upgrade Notice ==
+
+= 0.12.2 =
+Removes the SVG sprite icon system entirely (replaced with inline SVG). No database schema changes; safe to
+update in place.
 
 = 0.6.0 =
 Adds 12 native Gutenberg blocks, a shortcode-to-block migration tool, and 8 starter patterns. No database

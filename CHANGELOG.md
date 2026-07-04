@@ -8,6 +8,40 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 _Nothing yet._
 
+## [0.12.2] — 2026-07-08
+
+**Design token overhaul + Remove the SVG Sprite System Entirely.** Two
+consolidated changes landing together: a stricter pixel-spec pass over the
+whole token system, and the complete removal of the sprite-based icon
+architecture.
+
+### Changed
+
+- **Design tokens re-tuned toward a "premium SaaS docs" look** (GitBook/
+  Linear/Stripe-Docs "white space instead of borders" layering): a new
+  `--kmd-color-card` (pure white) distinct from `--kmd-color-bg` (a hair off
+  white), a derived `--kmd-color-accent-wash` (`color-mix()`, tracks a
+  configured Branding accent automatically instead of a fixed blue), an
+  extended 12-step spacing scale, softened/larger card shadows, a single
+  true ease-out timing curve everywhere, and retuned fluid heading ceilings.
+  A real, previously-silent bug was fixed alongside this: `.kmd-prose` never
+  actually consumed its own `--kmd-fs-base` custom property as a
+  `font-size`, so the Article-text-size (small/large) setting silently did
+  nothing — it now does.
+- **New `Support\Icon` (PHP) and `assets/ts/shared/icons.ts` (TypeScript)
+  render every icon inline** — no sprite file, no `<use>`/`xlink:href`, no
+  same-document reference of any kind. `Support\IconHelper` (document/
+  nav-item icon slugs) now delegates to `Icon::render()`; its own public
+  contract is unchanged.
+- **Topbar brand lockup is now two lines**: bold site name over a small
+  uppercase subtitle (the existing "Documentation title" setting), instead
+  of one line.
+
+### Removed
+
+- `Support\IconSprite`, `assets/icons/sprite.svg`, and the `icon_sprite`
+  cache pool — deleted, not deprecated.
+
 ## [0.12.1] — 2026-07-08
 
 **Milestone M11.1 — Critical Bug Fix Sprint (Production Readiness).** A live

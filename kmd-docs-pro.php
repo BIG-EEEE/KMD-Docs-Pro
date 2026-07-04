@@ -3,7 +3,7 @@
  * Plugin Name:       KMD Docs Pro
  * Plugin URI:        https://example.com/kmd-docs-pro
  * Description:       A premium, self-hosted documentation platform for WordPress.
- * Version:           0.12.1
+ * Version:           0.12.2
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            KMD
@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'KMD_DOCS_PRO_VERSION', '0.12.1' );
+define( 'KMD_DOCS_PRO_VERSION', '0.12.2' );
 define( 'KMD_DOCS_PRO_DB_VERSION', 4 );
 define( 'KMD_DOCS_PRO_MIN_PHP', '8.2' );
 define( 'KMD_DOCS_PRO_MIN_WP', '6.4' );

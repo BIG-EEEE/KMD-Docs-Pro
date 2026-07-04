@@ -1155,6 +1155,57 @@
     DOM listener, no stubs/TODOs/placeholder data found. Recorded here so
     a future session doesn't re-audit the same ground from scratch.
 
+- **[D-034] Milestone M11.4 — Remove the SVG Sprite System Entirely.** The
+  sprite's WebKit `display:none`-ancestor bug (D-033) was one real defect;
+  the user judged the whole `<symbol>`/`<use>`/sprite-file architecture too
+  fragile for a commercial plugin running across arbitrary shared hosting,
+  CDNs, and caching layers, and asked for it removed completely rather than
+  patched again. Replaced with self-contained inline `<svg>` markup — no
+  cross-document reference, so no equivalent failure mode is possible.
+  - **New `Support\Icon` (PHP) and `assets/ts/shared/icons.ts` (TypeScript)
+    are now the only two places icon markup is produced.** `Icon::render(
+    $name, ['class' => '', 'size' => 20, 'aria_hidden' => true] )` returns a
+    complete `<svg>...</svg>` string built from a `private const PATHS`
+    lookup (same path data the sprite shipped, carried over verbatim — zero
+    visual change from the delivery-mechanism swap itself); unknown names
+    return `''` (same silent-no-op contract a missing sprite symbol had).
+    The TS module mirrors this for the handful of icons built client-side
+    (`iconMarkup()` for innerHTML strings, `createIconElement()` for DOM-API
+    call sites) — kept deliberately small (11 names: clock, file-text, grip,
+    chevron-left/right, trash, zoom-in, expand, x, check-circle, x-circle),
+    not a full mirror of the PHP library, since only those are ever built in
+    JS rather than rendered server-side.
+  - **Icon library scope: existing 59 glyphs + a few trivially-derived
+    aliases, not the full ~150-name category list the milestone brief
+    enumerated.** Names with zero real call site in the plugin today
+    (shopping-cart, license, git-merge, tag, timeline, steps, etc.) were
+    deliberately not hand-authored — "no placeholder code, ship complete
+    units or don't add them" (CODING_STANDARDS.md) applies to icon artwork
+    the same as any other code. A handful of the brief's requested names
+    that map cleanly onto an existing glyph were aliased (`document`→
+    file-text's path, `gear`/`tools`/`wrench`→tool's path, `compare`→
+    split's path, `database`→server's path, etc.) rather than duplicated.
+  - **`IconSprite` (the sprite-file-reading/caching service), its
+    `CacheKeys::POOL_ICON_SPRITE` cache pool, and `assets/icons/sprite.svg`
+    itself are all deleted**, not deprecated. Every consumer was rewired:
+    `AbstractAdminPage`'s `icon()` helper and every admin page's
+    constructor lost the `IconSprite` dependency entirely (it was injected
+    only to call `->inline()` once per page load); `RenderingProvider::
+    chrome_view_model()` no longer builds an `icon_sprite` view-model key;
+    `single-kmd-doc.php`/`archive-kmd-doc.php` no longer echo it near
+    `<body>`. `IconHelper` (D-032's document/nav-item icon-slug resolver)
+    now calls `Icon::render()` instead of building `<use href>` markup —
+    its own public contract (`render(string $slug, int $size): string`)
+    is unchanged, so nothing calling `IconHelper::render()` needed to
+    change.
+  - **Topbar brand lockup is now two lines**: a bold `get_bloginfo('name')`
+    (WordPress's own site name, zero new settings) over a small, uppercase,
+    muted subtitle using the *existing* `documentation_title` setting
+    value — which previously was the only brand string shown. No new
+    settings field was added; the existing one just moved from "the whole
+    brand label" to "the subtitle under it," matching a stricter
+    "true copy" pass against the reference screenshot.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -1387,10 +1438,11 @@ kmd-docs-pro/
 │       ├── breadcrumb.php     # M8: no longer assembles the item list itself — only renders what BreadcrumbService::items_for() returns
 │       ├── related-articles.php # M8 — new: Related Articles section, reuses the Card Grid/Card visual language — M11: icon via IconHelper
 │       ├── footer.php         # M11 — new: permanent "Powered by KMD Docs Pro" credit, no opt-out (D-032)
-│       ├── topbar.php, prev-next.php
-│       └── components/        # 27 partials — card.php icon rendering moved to IconHelper (M11, D-032); otherwise unchanged since M7
+│       ├── topbar.php         # M11: two-line brand lockup (D-032) — M11.4: bold bloginfo('name') + small uppercase documentation_title subtitle (D-034)
+│       ├── prev-next.php
+│       └── components/        # 27 partials — card.php icon rendering moved to IconHelper (M11, D-032); every `<svg><use>` call site converted to Icon::render() (M11.4, D-034)
 ├── assets/
-│   ├── icons/sprite.svg       # M3 — self-authored inline SVG icon sprite; M6: +18 admin-chrome icons; M7: +8 media icons; M8: +1 (grip, for the Navigation Builder's draggable rows) — 59 symbols total
+│   ├── (no icons/ dir — sprite.svg deleted M11.4, D-034; icon paths now live in inc/Support/Icon.php + assets/ts/shared/icons.ts)
 │   ├── scss/
 │   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules; M11: +shadow-xs/-xl, +radius-xl, +surface-raised, +overlay, +ease-out, +ls-tight/-wide, +success/warning/danger-text dark-mode-safe variants, D-032), base, layout (M6: +sidebar--static; M11: +ultrawide content/TOC ceiling, +footer), sidebar (M6: +logo-image swap; M11: active-item border indicator, thin scrollbar, toggle/header polish), topbar (M11: hover transitions), prose (M11: RTL logical-property fixes, blockquote tint, letter-spacing tokens), components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup; M11: callout tinted backgrounds, API-method colors token-based, empty-state icon accent), media.scss (M7), navigation.scss (M8 — new: version selector, sidebar section headings, related articles, continue-reading, reading-complete badge), code (M11: copy-success tint, thin scrollbar, mobile padding), search-modal (M11: backdrop blur, active-result indicator), home
 │   │   ├── editor/              # M5 — editor-canvas-only chrome; unchanged this milestone
@@ -1420,12 +1472,12 @@ kmd-docs-pro/
     │   │   ├── CoreProvider.php       # core service bindings + i18n + upgrade
     │   │   ├── DocumentationProvider.php  # service bindings, admin hooks, REST route registration (M2)
     │   │   ├── SettingsProvider.php   # M6 — rewritten: binds SettingsRegistry (12 sections) + SettingsService, registers the option with WP's Settings API delegating to SettingsService
-    │   │   ├── AssetProvider.php      # asset mechanism (manifest, module tag) — M6: +IconSprite singleton
+    │   │   ├── AssetProvider.php      # asset mechanism (manifest, module tag) — M6: +IconSprite singleton — M11.4: IconSprite binding removed (D-034)
     │   │   ├── FrontendProvider.php   # reader enqueue policy + is_reader_context — M6: +admin_bar_menu "View Documentation" link
     │   │   ├── AdminProvider.php      # M6 — rewritten: registers AdminMenu/SettingsPage/ToolsPage hooks, admin bundle enqueue policy, wp_enqueue_media() on the Settings screen
     │   │   ├── RestProvider.php       # REST namespace + route seam
     │   │   ├── HealthProvider.php     # M6: +6 checks (database_tables, search_index, permalinks, uploads_writable, scheduled_events, rest_api)
-    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing — M11: $site_name sourced from documentation_title setting (not config/app.php's app.name), +footer_html chrome key (D-032)
+    │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing — M11: $site_name sourced from documentation_title setting (not config/app.php's app.name), +footer_html chrome key (D-032) — M11.4: icon_sprite chrome key + IconSprite dependency removed (D-034)
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   │   ├── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
     │   │   ├── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
@@ -1475,7 +1527,7 @@ kmd-docs-pro/
     │   ├── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
     │   ├── ShortcodeMigrationTool.php # M5 — per-document "Convert Shortcodes to Blocks" row action, admin-post.php handler
     │   ├── Screens.php                # M6 — page-slug constants + url() helper, the one place a slug is a literal string — M8: +VERSIONS/NAVIGATION/REDIRECTS/LINK_AUDIT
-    │   ├── AbstractAdminPage.php       # M6 — shared page shell: icon sprite inlined once, render_header(), icon() helper
+    │   ├── AbstractAdminPage.php       # M6 — shared page shell: icon sprite inlined once, render_header(), icon() helper — M11.4: sprite dependency removed, icon() now calls Support\Icon::render() (D-034)
     │   ├── AdminMenu.php               # M6 — registers the top-level "KMD Docs Pro" menu — M8: +4 submenus (Versions/Navigation/Redirects/Link Audit, 8 total)
     │   ├── DashboardPage.php           # M6 — welcome panel, quick actions, 6 real-data widgets
     │   ├── SettingsPage.php            # M6 — generic tabbed settings form, one <form> for all 12 sections, field-type renderer
@@ -1570,8 +1622,8 @@ kmd-docs-pro/
     │   ├── Request.php                # superglobal access
     │   ├── Response.php               # REST/JSON responses
     │   ├── Filesystem.php             # WP_Filesystem wrapper
-    │   ├── IconSprite.php             # M6 — extracted from RenderingProvider's inline read; reused by every admin page + the reader templates — M9: contents also cached across requests via CacheManager, keyed on KMD_DOCS_PRO_VERSION
-    │   ├── IconHelper.php             # M11 — new: render(slug) builds <svg><use> sprite markup from a document/nav-item icon slug, replacing frontend <span class="dashicons ...">, see D-032
+    │   ├── Icon.php                    # M11.4 — new: self-contained inline SVG icon library, `render($name, $args)`, replaces IconSprite entirely (D-034)
+    │   ├── IconHelper.php             # M11 — new: render(slug) builds <svg><use> sprite markup from a document/nav-item icon slug, replacing frontend <span class="dashicons ...">, see D-032 — M11.4: rewired to call Icon::render() instead of building <use href> markup, public contract unchanged (D-034)
     │   └── Timer.php                  # M9 — new: measure(callback) — generic timing utility, used by RenderingProvider's render-timing hook
     └── Helpers/
         └── functions.php             # kmd_docs_pro(), kmd_docs_pro_container()

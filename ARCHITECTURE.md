@@ -243,8 +243,8 @@ payload — every field, across every tab, is always present in one POST.
 **A dedicated top-level admin experience**, entirely separate from the
 existing `edit.php?post_type=kmd_doc` Documents menu (unchanged):
 `Admin\AdminMenu` registers "KMD Docs Pro" → Dashboard / Settings / Tools /
-System Health, each a subclass of `Admin\AbstractAdminPage` (the icon
-sprite inlined once, a consistent header, `render_body()` is the only
+System Health, each a subclass of `Admin\AbstractAdminPage` (a consistent
+header plus an `icon()` helper — see §11 — `render_body()` is the only
 method a new page needs to implement). `Admin\Screens` is the single source
 of truth for page slugs/URLs.
 
@@ -468,8 +468,10 @@ wrapper class): `CacheKeys` (the one place every cache key shape is defined),
 save/trash/delete, taxonomy edit, settings update, navigation-override save,
 or version-group change flushes exactly the pools it can affect), and
 `RenderCache` (the full-page HTML cache built on top of `CacheManager`).
-Seven named pools: `breadcrumb`, `toc`, `nav_tree`, `search_results`,
-`related`, `icon_sprite`, `render` — there is deliberately no separate
+Six named pools: `breadcrumb`, `toc`, `nav_tree`, `search_results`,
+`related`, `render` (the former `icon_sprite` pool was removed in M11.4
+alongside the sprite system itself — `Support\Icon` is pure static PHP with
+nothing left to cache) — there is deliberately no separate
 `sidebar` pool (the sidebar partial is a pure function of `nav_tree` plus
 view-only parameters, and caching it separately would duplicate the same
 data at two layers) and no separate `version_meta`/`settings` pools either
@@ -619,7 +621,7 @@ correct points inside that document, so plugins/themes hooking those actions
 - Scripts enqueued as ES modules; styles enqueued with theme tokens injected inline as `:root` custom properties by `ThemeService::inline_style()`.
 - The editor entry (`assets/ts/editor/main.ts`) imports `@wordpress/*` packages, but `vite.config.js`'s `wordpressExternals()` Rollup plugin intercepts every such import at `enforce: 'pre'` and rewrites it to read from `window.wp.*` at runtime instead of bundling the real npm packages — WordPress core already ships and enqueues those packages as `wp-*` script handles, which `AssetService::register_entry()` declares as the editor bundle's dependencies. See BUILD_PIPELINE.md for the mechanism and AI_MEMORY D-026 for why `enforce: 'pre'` is required (without it, Vite's own resolver wins the race and bundles ~10,000 real modules instead of ~50 stub ones).
 - The admin bundle's `assets/ts/admin/media-picker.ts` similarly wraps a WordPress core JS API (`wp.media()`, enqueued via `wp_enqueue_media()` only on the Settings screen) rather than adding a third-party media picker dependency, with a small ambient `Window.wp.media` type shim (same "usage-scoped ambient declaration" approach as the M5 editor build).
-- `Support\IconSprite` (M6, bound as a singleton by `AssetProvider`) reads and caches `assets/icons/sprite.svg` once per request — extracted from `RenderingProvider`'s original inline read so the M6 admin pages and the M3 reader templates share one implementation instead of two.
+- `Support\Icon` (M11.4, replacing the M6 `Support\IconSprite` sprite-file service entirely) is a static, dependency-free icon library: `Icon::render($name, $args)` returns a complete, self-contained `<svg>...</svg>` string built from an internal path-data lookup — no `<symbol>`/`<use>`/`xlink:href`, no sprite file, no per-request read/cache step, since there is nothing left to read. Both the M6 admin pages and the M3 reader templates call it directly (or via `Support\IconHelper::render()` for document/nav-item icon slugs).
 
 ## 12. Caching
 

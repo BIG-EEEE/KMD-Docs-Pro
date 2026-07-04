@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-08 (end of M11.1).
+> **Last updated:** 2026-07-08 (end of M11.4).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.12.1` |
-| Current milestone | **M11.1 — Critical Bug Fix Sprint (Production Readiness)** ✅ complete |
+| Current version | `0.12.2` |
+| Current milestone | **M11.4 — Remove the SVG Sprite System Entirely** ✅ complete |
 | Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
-| DB schema version | `4` (unchanged this milestone — M11.1 was a bug-fix pass, no schema change) |
+| DB schema version | `4` (unchanged since M9 — M11.x sub-phases are UI/visual passes, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -33,6 +33,9 @@
 | M10 | Accessibility, Internationalization & Enterprise Readiness | ✅ Complete |
 | M11 | Premium UI, UX & Visual Design System | ✅ Complete |
 | M11.1 | Critical Bug Fix Sprint (Production Readiness) | ✅ Complete |
+| M11.2 | Icon slug rendering / component follow-ups | ✅ Complete |
+| M11.3 | Design token overhaul (strict pixel-spec pass) | ✅ Complete |
+| M11.4 | Remove the SVG Sprite System Entirely | ✅ Complete |
 | M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
@@ -518,6 +521,20 @@ existing shortcodes (M5):
   Settings, Dashboard, Search, Media components, and every Gutenberg
   block found no further defects — see AI_MEMORY.md D-033 for the full
   root-cause writeup.
+- **Remove the SVG Sprite System Entirely (M11.4)**: the `<symbol>`/`<use>`/
+  sprite-file architecture (already patched once in M11.1 for a WebKit
+  rendering bug) is now fully replaced with self-contained inline `<svg>`
+  markup, judged more reliable across the range of hosting environments a
+  commercial plugin runs on than saving a handful of duplicate inline-SVG
+  bytes. `Support\IconSprite` and `assets/icons/sprite.svg` are deleted
+  (not deprecated); a new `Support\Icon::render($name, $args)` (PHP) and
+  `assets/ts/shared/icons.ts` (the handful of icons built client-side) are
+  now the only two places icon markup is produced. `Support\IconHelper`
+  (document/nav-item icon slugs) now delegates to `Icon::render()`, public
+  contract unchanged. The icon-sprite `CacheManager` pool was removed
+  (nothing left to cache). The topbar brand lockup is now two lines — bold
+  site name over a small uppercase "Documentation title" subtitle —
+  matching a stricter "true copy" re-check against the reference design.
 
 ## What does NOT exist yet
 
