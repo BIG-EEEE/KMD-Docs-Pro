@@ -5,13 +5,13 @@
 	align-items: center;
 	display: flex;
 	gap: var(--kmd-space-2);
-	margin: 0 0 var(--kmd-space-3);
+	margin: 0 0 var(--kmd-space-5);
 }
 
 .kmd-doc__title {
 	font-size: var(--kmd-fs-fluid-3xl);
-	font-weight: var(--kmd-fw-heading);
-	letter-spacing: var(--kmd-ls-tight);
+	font-weight: var(--kmd-fw-emphasis);
+	letter-spacing: var(--kmd-ls-tighter);
 	line-height: var(--kmd-lh-heading);
 	margin: 0;
 }
@@ -45,18 +45,27 @@
 	color: var(--kmd-color-text-muted);
 	font-size: var(--kmd-fs-lg);
 	line-height: 1.55;
-	margin: 0 0 var(--kmd-space-6);
+	margin: 0 0 var(--kmd-space-6-5);
 	max-width: 65ch;
 }
 
+// No divider line — the excerpt's own margin already carries the
+// "description → content" gap; whitespace does the separating, not a border.
 .kmd-doc__header {
-	border-bottom: 1px solid var(--kmd-color-border);
-	margin-bottom: var(--kmd-space-6);
-	padding-bottom: var(--kmd-space-5);
+	margin-bottom: 0;
 }
 
 .kmd-prose {
-	max-width: 72ch;
+	// M11.3: 17px body / 1.8 line-height, actually consumed here (not just
+	// redefined by the "Article text size" setting below and left unused —
+	// that was a real, silent bug: `--kmd-fs-base` was redeclared scoped to
+	// `.kmd-prose` but nothing in `.kmd-prose` ever read it as its own
+	// `font-size`, so the setting had no visible effect).
+	--kmd-fs-base: 1.0625rem;
+
+	font-size: var(--kmd-fs-base);
+	line-height: 1.8;
+	max-width: 70ch;
 
 	> :first-child {
 		margin-top: 0;
@@ -90,18 +99,17 @@
 		scroll-margin-top: calc(var(--kmd-topbar-height) + var(--kmd-space-4));
 	}
 
+	// No divider line above h2 — a section break is pure whitespace (a
+	// generous top margin) plus the typographic weight of the heading
+	// itself, not a rule; keeps the page from reading like a spreadsheet.
 	h2 {
-		border-top: 1px solid var(--kmd-color-border);
 		font-size: var(--kmd-fs-fluid-2xl);
 		letter-spacing: var(--kmd-ls-tight);
 		margin: var(--kmd-space-7) 0 var(--kmd-space-4);
-		padding-top: var(--kmd-space-5);
 	}
 
 	> h2:first-child {
-		border-top: 0;
 		margin-top: 0;
-		padding-top: 0;
 	}
 
 	h3 {
@@ -155,7 +163,7 @@
 	}
 
 	p {
-		max-width: 72ch;
+		max-width: 70ch;
 	}
 
 	strong {
@@ -214,8 +222,9 @@
 
 	img,
 	video {
-		border-radius: var(--kmd-radius-md);
+		border-radius: var(--kmd-radius-xl);
 		box-shadow: var(--kmd-shadow-sm);
+		overflow: hidden;
 	}
 
 	figure {
@@ -233,7 +242,7 @@
 	// this scroll container so wide tables never overflow the reading column.
 	.kmd-table-wrap {
 		border: 1px solid var(--kmd-color-border);
-		border-radius: var(--kmd-radius-md);
+		border-radius: var(--kmd-radius-xl);
 		margin: 0 0 var(--kmd-space-5);
 		overflow-x: auto;
 	}
@@ -246,7 +255,7 @@
 		th,
 		td {
 			border-bottom: 1px solid var(--kmd-color-border);
-			padding: var(--kmd-space-2) var(--kmd-space-3);
+			padding: var(--kmd-space-4);
 			text-align: start;
 			white-space: nowrap;
 		}
@@ -255,6 +264,18 @@
 			background: var(--kmd-color-surface);
 			color: var(--kmd-color-text-muted);
 			font-weight: var(--kmd-fw-ui);
+		}
+
+		tbody tr {
+			transition: background-color var(--kmd-duration-micro) var(--kmd-ease);
+		}
+
+		tbody tr:nth-child(even) {
+			background: var(--kmd-color-surface);
+		}
+
+		tbody tr:hover {
+			background: var(--kmd-color-accent-wash);
 		}
 
 		tbody tr:last-child td {

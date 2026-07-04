@@ -7,6 +7,8 @@
  * scroll-snap, swipeable on touch) — these buttons are additive.
  */
 
+import { iconMarkup } from '../shared/icons';
+
 import { qsa, t } from './dom';
 
 export function initGalleryCarousels(): void {
@@ -19,13 +21,13 @@ export function initGalleryCarousels(): void {
 		prev.type = 'button';
 		prev.className = 'kmd-gallery__nav kmd-gallery__nav--prev';
 		prev.setAttribute( 'aria-label', t( 'galleryScrollLeft', 'Scroll gallery left' ) );
-		prev.innerHTML = '<svg width="18" height="18"><use href="#kmd-icon-chevron-left"></use></svg>';
+		prev.innerHTML = iconMarkup( 'chevron-left', { size: 18 } );
 
 		const next = document.createElement( 'button' );
 		next.type = 'button';
 		next.className = 'kmd-gallery__nav kmd-gallery__nav--next';
 		next.setAttribute( 'aria-label', t( 'galleryScrollRight', 'Scroll gallery right' ) );
-		next.innerHTML = '<svg width="18" height="18"><use href="#kmd-icon-chevron-right"></use></svg>';
+		next.innerHTML = iconMarkup( 'chevron-right', { size: 18 } );
 
 		prev.addEventListener( 'click', () => track.scrollBy( { left: -track.clientWidth * 0.8, behavior: 'smooth' } ) );
 		next.addEventListener( 'click', () => track.scrollBy( { left: track.clientWidth * 0.8, behavior: 'smooth' } ) );

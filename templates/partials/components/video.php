@@ -22,6 +22,8 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 ?>
 <div class="kmd-video" data-kmd-component="video">
 	<div
@@ -44,7 +46,7 @@ declare(strict_types=1);
 				style="background-image: url('<?php echo esc_url( $poster ); ?>');"<?php endif; ?>
 		>
 			<span class="kmd-video__play" aria-hidden="true">
-				<svg width="28" height="28"><use href="#kmd-icon-play"></use></svg>
+				<?php echo Icon::render( 'play', array( 'size' => 28 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			</span>
 			<?php if ( '' !== $title ) : ?>
 				<span class="kmd-video__title"><?php echo esc_html( $title ); ?></span>

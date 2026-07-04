@@ -4,14 +4,16 @@
 
 // ---- Callout ---------------------------------------------------------------
 
+// M11.3: "do not use saturated colors" — a near-white tint (4%, not the
+// M11-era 6%+20%-border version) and exactly one colored signal, the left
+// stripe. No colored border around the rest of the box.
 .kmd-callout {
-	background: var(--kmd-color-surface);
-	border: 1px solid var(--kmd-color-border);
-	border-inline-start-width: 3px;
-	border-radius: var(--kmd-radius-md);
+	background: var(--kmd-color-card);
+	border-inline-start: 3px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-lg);
 	display: flex;
 	gap: var(--kmd-space-3);
-	padding: var(--kmd-space-4);
+	padding: var(--kmd-space-4) var(--kmd-space-5);
 
 	&__icon {
 		flex-shrink: 0;
@@ -29,8 +31,7 @@
 
 	&--info,
 	&--tip {
-		background: color-mix(in srgb, var(--kmd-color-accent) 6%, var(--kmd-color-surface));
-		border-color: color-mix(in srgb, var(--kmd-color-accent) 20%, var(--kmd-color-border));
+		background: color-mix(in srgb, var(--kmd-color-accent) 4%, var(--kmd-color-card));
 		border-inline-start-color: var(--kmd-color-accent);
 
 		.kmd-callout__icon {
@@ -39,8 +40,7 @@
 	}
 
 	&--success {
-		background: color-mix(in srgb, var(--kmd-color-success-text) 6%, var(--kmd-color-surface));
-		border-color: color-mix(in srgb, var(--kmd-color-success-text) 20%, var(--kmd-color-border));
+		background: color-mix(in srgb, var(--kmd-color-success-text) 4%, var(--kmd-color-card));
 		border-inline-start-color: var(--kmd-color-success-text);
 
 		.kmd-callout__icon {
@@ -49,8 +49,7 @@
 	}
 
 	&--warning {
-		background: color-mix(in srgb, var(--kmd-color-warning-text) 6%, var(--kmd-color-surface));
-		border-color: color-mix(in srgb, var(--kmd-color-warning-text) 20%, var(--kmd-color-border));
+		background: color-mix(in srgb, var(--kmd-color-warning-text) 4%, var(--kmd-color-card));
 		border-inline-start-color: var(--kmd-color-warning-text);
 
 		.kmd-callout__icon {
@@ -59,8 +58,7 @@
 	}
 
 	&--danger {
-		background: color-mix(in srgb, var(--kmd-color-danger-text) 6%, var(--kmd-color-surface));
-		border-color: color-mix(in srgb, var(--kmd-color-danger-text) 20%, var(--kmd-color-border));
+		background: color-mix(in srgb, var(--kmd-color-danger-text) 4%, var(--kmd-color-card));
 		border-inline-start-color: var(--kmd-color-danger-text);
 
 		.kmd-callout__icon {
@@ -98,14 +96,14 @@
 }
 
 .kmd-card {
-	background: var(--kmd-color-bg);
+	background: var(--kmd-color-card);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-lg);
+	border-radius: var(--kmd-radius-2xl);
 	box-shadow: var(--kmd-shadow-xs);
 	display: block;
-	padding: var(--kmd-space-5);
+	padding: 28px;
 	position: relative;
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease), transform var(--kmd-duration-micro) var(--kmd-ease);
+	transition: border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
 
 	&__icon {
 		color: var(--kmd-color-accent);
@@ -699,7 +697,7 @@ a.kmd-card:hover {
 		align-items: center;
 		display: flex;
 		flex-wrap: wrap;
-		font-size: var(--kmd-fs-sm);
+		font-size: var(--kmd-fs-xs);
 		gap: var(--kmd-space-1);
 		list-style: none;
 		margin: 0;
@@ -735,12 +733,10 @@ a.kmd-card:hover {
 // ---- Prev/next pager --------------------------------------------------
 
 .kmd-pager {
-	border-top: 1px solid var(--kmd-color-border);
 	display: grid;
 	gap: var(--kmd-space-4);
 	grid-template-columns: 1fr 1fr;
-	margin-top: var(--kmd-space-7);
-	padding-top: var(--kmd-space-6);
+	margin-top: var(--kmd-space-8);
 
 	@media (width <= 599px) {
 		grid-template-columns: 1fr;
@@ -749,19 +745,20 @@ a.kmd-card:hover {
 
 .kmd-pager__link {
 	align-items: center;
+	background: var(--kmd-color-card);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-md);
+	border-radius: var(--kmd-radius-xl);
 	color: var(--kmd-color-text);
 	display: flex;
-	gap: var(--kmd-space-3);
-	padding: var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease), transform var(--kmd-duration-micro) var(--kmd-ease);
+	gap: var(--kmd-space-4);
+	padding: var(--kmd-space-6);
+	transition: border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
-		box-shadow: var(--kmd-shadow-xs);
+		box-shadow: var(--kmd-shadow-md);
 		color: var(--kmd-color-text);
-		transform: translateY(-1px);
+		transform: translateY(-2px);
 	}
 
 	&--next {
@@ -850,10 +847,9 @@ a.kmd-card:hover {
 }
 
 .kmd-toc__link.is-active {
-	background: color-mix(in srgb, var(--kmd-color-accent) 8%, transparent);
 	border-inline-start-color: var(--kmd-color-accent);
 	color: var(--kmd-color-accent);
-	font-weight: var(--kmd-fw-ui);
+	font-weight: var(--kmd-fw-heading);
 }
 
 .kmd-doc-meta {

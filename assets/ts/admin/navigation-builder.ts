@@ -14,6 +14,7 @@
  */
 
 import { qs, ta } from '../frontend/dom';
+import { iconMarkup } from '../shared/icons';
 
 interface NavNode {
 	type: 'document' | 'category' | 'link' | 'heading';
@@ -217,7 +218,7 @@ export function initNavigationBuilder(): void {
 		const handle = document.createElement( 'span' );
 		handle.className = 'kmd-nav-builder__handle';
 		handle.setAttribute( 'aria-hidden', 'true' );
-		handle.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-grip"></use></svg>';
+		handle.innerHTML = iconMarkup( 'grip', { size: 14 } );
 		row.appendChild( handle );
 
 		const typeBadge = document.createElement( 'span' );
@@ -273,7 +274,7 @@ export function initNavigationBuilder(): void {
 		moveUpButton.className = 'kmd-nav-builder__move';
 		moveUpButton.setAttribute( 'aria-label', ta( 'moveUp', 'Move "%s" up' ).replace( '%s', nodeName ) );
 		moveUpButton.disabled = 0 === ownIndex;
-		moveUpButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-right" style="transform:rotate(-90deg)"></use></svg>';
+		moveUpButton.innerHTML = iconMarkup( 'chevron-right', { size: 14, style: 'transform:rotate(-90deg)' } );
 		moveUpButton.addEventListener( 'click', () => moveWithinSiblings( path, -1 ) );
 		row.appendChild( moveUpButton );
 
@@ -281,7 +282,7 @@ export function initNavigationBuilder(): void {
 		moveDownButton.type = 'button';
 		moveDownButton.className = 'kmd-nav-builder__move';
 		moveDownButton.setAttribute( 'aria-label', ta( 'moveDown', 'Move "%s" down' ).replace( '%s', nodeName ) );
-		moveDownButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-right" style="transform:rotate(90deg)"></use></svg>';
+		moveDownButton.innerHTML = iconMarkup( 'chevron-right', { size: 14, style: 'transform:rotate(90deg)' } );
 		moveDownButton.addEventListener( 'click', () => moveWithinSiblings( path, 1 ) );
 		row.appendChild( moveDownButton );
 
@@ -290,7 +291,7 @@ export function initNavigationBuilder(): void {
 		outdentButton.className = 'kmd-nav-builder__move';
 		outdentButton.setAttribute( 'aria-label', ta( 'outdent', 'Move "%s" out one level' ).replace( '%s', nodeName ) );
 		outdentButton.disabled = path.length < 2;
-		outdentButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-left"></use></svg>';
+		outdentButton.innerHTML = iconMarkup( 'chevron-left', { size: 14 } );
 		outdentButton.addEventListener( 'click', () => outdentNode( path ) );
 		row.appendChild( outdentButton );
 
@@ -299,7 +300,7 @@ export function initNavigationBuilder(): void {
 		indentButton.className = 'kmd-nav-builder__move';
 		indentButton.setAttribute( 'aria-label', ta( 'indent', 'Nest "%s" under the previous item' ).replace( '%s', nodeName ) );
 		indentButton.disabled = 0 === ownIndex;
-		indentButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-chevron-right"></use></svg>';
+		indentButton.innerHTML = iconMarkup( 'chevron-right', { size: 14 } );
 		indentButton.addEventListener( 'click', () => indentNode( path ) );
 		row.appendChild( indentButton );
 
@@ -307,7 +308,7 @@ export function initNavigationBuilder(): void {
 		deleteButton.type = 'button';
 		deleteButton.className = 'kmd-nav-builder__delete';
 		deleteButton.setAttribute( 'aria-label', ta( 'removeItem', 'Remove "%s"' ).replace( '%s', nodeName ) );
-		deleteButton.innerHTML = '<svg width="14" height="14"><use href="#kmd-icon-trash"></use></svg>';
+		deleteButton.innerHTML = iconMarkup( 'trash', { size: 14 } );
 		deleteButton.addEventListener( 'click', () => removeAtPath( path ) );
 		row.appendChild( deleteButton );
 

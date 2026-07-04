@@ -6,10 +6,9 @@
  * `do_shortcode()`-expanded flexibility.
  *
  * The editor preview intentionally omits the decorative per-type SVG icon
- * the frontend renders (`kmd-callout__icon`, sourced from `assets/icons/sprite.svg`,
- * which is inlined only into the reader's own HTML document — the block
- * editor canvas renders inside a separate iframe the sprite is never loaded
- * into). This is a deliberate scope decision, not an oversight — see
+ * the frontend renders (`kmd-callout__icon`, rendered server-side by
+ * `Support\Icon` — a PHP-only icon library, not mirrored into editor block
+ * bundles). This is a deliberate scope decision, not an oversight — see
  * KNOWN_LIMITATIONS.md.
  */
 

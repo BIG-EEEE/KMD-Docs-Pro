@@ -11,6 +11,8 @@
 	flex-direction: column;
 	flex-shrink: 0;
 	gap: 2px;
+	position: sticky;
+	top: var(--kmd-space-6);
 	width: 200px;
 }
 
@@ -35,8 +37,9 @@
 	}
 
 	&.is-active {
-		background: color-mix(in srgb, var(--kmd-color-accent) 10%, transparent);
+		background: var(--kmd-color-accent-wash);
 		color: var(--kmd-color-accent);
+		font-weight: var(--kmd-fw-heading);
 	}
 
 	span {
@@ -52,10 +55,11 @@
 }
 
 .kmd-settings__panel {
-	background: var(--kmd-color-bg);
+	background: var(--kmd-color-card);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-lg);
-	padding: var(--kmd-space-5);
+	border-radius: var(--kmd-radius-2xl);
+	box-shadow: var(--kmd-shadow-xs);
+	padding: var(--kmd-space-6);
 
 	&[hidden] {
 		display: none;

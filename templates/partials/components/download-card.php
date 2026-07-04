@@ -19,6 +19,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 $meta_parts = array_filter( array( $type, $size ) );
 
 if ( '' !== $version ) {
@@ -47,7 +49,16 @@ if ( null !== $download_count ) {
 ?>
 <div class="kmd-download kmd-download--<?php echo esc_attr( $layout ); ?>" data-kmd-component="download-card">
 	<a class="kmd-download__link" href="<?php echo esc_url( $url ); ?>" download>
-		<svg class="kmd-download__icon" width="24" height="24" aria-hidden="true"><use href="#kmd-icon-download"></use></svg>
+		<?php
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static.
+		echo Icon::render(
+			'download',
+			array(
+				'class' => 'kmd-download__icon',
+				'size'  => 24,
+			)
+		);
+		?>
 		<span class="kmd-download__body">
 			<span class="kmd-download__label"><?php echo esc_html( '' !== $label ? $label : $url ); ?></span>
 			<?php if ( '' !== $description ) : ?>
@@ -60,7 +71,7 @@ if ( null !== $download_count ) {
 	</a>
 	<?php if ( $is_pdf ) : ?>
 		<a class="kmd-download__preview" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Open PDF in a new tab', 'kmd-docs-pro' ); ?>">
-			<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-expand"></use></svg>
+			<?php echo Icon::render( 'expand', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		</a>
 	<?php endif; ?>
 </div>

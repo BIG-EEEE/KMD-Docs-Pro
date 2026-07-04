@@ -15,7 +15,6 @@ use KMD\DocsPro\Core\Contracts\Bootable;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Security\Nonces;
 use KMD\DocsPro\Services\SettingsService;
-use KMD\DocsPro\Support\IconSprite;
 
 /**
  * The tabbed Settings page (ROADMAP.md M6): renders every registered
@@ -45,13 +44,10 @@ final class SettingsPage extends AbstractAdminPage implements Bootable {
 	private Nonces $nonces;
 
 	public function __construct(
-		IconSprite $sprite,
 		SettingsRegistry $registry,
 		SettingsService $settings,
 		Nonces $nonces
 	) {
-		parent::__construct( $sprite );
-
 		$this->registry = $registry;
 		$this->settings = $settings;
 		$this->nonces   = $nonces;

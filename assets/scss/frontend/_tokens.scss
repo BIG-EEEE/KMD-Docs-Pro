@@ -4,15 +4,24 @@
 // full set in PHP.
 
 :root {
-	// Color — light (default)
-	--kmd-color-bg: #ffffff;
-	--kmd-color-surface: #f7f8fa;
-	--kmd-color-border: #e4e7ec;
-	--kmd-color-text: #1a1d23;
-	--kmd-color-text-muted: #5b6472;
+	// Color — light (default). M11.3 "premium SaaS" palette: the page itself
+	// is a hair off pure white (--kmd-color-bg) so that actual white cards
+	// (--kmd-color-card) read as a distinct, raised surface without needing
+	// a heavy border to separate them — the GitBook/Linear/Stripe-Docs
+	// layering trick ("white space instead of borders").
+	--kmd-color-bg: #fafbfc;
+	--kmd-color-card: #ffffff;
+	--kmd-color-surface: #f5f7fb;
+	--kmd-color-border: #e5e7eb;
+	--kmd-color-text: #111827;
+	--kmd-color-text-muted: #6b7280;
 	--kmd-color-accent: #2f6bff;
 	--kmd-color-accent-hover: #1f4fd1;
 	--kmd-color-accent-contrast: #ffffff;
+
+	// Derived (not hardcoded) so it tracks a configured Branding accent
+	// automatically — computes to ~#eef4ff at the default accent.
+	--kmd-color-accent-wash: color-mix(in srgb, var(--kmd-color-accent) 8%, var(--kmd-color-card));
 
 	// Secondary accent (Branding "Secondary accent color" setting, M6) — falls
 	// back to the primary accent when no override is configured, so this
@@ -46,7 +55,9 @@
 	--kmd-color-surface-raised: #eef0f3;
 	--kmd-color-overlay: rgb(15 17 23 / 50%);
 
-	// Typography
+	// Typography — Inter first-choice, falling silently through to the
+	// platform's own UI font wherever Inter isn't installed/embedded (no
+	// webfont is self-hosted yet — KNOWN_LIMITATIONS.md).
 	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
 	--kmd-font-code: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;
 	--kmd-fs-xs: 0.75rem;
@@ -58,13 +69,15 @@
 	--kmd-fs-2xl: 1.875rem;
 	--kmd-fs-3xl: 2.25rem;
 	--kmd-fs-4xl: 3rem;
+	--kmd-fs-5xl: 3.25rem;
 
 	// Fluid variants (content headings) — clamp between the static scale above
-	// and a viewport-relative ceiling, per UI_DESIGN_SYSTEM.md "Fluid typography".
-	--kmd-fs-fluid-3xl: clamp(1.75rem, 1.4rem + 1.6vw, var(--kmd-fs-3xl));
-	--kmd-fs-fluid-2xl: clamp(1.5rem, 1.25rem + 1.1vw, var(--kmd-fs-2xl));
-	--kmd-fs-fluid-xl: clamp(1.25rem, 1.1rem + 0.7vw, var(--kmd-fs-xl));
-	--kmd-lh-body: 1.6;
+	// and a viewport-relative ceiling. M11.3: ceilings retuned to the spec'd
+	// desktop sizes — H1 52px, H2 34px, H3 26px.
+	--kmd-fs-fluid-3xl: clamp(2rem, 1.6rem + 2vw, var(--kmd-fs-5xl));
+	--kmd-fs-fluid-2xl: clamp(1.625rem, 1.35rem + 1.2vw, 2.125rem);
+	--kmd-fs-fluid-xl: clamp(1.375rem, 1.2rem + 0.7vw, 1.625rem);
+	--kmd-lh-body: 1.65;
 	--kmd-lh-heading: 1.25;
 	--kmd-fw-body: 400;
 	--kmd-fw-ui: 500;
@@ -75,43 +88,65 @@
 	// headings, so every hero/title-scale element tracks identically instead
 	// of each component hardcoding its own em value.
 	--kmd-ls-tight: -0.02em;
+	--kmd-ls-tighter: -0.03em;
 	--kmd-ls-wide: 0.04em;
 
-	// Spacing scale
+	// Spacing scale (M11.3): the brief's restricted 12-step scale
+	// (4/8/12/16/20/24/32/40/48/64/80/96) — 8 of those 12 values were already
+	// this token set's values verbatim; the two in-between steps use a
+	// hyphenated "half" name (a common token-system convention, e.g.
+	// Tailwind's `3.5`) rather than renumbering 5-8 and silently reflowing
+	// every existing consumer.
 	--kmd-space-1: 0.25rem;
 	--kmd-space-2: 0.5rem;
 	--kmd-space-3: 0.75rem;
 	--kmd-space-4: 1rem;
+	--kmd-space-4-5: 1.25rem;
 	--kmd-space-5: 1.5rem;
 	--kmd-space-6: 2rem;
+	--kmd-space-6-5: 2.5rem;
 	--kmd-space-7: 3rem;
 	--kmd-space-8: 4rem;
+	--kmd-space-9: 5rem;
+	--kmd-space-10: 6rem;
 
 	// Radius & shadow
 	--kmd-radius-sm: 4px;
 	--kmd-radius-md: 8px;
 	--kmd-radius-lg: 12px;
 	--kmd-radius-xl: 16px;
+	--kmd-radius-2xl: 18px;
 	--kmd-radius-full: 999px;
-	--kmd-shadow-xs: 0 1px 1px rgb(16 24 40 / 4%);
-	--kmd-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
-	--kmd-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
-	--kmd-shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
-	--kmd-shadow-xl: 0 24px 56px rgb(16 24 40 / 16%);
 
-	// Motion
+	// M11.3: softened — larger blur radius, lower opacity — for the
+	// "subtle shadow instead of a heavy outline" quality of GitBook/Linear/
+	// Stripe Docs, rather than the tighter M9-era card shadows.
+	--kmd-shadow-xs: 0 1px 2px rgb(16 24 40 / 4%);
+	--kmd-shadow-sm: 0 2px 8px rgb(16 24 40 / 5%);
+	--kmd-shadow-md: 0 8px 30px rgb(16 24 40 / 6%);
+	--kmd-shadow-lg: 0 16px 48px rgb(16 24 40 / 8%);
+	--kmd-shadow-xl: 0 28px 64px rgb(16 24 40 / 10%);
+
+	// Motion — a single easing curve everywhere (true ease-out: fast start,
+	// gentle settle, never a bounce), and a 180ms ceiling for micro-
+	// interactions (hover/press). --kmd-duration-entrance is the one
+	// deliberate exception — a whole panel (mobile sidebar drawer, search
+	// modal) sliding/fading in reads better a little slower than a button
+	// hover, so it keeps its own longer value rather than being capped too.
 	--kmd-duration-micro: 120ms;
-	--kmd-duration-default: 200ms;
+	--kmd-duration-default: 180ms;
 	--kmd-duration-entrance: 320ms;
-	--kmd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--kmd-ease: cubic-bezier(0, 0, 0.2, 1);
 	--kmd-ease-out: cubic-bezier(0, 0, 0.2, 1);
 
-	// Layout
+	// Layout (M11.3): wider ceiling, wider reading column, wider TOC, a
+	// taller top bar with more breathing room.
 	--kmd-sidebar-width: 280px;
-	--kmd-content-max-width: 800px;
-	--kmd-toc-width: 240px;
-	--kmd-container-max-width: 1280px;
-	--kmd-topbar-height: 56px;
+	--kmd-content-max-width: 820px;
+	--kmd-toc-width: 260px;
+	--kmd-container-max-width: 1500px;
+	--kmd-topbar-height: 64px;
+	--kmd-gutter: 3rem;
 
 	// Focus ring
 	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent);
@@ -119,6 +154,7 @@
 
 [data-kmd-theme="dark"] {
 	--kmd-color-bg: #0f1117;
+	--kmd-color-card: #171a21;
 	--kmd-color-surface: #171a21;
 	--kmd-color-surface-raised: #1d212b;
 	--kmd-color-border: #262b34;
@@ -138,11 +174,11 @@
 	--kmd-color-success-text: #4ade80;
 	--kmd-color-warning-text: #fbbf24;
 	--kmd-color-danger-text: #f87171;
-	--kmd-shadow-xs: 0 1px 1px rgb(0 0 0 / 16%);
-	--kmd-shadow-sm: 0 1px 2px rgb(0 0 0 / 24%);
-	--kmd-shadow-md: 0 4px 16px rgb(0 0 0 / 32%);
-	--kmd-shadow-lg: 0 16px 40px rgb(0 0 0 / 40%);
-	--kmd-shadow-xl: 0 28px 64px rgb(0 0 0 / 48%);
+	--kmd-shadow-xs: 0 1px 2px rgb(0 0 0 / 14%);
+	--kmd-shadow-sm: 0 2px 8px rgb(0 0 0 / 20%);
+	--kmd-shadow-md: 0 8px 30px rgb(0 0 0 / 26%);
+	--kmd-shadow-lg: 0 16px 48px rgb(0 0 0 / 34%);
+	--kmd-shadow-xl: 0 28px 64px rgb(0 0 0 / 42%);
 }
 
 // Appearance "Spacing density" setting (M6) — scales the two space tokens
@@ -168,7 +204,7 @@
 }
 
 [data-kmd-font-scale="large"] .kmd-prose {
-	--kmd-fs-base: 1.125rem;
+	--kmd-fs-base: 1.1875rem;
 }
 
 // Branding "Typography" setting (M6) — "System" skips requesting the

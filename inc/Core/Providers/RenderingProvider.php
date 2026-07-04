@@ -27,7 +27,6 @@ use KMD\DocsPro\Services\SettingsService;
 use KMD\DocsPro\Services\ShortcodeService;
 use KMD\DocsPro\Services\ThemeService;
 use KMD\DocsPro\Services\VersionGroupService;
-use KMD\DocsPro\Support\IconSprite;
 use KMD\DocsPro\Support\Paths;
 use KMD\DocsPro\Support\Timer;
 
@@ -248,15 +247,14 @@ final class RenderingProvider extends AbstractServiceProvider {
 	}
 
 	/**
-	 * Shared page-chrome pieces (sidebar, topbar, theme, icon sprite) common
-	 * to both the single-document and archive renders.
+	 * Shared page-chrome pieces (sidebar, topbar, theme) common to both the
+	 * single-document and archive renders.
 	 *
 	 * @return array<string, mixed>
 	 */
 	private static function chrome_view_model( Container $container, ?Document $current ): array {
 		$renderer = $container->get( RenderingService::class );
 		$theme    = $container->get( ThemeService::class );
-		$sprite   = $container->get( IconSprite::class );
 		$settings = $container->get( SettingsService::class );
 		$versions = $container->get( VersionGroupService::class );
 		$nav      = $container->get( NavigationService::class );
@@ -295,7 +293,6 @@ final class RenderingProvider extends AbstractServiceProvider {
 			'site_name'              => $site_name,
 			'home_url'               => $home_url,
 			'version'                => $version,
-			'icon_sprite'            => $sprite->inline(),
 			'theme_bootstrap_script' => $theme->bootstrap_script(),
 			'theme_inline_style'     => $theme->inline_style(),
 			'theme_density'          => $theme->density(),

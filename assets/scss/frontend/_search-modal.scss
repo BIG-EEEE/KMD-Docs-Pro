@@ -21,14 +21,14 @@
 
 	&__panel {
 		animation: kmd-search-modal-in var(--kmd-duration-entrance) var(--kmd-ease-out);
-		background: var(--kmd-color-bg);
+		background: var(--kmd-color-card);
 		border: 1px solid var(--kmd-color-border);
-		border-radius: var(--kmd-radius-lg);
+		border-radius: var(--kmd-radius-2xl);
 		box-shadow: var(--kmd-shadow-xl);
 		display: flex;
 		flex-direction: column;
 		max-height: 70vh;
-		max-width: 560px;
+		max-width: 600px;
 		overflow: hidden;
 		position: relative;
 		width: 100%;

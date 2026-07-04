@@ -16,6 +16,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 $kmd_difficulty_label = array(
 	'beginner'     => __( 'Beginner', 'kmd-docs-pro' ),
 	'intermediate' => __( 'Intermediate', 'kmd-docs-pro' ),
@@ -28,7 +30,7 @@ $kmd_difficulty_label = array(
 		<details class="kmd-toc-collapse" open>
 			<summary class="kmd-toc-collapse__summary">
 				<span><?php esc_html_e( 'On this page', 'kmd-docs-pro' ); ?></span>
-				<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-down"></use></svg>
+				<?php echo Icon::render( 'chevron-down', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			</summary>
 			<nav class="kmd-toc" aria-label="<?php esc_attr_e( 'On this page', 'kmd-docs-pro' ); ?>" data-kmd-component="toc" data-kmd-toc-behavior="<?php echo esc_attr( $toc_behavior ); ?>">
 				<ul class="kmd-toc__list">
@@ -47,7 +49,7 @@ $kmd_difficulty_label = array(
 	<div class="kmd-doc-meta" data-kmd-component="doc-meta">
 		<?php if ( $document->reading_time() > 0 ) : ?>
 			<p class="kmd-doc-meta__row">
-				<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-clock"></use></svg>
+				<?php echo Icon::render( 'clock', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				<?php
 				printf(
 					/* translators: %d: number of minutes. */
@@ -60,7 +62,7 @@ $kmd_difficulty_label = array(
 		<?php $kmd_modified_ts = strtotime( $document->date_modified() ); ?>
 		<?php if ( false !== $kmd_modified_ts ) : ?>
 			<p class="kmd-doc-meta__row">
-				<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-file-text"></use></svg>
+				<?php echo Icon::render( 'file-text', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				<?php
 				printf(
 					/* translators: %s: human-readable time difference, e.g. "3 days". */
@@ -87,13 +89,13 @@ $kmd_difficulty_label = array(
 			<p class="kmd-feedback__question"><?php esc_html_e( 'Was this helpful?', 'kmd-docs-pro' ); ?></p>
 			<div class="kmd-feedback__choices" role="group" aria-label="<?php esc_attr_e( 'Was this helpful?', 'kmd-docs-pro' ); ?>">
 				<button type="button" class="kmd-feedback__choice" data-kmd-feedback="yes" aria-label="<?php esc_attr_e( 'Yes', 'kmd-docs-pro' ); ?>">
-					<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-smile"></use></svg>
+					<?php echo Icon::render( 'smile', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				</button>
 				<button type="button" class="kmd-feedback__choice" data-kmd-feedback="neutral" aria-label="<?php esc_attr_e( 'Somewhat', 'kmd-docs-pro' ); ?>">
-					<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-meh"></use></svg>
+					<?php echo Icon::render( 'meh', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				</button>
 				<button type="button" class="kmd-feedback__choice" data-kmd-feedback="no" aria-label="<?php esc_attr_e( 'No', 'kmd-docs-pro' ); ?>">
-					<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-frown"></use></svg>
+					<?php echo Icon::render( 'frown', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				</button>
 			</div>
 			<p class="kmd-feedback__thanks" hidden><?php esc_html_e( 'Thanks for the feedback!', 'kmd-docs-pro' ); ?></p>

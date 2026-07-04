@@ -14,7 +14,6 @@ use KMD\DocsPro\Database\Schema;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Security\Nonces;
 use KMD\DocsPro\Services\VersionGroupService;
-use KMD\DocsPro\Support\IconSprite;
 use WP_Error;
 
 /**
@@ -48,9 +47,7 @@ final class VersionsPage extends AbstractAdminPage implements Bootable {
 
 	private Nonces $nonces;
 
-	public function __construct( IconSprite $sprite, VersionGroupService $versions, Nonces $nonces ) {
-		parent::__construct( $sprite );
-
+	public function __construct( VersionGroupService $versions, Nonces $nonces ) {
 		$this->versions = $versions;
 		$this->nonces   = $nonces;
 	}

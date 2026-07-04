@@ -16,7 +16,6 @@ use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Security\Nonces;
 use KMD\DocsPro\Services\NavigationBuilder;
 use KMD\DocsPro\Services\VersionGroupService;
-use KMD\DocsPro\Support\IconSprite;
 
 /**
  * "KMD Docs Pro → Navigation" (ROADMAP.md M8 "Sidebar Builder"): a
@@ -55,15 +54,12 @@ final class NavigationBuilderPage extends AbstractAdminPage implements Bootable 
 	private Nonces $nonces;
 
 	public function __construct(
-		IconSprite $sprite,
 		NavigationBuilder $builder,
 		VersionGroupService $versions,
 		DocumentRepository $documents,
 		CategoryRepository $categories,
 		Nonces $nonces
 	) {
-		parent::__construct( $sprite );
-
 		$this->builder    = $builder;
 		$this->versions   = $versions;
 		$this->documents  = $documents;

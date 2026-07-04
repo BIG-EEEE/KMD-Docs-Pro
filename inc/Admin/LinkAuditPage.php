@@ -13,7 +13,6 @@ use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Security\Nonces;
 use KMD\DocsPro\Core\Contracts\Bootable;
 use KMD\DocsPro\Services\LinkAuditService;
-use KMD\DocsPro\Support\IconSprite;
 
 /**
  * "KMD Docs Pro → Link Audit" (ROADMAP.md M8 "Broken Link Detector"): an
@@ -32,9 +31,7 @@ final class LinkAuditPage extends AbstractAdminPage implements Bootable {
 
 	private Nonces $nonces;
 
-	public function __construct( IconSprite $sprite, LinkAuditService $audit, Nonces $nonces ) {
-		parent::__construct( $sprite );
-
+	public function __construct( LinkAuditService $audit, Nonces $nonces ) {
 		$this->audit  = $audit;
 		$this->nonces = $nonces;
 	}

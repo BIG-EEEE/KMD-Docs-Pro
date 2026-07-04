@@ -11,7 +11,6 @@
  * @var \KMD\DocsPro\Models\Document $document             Current document.
  * @var string                       $content_html         Processed article HTML.
  * @var string                       $site_name            Site/brand name.
- * @var string                       $icon_sprite           Inline SVG sprite markup.
  * @var string                       $theme_bootstrap_script FOUC-prevention inline script.
  * @var string                       $theme_inline_style    `:root` custom-property overrides.
  * @var string                       $theme_density         `data-kmd-density` value (Appearance spacing preset).
@@ -34,6 +33,8 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 
 $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_words( wp_strip_all_tags( $document->content() ), 30 );
 ?>
@@ -62,15 +63,13 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 </head>
 <body <?php body_class( 'kmd-reader' ); ?>>
 <?php wp_body_open(); ?>
-<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inlined from the plugin's own bundled assets/icons/sprite.svg (Support\Filesystem), never user input. ?>
-<?php echo $icon_sprite; ?>
 <a class="kmd-skip-link" href="#kmd-main"><?php esc_html_e( 'Skip to content', 'kmd-docs-pro' ); ?></a>
 <?php if ( $show_reading_progress ) : ?>
 	<div class="kmd-reading-progress" data-kmd-component="reading-progress" aria-hidden="true">
 		<div class="kmd-reading-progress__bar"></div>
 		<?php if ( $reading_history_enabled ) : ?>
 			<span class="kmd-reading-progress__complete" data-kmd-reading-complete hidden title="<?php esc_attr_e( 'You\'ve read this article', 'kmd-docs-pro' ); ?>">
-				<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-check-circle"></use></svg>
+				<?php echo Icon::render( 'check-circle', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			</span>
 		<?php endif; ?>
 	</div>
@@ -95,7 +94,7 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 							<div class="kmd-doc__title-row">
 								<h1 class="kmd-doc__title"><?php echo esc_html( $document->title() ); ?></h1>
 								<a class="kmd-doc__anchor" href="<?php echo esc_url( (string) get_permalink( $document->id() ) ); ?>" aria-label="<?php esc_attr_e( 'Link to this page', 'kmd-docs-pro' ); ?>">
-									<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-link"></use></svg>
+									<?php echo Icon::render( 'link', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 								</a>
 							</div>
 							<?php if ( '' !== $document->excerpt() ) : ?>
@@ -127,7 +126,7 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 <?php echo $search_modal_html; ?>
 
 <button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
-	<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-arrow-up"></use></svg>
+	<?php echo Icon::render( 'arrow-up', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 </button>
 
 <?php wp_footer(); ?>

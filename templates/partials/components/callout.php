@@ -13,6 +13,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 $kmd_icon_map = array(
 	'info'    => 'info',
 	'success' => 'check-circle',
@@ -24,7 +26,16 @@ $kmd_icon_map = array(
 $kmd_icon     = $kmd_icon_map[ $type ] ?? 'info';
 ?>
 <div class="kmd-callout kmd-callout--<?php echo esc_attr( $type ); ?>" role="note" data-kmd-component="callout">
-	<svg class="kmd-callout__icon" width="20" height="20" aria-hidden="true"><use href="#kmd-icon-<?php echo esc_attr( $kmd_icon ); ?>"></use></svg>
+	<?php
+	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; $kmd_icon comes from the fixed self::$kmd_icon_map above, not user input.
+	echo Icon::render(
+		$kmd_icon,
+		array(
+			'class' => 'kmd-callout__icon',
+			'size'  => 20,
+		)
+	);
+	?>
 	<div class="kmd-callout__body">
 		<?php if ( '' !== $title ) : ?>
 			<p class="kmd-callout__title"><?php echo esc_html( $title ); ?></p>

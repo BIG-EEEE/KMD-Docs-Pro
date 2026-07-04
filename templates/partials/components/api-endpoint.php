@@ -12,6 +12,8 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 ?>
 <div class="kmd-api" data-kmd-component="api-endpoint">
 	<div class="kmd-api__row">
@@ -19,7 +21,7 @@ declare(strict_types=1);
 		<code class="kmd-api__path"><?php echo esc_html( $path ); ?></code>
 		<?php if ( '' !== $auth ) : ?>
 			<span class="kmd-api__auth">
-				<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-note"></use></svg>
+				<?php echo Icon::render( 'note', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				<?php echo esc_html( $auth ); ?>
 			</span>
 		<?php endif; ?>

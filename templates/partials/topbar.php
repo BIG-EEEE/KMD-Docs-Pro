@@ -22,6 +22,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 // Filters the extra links shown in the reader top bar.
 // @param list<array{label: string, url: string}> $links Empty by default.
 $kmd_raw_links = (array) apply_filters( 'kmd_docs_pro/header/links', array() );
@@ -36,7 +38,7 @@ $kmd_links     = array_values(
 ?>
 <div class="kmd-topbar" data-kmd-component="topbar">
 	<button type="button" class="kmd-topbar__menu" data-kmd-sidebar-toggle aria-expanded="false" aria-controls="kmd-sidebar" aria-label="<?php esc_attr_e( 'Toggle navigation', 'kmd-docs-pro' ); ?>">
-		<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-menu"></use></svg>
+		<?php echo Icon::render( 'menu', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 	</button>
 
 	<a class="kmd-topbar__brand" href="<?php echo esc_url( $home_url ); ?>">
@@ -50,9 +52,12 @@ $kmd_links     = array_values(
 				<img class="kmd-topbar__logo-image kmd-topbar__logo-image--dark" src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( $site_name ); ?>" />
 			<?php endif; ?>
 		<?php else : ?>
-			<svg width="24" height="24" aria-hidden="true"><use href="#kmd-icon-book"></use></svg>
+			<?php echo Icon::render( 'book', array( 'size' => 24 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		<?php endif; ?>
-		<span><?php echo esc_html( $site_name ); ?></span>
+		<span class="kmd-topbar__brand-text">
+			<span class="kmd-topbar__brand-name"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
+			<span class="kmd-topbar__brand-subtitle"><?php echo esc_html( $site_name ); ?></span>
+		</span>
 	</a>
 
 	<?php if ( $version_selector_enabled && count( $version_options ) > 1 ) : ?>
@@ -62,7 +67,16 @@ $kmd_links     = array_values(
 					<option value="<?php echo esc_attr( $kmd_version_option['slug'] ); ?>" <?php selected( $kmd_version_option['slug'], $current_version_slug ); ?>><?php echo esc_html( $kmd_version_option['label'] ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<svg class="kmd-topbar__version-chevron" width="12" height="12" aria-hidden="true"><use href="#kmd-icon-chevron-down"></use></svg>
+			<?php
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static.
+			echo Icon::render(
+				'chevron-down',
+				array(
+					'class' => 'kmd-topbar__version-chevron',
+					'size'  => 12,
+				)
+			);
+			?>
 		</div>
 	<?php elseif ( '' !== $version ) : ?>
 		<span class="kmd-topbar__version" data-kmd-component="version-label">
@@ -71,7 +85,7 @@ $kmd_links     = array_values(
 	<?php endif; ?>
 
 	<button type="button" class="kmd-topbar__search" data-kmd-search-open>
-		<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-search"></use></svg>
+		<?php echo Icon::render( 'search', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		<span><?php esc_html_e( 'Search documentation…', 'kmd-docs-pro' ); ?></span>
 		<span class="kmd-topbar__search-kbd"><kbd>Ctrl</kbd><kbd>K</kbd></span>
 	</button>
@@ -84,13 +98,13 @@ $kmd_links     = array_values(
 
 	<div class="kmd-theme-toggle" data-kmd-component="theme-toggle" role="group" aria-label="<?php esc_attr_e( 'Color theme', 'kmd-docs-pro' ); ?>">
 		<button type="button" class="kmd-theme-toggle__option" data-kmd-theme-option="light" aria-pressed="false" aria-label="<?php esc_attr_e( 'Light theme', 'kmd-docs-pro' ); ?>">
-			<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-sun"></use></svg>
+			<?php echo Icon::render( 'sun', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		</button>
 		<button type="button" class="kmd-theme-toggle__option" data-kmd-theme-option="dark" aria-pressed="false" aria-label="<?php esc_attr_e( 'Dark theme', 'kmd-docs-pro' ); ?>">
-			<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-moon"></use></svg>
+			<?php echo Icon::render( 'moon', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		</button>
 		<button type="button" class="kmd-theme-toggle__option" data-kmd-theme-option="system" aria-pressed="false" aria-label="<?php esc_attr_e( 'Match system theme', 'kmd-docs-pro' ); ?>">
-			<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-monitor"></use></svg>
+			<?php echo Icon::render( 'monitor', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		</button>
 	</div>
 </div>

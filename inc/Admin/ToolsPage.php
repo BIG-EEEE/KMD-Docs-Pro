@@ -18,7 +18,6 @@ use KMD\DocsPro\Services\Caching\CacheManager;
 use KMD\DocsPro\Services\DemoContentGenerator;
 use KMD\DocsPro\Services\Health;
 use KMD\DocsPro\Services\SearchIndexer;
-use KMD\DocsPro\Support\IconSprite;
 
 /**
  * "Rebuild search index / regenerate demo content / clear caches / export
@@ -58,7 +57,6 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 	private Nonces $nonces;
 
 	public function __construct(
-		IconSprite $sprite,
 		SearchIndexer $indexer,
 		DemoContentGenerator $demo,
 		CacheManager $cache,
@@ -67,8 +65,6 @@ final class ToolsPage extends AbstractAdminPage implements Bootable {
 		Environment $environment,
 		Nonces $nonces
 	) {
-		parent::__construct( $sprite );
-
 		$this->indexer      = $indexer;
 		$this->demo         = $demo;
 		$this->cache        = $cache;

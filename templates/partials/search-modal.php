@@ -19,12 +19,14 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 ?>
 <div class="kmd-search-modal" data-kmd-component="search-modal" data-kmd-search-debounce="<?php echo esc_attr( (string) $debounce_ms ); ?>" data-kmd-search-history="<?php echo esc_attr( $history_enabled ? 'true' : 'false' ); ?>" hidden>
 	<div class="kmd-search-modal__backdrop" data-kmd-search-close></div>
 	<div class="kmd-search-modal__panel" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Search documentation', 'kmd-docs-pro' ); ?>">
 		<div class="kmd-search-modal__field">
-			<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-search"></use></svg>
+			<?php echo Icon::render( 'search', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			<input
 				type="text"
 				class="kmd-search-modal__input"
@@ -51,7 +53,7 @@ declare(strict_types=1);
 				<!-- Populated client-side from localStorage, or with live results once a query is typed. -->
 			</div>
 			<div class="kmd-search-modal__empty" data-kmd-search-empty>
-				<svg width="32" height="32" aria-hidden="true"><use href="#kmd-icon-search"></use></svg>
+				<?php echo Icon::render( 'search', array( 'size' => 32 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				<p class="kmd-search-modal__empty-title"><?php esc_html_e( 'Search documentation', 'kmd-docs-pro' ); ?></p>
 				<p class="kmd-search-modal__empty-body"><?php esc_html_e( 'Start typing to search, or press ↑/↓ to browse recent searches.', 'kmd-docs-pro' ); ?></p>
 			</div>

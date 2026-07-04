@@ -3,14 +3,18 @@
 // concept, so the admin experience always uses the light values).
 
 .kmd-admin {
-	--kmd-color-bg: #ffffff;
-	--kmd-color-surface: #f7f8fa;
-	--kmd-color-border: #e4e7ec;
-	--kmd-color-text: #1a1d23;
-	--kmd-color-text-muted: #5b6472;
+	// M11.3 "premium SaaS" palette — matches frontend/_tokens.scss exactly
+	// (see that file's comments for the full rationale).
+	--kmd-color-bg: #fafbfc;
+	--kmd-color-card: #ffffff;
+	--kmd-color-surface: #f5f7fb;
+	--kmd-color-border: #e5e7eb;
+	--kmd-color-text: #111827;
+	--kmd-color-text-muted: #6b7280;
 	--kmd-color-accent: #2f6bff;
 	--kmd-color-accent-hover: #1f4fd1;
 	--kmd-color-accent-contrast: #ffffff;
+	--kmd-color-accent-wash: color-mix(in srgb, var(--kmd-color-accent) 8%, var(--kmd-color-card));
 
 	// M10: darkened from #12a150/#c77700 for WCAG 1.4.3 4.5:1 text contrast — see the matching note in frontend/_tokens.scss.
 	--kmd-color-success: #0a7a3c;
@@ -29,28 +33,35 @@
 	--kmd-fs-md: 1.125rem;
 	--kmd-fs-lg: 1.25rem;
 	--kmd-fs-xl: 1.5rem;
+	--kmd-fs-2xl: 1.875rem;
+	--kmd-fs-metric: 2.5rem;
 	--kmd-lh-body: 1.6;
 	--kmd-fw-body: 400;
 	--kmd-fw-ui: 500;
 	--kmd-fw-heading: 600;
+	--kmd-fw-emphasis: 700;
 	--kmd-space-1: 0.25rem;
 	--kmd-space-2: 0.5rem;
 	--kmd-space-3: 0.75rem;
 	--kmd-space-4: 1rem;
+	--kmd-space-4-5: 1.25rem;
 	--kmd-space-5: 1.5rem;
 	--kmd-space-6: 2rem;
+	--kmd-space-6-5: 2.5rem;
+	--kmd-space-7: 3rem;
 	--kmd-radius-sm: 4px;
 	--kmd-radius-md: 8px;
 	--kmd-radius-lg: 12px;
 	--kmd-radius-xl: 16px;
+	--kmd-radius-2xl: 18px;
 	--kmd-radius-full: 999px;
-	--kmd-shadow-xs: 0 1px 1px rgb(16 24 40 / 4%);
-	--kmd-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
-	--kmd-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
-	--kmd-shadow-lg: 0 12px 32px rgb(16 24 40 / 12%);
+	--kmd-shadow-xs: 0 1px 2px rgb(16 24 40 / 4%);
+	--kmd-shadow-sm: 0 2px 8px rgb(16 24 40 / 5%);
+	--kmd-shadow-md: 0 8px 30px rgb(16 24 40 / 6%);
+	--kmd-shadow-lg: 0 16px 48px rgb(16 24 40 / 8%);
 	--kmd-duration-micro: 120ms;
-	--kmd-duration-default: 200ms;
-	--kmd-ease: cubic-bezier(0.4, 0, 0.2, 1);
+	--kmd-duration-default: 180ms;
+	--kmd-ease: cubic-bezier(0, 0, 0.2, 1);
 	--kmd-ease-out: cubic-bezier(0, 0, 0.2, 1);
 	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent);
 

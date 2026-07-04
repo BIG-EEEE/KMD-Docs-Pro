@@ -4,15 +4,24 @@
 .kmd-btn {
 	align-items: center;
 	border: 1px solid transparent;
-	border-radius: var(--kmd-radius-md);
+	border-radius: var(--kmd-radius-lg);
 	cursor: pointer;
 	display: inline-flex;
 	font-size: var(--kmd-fs-sm);
 	font-weight: var(--kmd-fw-ui);
 	gap: var(--kmd-space-2);
-	padding: var(--kmd-space-2) var(--kmd-space-4);
+	height: 42px;
+	padding-inline: var(--kmd-space-4);
 	text-decoration: none;
-	transition: background-color var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), color var(--kmd-duration-default) var(--kmd-ease);
+	transition: background-color var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), color var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
+
+	&:hover {
+		transform: translateY(-1px);
+	}
+
+	&:active {
+		transform: translateY(0);
+	}
 }
 
 .kmd-btn--primary {
@@ -27,12 +36,13 @@
 }
 
 .kmd-btn--secondary {
-	background: var(--kmd-color-surface);
+	background: var(--kmd-color-card);
 	border-color: var(--kmd-color-border);
 	color: var(--kmd-color-text);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
+		box-shadow: var(--kmd-shadow-xs);
 		color: var(--kmd-color-accent);
 	}
 }
@@ -49,5 +59,6 @@
 
 .kmd-btn--small {
 	font-size: var(--kmd-fs-xs);
-	padding: var(--kmd-space-1) var(--kmd-space-3);
+	height: 32px;
+	padding-inline: var(--kmd-space-3);
 }

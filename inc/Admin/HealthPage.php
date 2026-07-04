@@ -25,7 +25,7 @@ use KMD\DocsPro\Services\Maintenance\QueryProfiler;
 use KMD\DocsPro\Services\Queue\QueueService;
 use KMD\DocsPro\Services\SearchMaintenanceService;
 use KMD\DocsPro\Services\SettingsService;
-use KMD\DocsPro\Support\IconSprite;
+use KMD\DocsPro\Support\Icon;
 
 /**
  * The full production diagnostics page (ROADMAP.md M6 "System Health",
@@ -74,7 +74,6 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 	private Nonces $nonces;
 
 	public function __construct(
-		IconSprite $sprite,
 		Health $health,
 		Requirements $requirements,
 		Environment $environment,
@@ -87,8 +86,6 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 		QueueService $queue,
 		Nonces $nonces
 	) {
-		parent::__construct( $sprite );
-
 		$this->health             = $health;
 		$this->requirements       = $requirements;
 		$this->environment        = $environment;
@@ -152,30 +149,31 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 		?>
 		<section class="kmd-card">
 			<h2><?php esc_html_e( 'Checks', 'kmd-docs-pro' ); ?></h2>
-			<table class="kmd-table">
-				<thead>
-					<tr>
-						<th scope="col"><?php esc_html_e( 'Status', 'kmd-docs-pro' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Check', 'kmd-docs-pro' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Details', 'kmd-docs-pro' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach ( $this->health->run() as $result ) : ?>
-						<tr>
-							<td><span class="kmd-badge kmd-badge--<?php echo esc_attr( Health::GOOD === $result['status'] ? 'success' : ( Health::CRITICAL === $result['status'] ? 'danger' : 'warning' ) ); ?>"><?php echo esc_html( ucfirst( $result['status'] ) ); ?></span></td>
-							<td><?php echo esc_html( $result['label'] ); ?></td>
-							<td><?php echo esc_html( $result['description'] ); ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
+			<div class="kmd-health-grid">
+				<?php foreach ( $this->health->run() as $result ) : ?>
+					<?php
+					$status_class = Health::GOOD === $result['status'] ? 'success' : ( Health::CRITICAL === $result['status'] ? 'danger' : 'warning' );
+					$status_icon  = Health::GOOD === $result['status'] ? 'check-circle' : ( Health::CRITICAL === $result['status'] ? 'alert-octagon' : 'alert-triangle' );
+					?>
+					<div class="kmd-health-status kmd-health-status--<?php echo esc_attr( $status_class ); ?>">
+						<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() builds its own escaped attributes; $status_icon is one of three fixed literals above, not user input. ?>
+						<?php echo Icon::render( $status_icon, array( 'class' => 'kmd-health-status__icon', 'size' => 28 ) ); ?>
+						<div class="kmd-health-status__body">
+							<div class="kmd-health-status__row">
+								<p class="kmd-health-status__label"><?php echo esc_html( $result['label'] ); ?></p>
+								<span class="kmd-badge kmd-badge--<?php echo esc_attr( $status_class ); ?>"><?php echo esc_html( ucfirst( $result['status'] ) ); ?></span>
+							</div>
+							<p class="kmd-health-status__description"><?php echo esc_html( $result['description'] ); ?></p>
+						</div>
+					</div>
+				<?php endforeach; ?>
+			</div>
 		</section>
 		<?php
 	}
 
 	private function render_cache(): void {
-		$stats = $this->cache->stats();
+		$stats      = $this->cache->stats();
 		$persistent = wp_using_ext_object_cache();
 		?>
 		<section class="kmd-card">
@@ -263,7 +261,7 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 	}
 
 	private function render_rendering(): void {
-		$summary = $this->profiler->summary();
+		$summary      = $this->profiler->summary();
 		$render_stats = $this->cache->stats()[ CacheKeys::POOL_RENDER ] ?? array(
 			'hits'          => 0,
 			'misses'        => 0,
@@ -368,21 +366,21 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 	private function render_environment(): void {
 		global $wp_version;
 
-		$next_queue_tick = wp_next_scheduled( QueueProvider::CRON_HOOK );
+		$next_queue_tick  = wp_next_scheduled( QueueProvider::CRON_HOOK );
 		$next_maintenance = wp_next_scheduled( MaintenanceProvider::CRON_HOOK );
 
 		$rows = array(
-			__( 'Plugin version', 'kmd-docs-pro' )       => KMD_DOCS_PRO_VERSION,
+			__( 'Plugin version', 'kmd-docs-pro' )         => KMD_DOCS_PRO_VERSION,
 			__( 'Database schema version', 'kmd-docs-pro' ) => (string) KMD_DOCS_PRO_DB_VERSION,
-			__( 'PHP version', 'kmd-docs-pro' )          => PHP_VERSION,
-			__( 'WordPress version', 'kmd-docs-pro' )    => is_string( $wp_version ) ? $wp_version : get_bloginfo( 'version' ),
-			__( 'Memory limit', 'kmd-docs-pro' )         => (string) ini_get( 'memory_limit' ),
-			__( 'Max execution time', 'kmd-docs-pro' )   => (string) ini_get( 'max_execution_time' ) . 's',
-			__( 'Environment', 'kmd-docs-pro' )          => ucfirst( $this->environment->name() ),
-			__( 'Debug mode', 'kmd-docs-pro' )           => $this->environment->is_debug() ? __( 'On', 'kmd-docs-pro' ) : __( 'Off', 'kmd-docs-pro' ),
-			__( 'Minimum PHP required', 'kmd-docs-pro' ) => $this->requirements->min_php(),
+			__( 'PHP version', 'kmd-docs-pro' )            => PHP_VERSION,
+			__( 'WordPress version', 'kmd-docs-pro' )      => is_string( $wp_version ) ? $wp_version : get_bloginfo( 'version' ),
+			__( 'Memory limit', 'kmd-docs-pro' )           => (string) ini_get( 'memory_limit' ),
+			__( 'Max execution time', 'kmd-docs-pro' )     => (string) ini_get( 'max_execution_time' ) . 's',
+			__( 'Environment', 'kmd-docs-pro' )            => ucfirst( $this->environment->name() ),
+			__( 'Debug mode', 'kmd-docs-pro' )             => $this->environment->is_debug() ? __( 'On', 'kmd-docs-pro' ) : __( 'Off', 'kmd-docs-pro' ),
+			__( 'Minimum PHP required', 'kmd-docs-pro' )   => $this->requirements->min_php(),
 			__( 'Minimum WordPress required', 'kmd-docs-pro' ) => $this->requirements->min_wp(),
-			__( 'OPcache', 'kmd-docs-pro' )               => function_exists( 'opcache_get_status' ) && ini_get( 'opcache.enable' ) ? __( 'Enabled', 'kmd-docs-pro' ) : __( 'Disabled', 'kmd-docs-pro' ),
+			__( 'OPcache', 'kmd-docs-pro' )                => function_exists( 'opcache_get_status' ) && ini_get( 'opcache.enable' ) ? __( 'Enabled', 'kmd-docs-pro' ) : __( 'Disabled', 'kmd-docs-pro' ),
 			__( 'Persistent object cache', 'kmd-docs-pro' ) => wp_using_ext_object_cache() ? __( 'Yes', 'kmd-docs-pro' ) : __( 'No', 'kmd-docs-pro' ),
 			__( 'WP-Cron', 'kmd-docs-pro' )                => ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) ? __( 'Disabled (DISABLE_WP_CRON)', 'kmd-docs-pro' ) : __( 'Enabled', 'kmd-docs-pro' ),
 			__( 'Next job queue tick', 'kmd-docs-pro' )    => false !== $next_queue_tick ? gmdate( 'Y-m-d H:i:s', $next_queue_tick ) . ' UTC' : __( 'Not scheduled', 'kmd-docs-pro' ),

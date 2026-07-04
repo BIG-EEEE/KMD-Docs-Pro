@@ -6,13 +6,30 @@
 	color: var(--kmd-color-text);
 	display: flex;
 	flex-shrink: 0;
-	font-size: var(--kmd-fs-md);
-	font-weight: var(--kmd-fw-heading);
 	gap: var(--kmd-space-2);
 
 	&:hover {
 		color: var(--kmd-color-accent);
 	}
+}
+
+.kmd-topbar__brand-text {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.2;
+}
+
+.kmd-topbar__brand-name {
+	font-size: var(--kmd-fs-md);
+	font-weight: var(--kmd-fw-heading);
+}
+
+.kmd-topbar__brand-subtitle {
+	color: var(--kmd-color-text-muted);
+	font-size: 0.6875rem;
+	font-weight: var(--kmd-fw-ui);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
 }
 
 // Branding "Logo"/"Dark-mode logo" settings (M6) — the light-mode image is
@@ -86,16 +103,17 @@
 	align-items: center;
 	background: var(--kmd-color-surface);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-md);
+	border-radius: 14px;
 	color: var(--kmd-color-text-muted);
 	display: flex;
 	flex: 1;
 	font-size: var(--kmd-fs-sm);
 	gap: var(--kmd-space-2);
+	height: 44px;
 	margin-inline-end: auto;
 	max-width: 480px;
-	padding: var(--kmd-space-2) var(--kmd-space-3);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease);
+	padding-inline: var(--kmd-space-4);
+	transition: background-color var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease);
 
 	span:nth-child(2) {
 		flex: 1;
@@ -103,7 +121,9 @@
 	}
 
 	&:hover {
-		border-color: var(--kmd-color-accent);
+		background: var(--kmd-color-card);
+		border-color: color-mix(in srgb, var(--kmd-color-accent) 40%, var(--kmd-color-border));
+		box-shadow: 0 0 0 4px var(--kmd-color-accent-wash);
 	}
 }
 
@@ -113,7 +133,7 @@
 	gap: 2px;
 
 	kbd {
-		background: var(--kmd-color-bg);
+		background: var(--kmd-color-card);
 		border: 1px solid var(--kmd-color-border);
 		border-radius: var(--kmd-radius-sm);
 		font-family: var(--kmd-font-code);
@@ -172,7 +192,7 @@
 	}
 
 	&[aria-pressed="true"] {
-		background: var(--kmd-color-bg);
+		background: var(--kmd-color-card);
 		box-shadow: var(--kmd-shadow-sm);
 		color: var(--kmd-color-accent);
 	}
@@ -185,7 +205,7 @@
 		display: none;
 	}
 
-	.kmd-topbar__brand span {
+	.kmd-topbar__brand-text {
 		display: none;
 	}
 }

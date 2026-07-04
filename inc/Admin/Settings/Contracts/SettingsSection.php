@@ -45,7 +45,7 @@ interface SettingsSection {
 	public function label(): string;
 
 	/**
-	 * Sprite icon id (without the `kmd-icon-` prefix) shown next to the tab label.
+	 * Icon name ({@see \KMD\DocsPro\Support\Icon}) shown next to the tab label.
 	 */
 	public function icon(): string;
 

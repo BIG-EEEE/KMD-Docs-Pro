@@ -17,6 +17,8 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 ?>
 <div class="kmd-compare" data-kmd-component="image-compare" role="group" aria-label="<?php echo esc_attr( sprintf( /* translators: 1: "before" label, 2: "after" label. */ __( '%1$s / %2$s image comparison', 'kmd-docs-pro' ), $before_label, $after_label ) ); ?>">
 	<div class="kmd-compare__frame">
@@ -33,7 +35,7 @@ declare(strict_types=1);
 			aria-valuemax="100"
 			aria-valuenow="50"
 		>
-			<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-split"></use></svg>
+			<?php echo Icon::render( 'split', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		</button>
 	</div>
 	<div class="kmd-compare__labels">

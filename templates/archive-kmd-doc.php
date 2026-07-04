@@ -7,7 +7,6 @@
  * @var list<\KMD\DocsPro\Models\Document>                                          $popular          Popular/featured documents.
  * @var list<\KMD\DocsPro\Models\Document>                                          $recently_updated Recently updated documents.
  * @var string                                                                       $site_name        Site/brand name.
- * @var string                                                                       $icon_sprite      Inline SVG sprite markup.
  * @var string                                                                       $theme_bootstrap_script FOUC-prevention inline script.
  * @var string                                                                       $theme_inline_style     `:root` custom-property overrides.
  * @var string                                                                       $theme_density          `data-kmd-density` value (Appearance spacing preset).
@@ -25,6 +24,7 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
 use KMD\DocsPro\Support\IconHelper;
 ?>
 <!DOCTYPE html>
@@ -50,8 +50,6 @@ use KMD\DocsPro\Support\IconHelper;
 </head>
 <body <?php body_class( 'kmd-reader' ); ?>>
 <?php wp_body_open(); ?>
-<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inlined from the plugin's own bundled assets/icons/sprite.svg, never user input. ?>
-<?php echo $icon_sprite; ?>
 <a class="kmd-skip-link" href="#kmd-main"><?php esc_html_e( 'Skip to content', 'kmd-docs-pro' ); ?></a>
 
 <div class="kmd-shell">
@@ -72,18 +70,18 @@ use KMD\DocsPro\Support\IconHelper;
 
 				<?php if ( $continue_reading_enabled ) : ?>
 					<div class="kmd-continue-reading" data-kmd-component="continue-reading" hidden>
-						<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-clock"></use></svg>
+						<?php echo Icon::render( 'clock', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 						<span class="kmd-continue-reading__label"><?php esc_html_e( 'Continue reading', 'kmd-docs-pro' ); ?></span>
 						<a class="kmd-continue-reading__link" href="" data-kmd-continue-reading-link>
 							<span data-kmd-continue-reading-title></span>
-							<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-arrow-right"></use></svg>
+							<?php echo Icon::render( 'arrow-right', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 						</a>
 					</div>
 				<?php endif; ?>
 
 				<?php if ( array() === $tree ) : ?>
 					<div class="kmd-empty-state" data-kmd-component="empty-state">
-						<svg width="48" height="48" aria-hidden="true"><use href="#kmd-icon-book"></use></svg>
+						<?php echo Icon::render( 'book', array( 'size' => 48 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 						<p class="kmd-empty-state__title"><?php esc_html_e( 'No documentation yet', 'kmd-docs-pro' ); ?></p>
 						<p class="kmd-empty-state__body"><?php esc_html_e( 'Once documents are published, they will appear here as browsable sections.', 'kmd-docs-pro' ); ?></p>
 					</div>
@@ -102,7 +100,16 @@ use KMD\DocsPro\Support\IconHelper;
 									<?php if ( '' !== $kmd_doc->excerpt() ) : ?>
 										<div class="kmd-card__content"><?php echo esc_html( $kmd_doc->excerpt() ); ?></div>
 									<?php endif; ?>
-									<svg class="kmd-card__arrow" width="16" height="16" aria-hidden="true"><use href="#kmd-icon-arrow-right"></use></svg>
+									<?php
+									// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static.
+									echo Icon::render(
+										'arrow-right',
+										array(
+											'class' => 'kmd-card__arrow',
+											'size'  => 16,
+										)
+									);
+									?>
 								</a>
 							<?php endforeach; ?>
 						</div>
@@ -137,7 +144,7 @@ use KMD\DocsPro\Support\IconHelper;
 </div>
 
 <button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
-	<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-arrow-up"></use></svg>
+	<?php echo Icon::render( 'arrow-up', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 </button>
 
 <?php wp_footer(); ?>

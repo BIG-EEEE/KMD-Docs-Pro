@@ -13,7 +13,6 @@ use KMD\DocsPro\Core\Contracts\Bootable;
 use KMD\DocsPro\Security\Capabilities;
 use KMD\DocsPro\Security\Nonces;
 use KMD\DocsPro\Services\RedirectService;
-use KMD\DocsPro\Support\IconSprite;
 use WP_Error;
 
 /**
@@ -40,9 +39,7 @@ final class RedirectManagerPage extends AbstractAdminPage implements Bootable {
 
 	private Nonces $nonces;
 
-	public function __construct( IconSprite $sprite, RedirectService $redirects, Nonces $nonces ) {
-		parent::__construct( $sprite );
-
+	public function __construct( RedirectService $redirects, Nonces $nonces ) {
 		$this->redirects = $redirects;
 		$this->nonces    = $nonces;
 	}

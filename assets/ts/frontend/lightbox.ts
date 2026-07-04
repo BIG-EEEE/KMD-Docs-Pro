@@ -11,6 +11,8 @@
  * only ever moves within the same gallery.
  */
 
+import { iconMarkup } from '../shared/icons';
+
 import { qs, qsa, t, trapFocus } from './dom';
 
 interface LightboxItem {
@@ -60,19 +62,19 @@ function build(): HTMLDivElement {
 			<figcaption class="kmd-lightbox__caption"></figcaption>
 		</figure>
 		<button type="button" class="kmd-lightbox__nav kmd-lightbox__nav--prev" aria-label="${ t( 'lightboxPrevious', 'Previous image' ) }">
-			<svg width="20" height="20"><use href="#kmd-icon-chevron-left"></use></svg>
+			${ iconMarkup( 'chevron-left', { size: 20 } ) }
 		</button>
 		<button type="button" class="kmd-lightbox__nav kmd-lightbox__nav--next" aria-label="${ t( 'lightboxNext', 'Next image' ) }">
-			<svg width="20" height="20"><use href="#kmd-icon-chevron-right"></use></svg>
+			${ iconMarkup( 'chevron-right', { size: 20 } ) }
 		</button>
 		<button type="button" class="kmd-lightbox__zoom" aria-label="${ t( 'lightboxToggleZoom', 'Toggle zoom' ) }">
-			<svg width="20" height="20"><use href="#kmd-icon-zoom-in"></use></svg>
+			${ iconMarkup( 'zoom-in', { size: 20 } ) }
 		</button>
 		<button type="button" class="kmd-lightbox__fullscreen" aria-label="${ t( 'lightboxToggleFullscreen', 'Toggle fullscreen' ) }">
-			<svg width="20" height="20"><use href="#kmd-icon-expand"></use></svg>
+			${ iconMarkup( 'expand', { size: 20 } ) }
 		</button>
 		<button type="button" class="kmd-lightbox__close" aria-label="${ t( 'lightboxClose', 'Close' ) }">
-			<svg width="20" height="20"><use href="#kmd-icon-x"></use></svg>
+			${ iconMarkup( 'x', { size: 20 } ) }
 		</button>
 		<div class="kmd-lightbox__thumbs"></div>
 	`;

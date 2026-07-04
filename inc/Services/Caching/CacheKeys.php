@@ -38,7 +38,6 @@ final class CacheKeys {
 	public const POOL_NAV_TREE       = 'nav_tree';
 	public const POOL_SEARCH_RESULTS = 'search_results';
 	public const POOL_RELATED        = 'related';
-	public const POOL_ICON_SPRITE    = 'icon_sprite';
 	public const POOL_RENDER         = 'render';
 
 	/**
@@ -52,7 +51,6 @@ final class CacheKeys {
 		self::POOL_NAV_TREE,
 		self::POOL_SEARCH_RESULTS,
 		self::POOL_RELATED,
-		self::POOL_ICON_SPRITE,
 		self::POOL_RENDER,
 	);
 

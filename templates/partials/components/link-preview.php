@@ -12,6 +12,8 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 ?>
 <a class="kmd-link-preview" href="<?php echo esc_url( $url ); ?>" data-kmd-component="link-preview" target="_blank" rel="noopener noreferrer">
 	<span class="kmd-link-preview__body">
@@ -22,7 +24,7 @@ declare(strict_types=1);
 			<span class="kmd-link-preview__description"><?php echo esc_html( $description ); ?></span>
 		<?php endif; ?>
 		<span class="kmd-link-preview__site">
-			<svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-external-link"></use></svg>
+			<?php echo Icon::render( 'external-link', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			<?php echo esc_html( $site ); ?>
 		</span>
 	</span>

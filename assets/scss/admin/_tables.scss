@@ -11,7 +11,7 @@
 	td {
 		border-bottom: 1px solid var(--kmd-color-border);
 		font-size: var(--kmd-fs-sm);
-		padding: var(--kmd-space-3) var(--kmd-space-2);
+		padding: var(--kmd-space-4);
 		text-align: left;
 	}
 
@@ -27,6 +27,14 @@
 		color: var(--kmd-color-text-muted);
 		font-weight: var(--kmd-fw-ui);
 		width: 40%;
+	}
+
+	tbody tr {
+		transition: background-color var(--kmd-duration-micro) var(--kmd-ease);
+	}
+
+	tbody tr:hover {
+		background: var(--kmd-color-surface);
 	}
 
 	tbody tr:last-child th,

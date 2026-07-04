@@ -18,7 +18,6 @@ use KMD\DocsPro\Services\Analytics;
 use KMD\DocsPro\Services\DocumentService;
 use KMD\DocsPro\Services\Health;
 use KMD\DocsPro\Services\SearchService;
-use KMD\DocsPro\Support\IconSprite;
 
 /**
  * "KMD Docs Pro" top-level Dashboard (ROADMAP.md M6): welcome panel, quick
@@ -44,7 +43,6 @@ final class DashboardPage extends AbstractAdminPage {
 	private Environment $environment;
 
 	public function __construct(
-		IconSprite $sprite,
 		DocumentService $documents,
 		CategoryRepository $categories,
 		DocVersionRepository $versions,
@@ -53,8 +51,6 @@ final class DashboardPage extends AbstractAdminPage {
 		Analytics $analytics,
 		Environment $environment
 	) {
-		parent::__construct( $sprite );
-
 		$this->documents   = $documents;
 		$this->categories  = $categories;
 		$this->versions    = $versions;

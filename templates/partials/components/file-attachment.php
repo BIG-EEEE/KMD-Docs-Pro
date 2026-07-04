@@ -21,6 +21,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 $meta_parts = array_filter( array( $type, $size ) );
 
 if ( '' !== $version ) {
@@ -49,7 +51,16 @@ if ( '' !== $updated ) {
 ?>
 <div class="kmd-file kmd-file--<?php echo esc_attr( $layout ); ?>" data-kmd-component="file-attachment">
 	<div class="kmd-file__row">
-		<svg class="kmd-file__icon" width="24" height="24" aria-hidden="true"><use href="#kmd-icon-<?php echo esc_attr( $is_pdf ? 'pdf' : 'file-text' ); ?>"></use></svg>
+		<?php
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the name is one of two fixed literals.
+		echo Icon::render(
+			$is_pdf ? 'pdf' : 'file-text',
+			array(
+				'class' => 'kmd-file__icon',
+				'size'  => 24,
+			)
+		);
+		?>
 		<span class="kmd-file__body">
 			<span class="kmd-file__label"><?php echo esc_html( '' !== $label ? $label : $url ); ?></span>
 			<?php if ( '' !== $description ) : ?>
@@ -62,11 +73,11 @@ if ( '' !== $updated ) {
 		<span class="kmd-file__actions">
 			<?php if ( $is_pdf ) : ?>
 				<a class="kmd-file__action" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Open PDF in a new tab', 'kmd-docs-pro' ); ?>">
-					<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-expand"></use></svg>
+					<?php echo Icon::render( 'expand', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				</a>
 			<?php endif; ?>
 			<a class="kmd-file__action" href="<?php echo esc_url( $url ); ?>" download aria-label="<?php esc_attr_e( 'Download file', 'kmd-docs-pro' ); ?>">
-				<svg width="18" height="18" aria-hidden="true"><use href="#kmd-icon-download"></use></svg>
+				<?php echo Icon::render( 'download', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			</a>
 		</span>
 	</div>

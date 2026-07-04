@@ -27,9 +27,9 @@
 	border-bottom: 1px solid var(--kmd-color-border);
 	display: flex;
 	flex-shrink: 0;
-	gap: var(--kmd-space-4);
+	gap: var(--kmd-space-5);
 	height: var(--kmd-topbar-height);
-	padding-inline: var(--kmd-space-5);
+	padding-inline: var(--kmd-space-6);
 	position: sticky;
 	top: 0;
 	z-index: 20;
@@ -119,6 +119,7 @@
 .kmd-shell__content {
 	display: grid;
 	flex: 1;
+	gap: var(--kmd-gutter);
 	grid-template-columns: minmax(0, 1fr) var(--kmd-toc-width);
 	min-width: 0;
 }
@@ -149,7 +150,7 @@
 	max-height: calc(100vh - var(--kmd-topbar-height));
 	overflow-y: auto;
 	padding-block: var(--kmd-space-6);
-	padding-inline: 0 var(--kmd-space-5);
+	padding-inline-end: var(--kmd-space-4);
 	position: sticky;
 	top: var(--kmd-topbar-height);
 }

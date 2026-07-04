@@ -25,6 +25,7 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
 use KMD\DocsPro\Support\IconHelper;
 
 $kmd_home_host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
@@ -62,7 +63,7 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 
 		if ( $has_children ) {
 			$html .= sprintf(
-				'<button type="button" class="kmd-sidebar__toggle" aria-expanded="%s" aria-controls="kmd-sidebar-group-%d" aria-label="%s"><svg width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-right"></use></svg></button>',
+				'<button type="button" class="kmd-sidebar__toggle" aria-expanded="%s" aria-controls="kmd-sidebar-group-%d" aria-label="%s">%s</button>',
 				$expanded ? 'true' : 'false',
 				$node_id,
 				esc_attr(
@@ -71,7 +72,8 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 						__( 'Toggle %s section', 'kmd-docs-pro' ),
 						$node['label']
 					)
-				)
+				),
+				Icon::render( 'chevron-right', array( 'size' => 14 ) )
 			);
 		}
 
@@ -121,7 +123,7 @@ while ( $kmd_cursor > 0 ) {
 ?>
 <aside class="kmd-sidebar<?php echo $sticky ? '' : ' kmd-sidebar--static'; ?>" id="kmd-sidebar" data-kmd-component="sidebar">
 	<button type="button" class="kmd-sidebar__close" data-kmd-sidebar-close aria-label="<?php esc_attr_e( 'Close navigation', 'kmd-docs-pro' ); ?>">
-		<svg width="20" height="20" aria-hidden="true"><use href="#kmd-icon-x"></use></svg>
+		<?php echo Icon::render( 'x', array( 'size' => 20 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 	</button>
 	<nav class="kmd-sidebar__nav" aria-label="<?php esc_attr_e( 'Documentation', 'kmd-docs-pro' ); ?>">
 		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built entirely from esc_html()/esc_attr()/esc_url()'d values above. ?>

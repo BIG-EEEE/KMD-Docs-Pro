@@ -8,9 +8,11 @@
  * pass over every table on every render.
  */
 
+import { iconMarkup, type IconName } from '../shared/icons';
+
 import { qsa, t } from './dom';
 
-const BOOLEAN_CELL_ICONS: Record<string, { icon: string; variant: 'true' | 'false' }> = {
+const BOOLEAN_CELL_ICONS: Record<string, { icon: IconName; variant: 'true' | 'false' }> = {
 	true: { icon: 'check-circle', variant: 'true' },
 	yes: { icon: 'check-circle', variant: 'true' },
 	'✓': { icon: 'check-circle', variant: 'true' },
@@ -37,7 +39,7 @@ function enhanceBooleanCells( table: HTMLTableElement ): void {
 		const label = 'true' === match.variant ? t( 'tableBoolYes', 'Yes' ) : t( 'tableBoolNo', 'No' );
 
 		cell.dataset.kmdBoolEnhanced = 'true';
-		cell.innerHTML = `<span class="kmd-table-bool kmd-table-bool--${ match.variant }"><svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-${ match.icon }"></use></svg><span class="kmd-visually-hidden">${ label }</span></span>`;
+		cell.innerHTML = `<span class="kmd-table-bool kmd-table-bool--${ match.variant }">${ iconMarkup( match.icon, { size: 16 } ) }<span class="kmd-visually-hidden">${ label }</span></span>`;
 	} );
 }
 

@@ -9,6 +9,8 @@
  * the client-side complement for everyone else).
  */
 
+import { createIconElement } from '../shared/icons';
+
 import { qs, qsa, t, trapFocus } from './dom';
 
 interface SearchHit {
@@ -206,14 +208,7 @@ export function initSearch(): void {
 			button.className = 'kmd-search-result';
 			button.setAttribute( 'role', 'option' );
 
-			const icon = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
-			icon.setAttribute( 'width', '16' );
-			icon.setAttribute( 'height', '16' );
-			icon.setAttribute( 'aria-hidden', 'true' );
-			const use = document.createElementNS( 'http://www.w3.org/2000/svg', 'use' );
-			use.setAttribute( 'href', '#kmd-icon-clock' );
-			icon.appendChild( use );
-			button.appendChild( icon );
+			button.appendChild( createIconElement( 'clock', { size: 16 } ) );
 
 			const termLabel = document.createElement( 'span' );
 			termLabel.textContent = term;
@@ -293,14 +288,7 @@ export function initSearch(): void {
 		link.className = 'kmd-search-result kmd-search-result--doc';
 		link.setAttribute( 'role', 'option' );
 
-		const icon = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
-		icon.setAttribute( 'width', '16' );
-		icon.setAttribute( 'height', '16' );
-		icon.setAttribute( 'aria-hidden', 'true' );
-		const use = document.createElementNS( 'http://www.w3.org/2000/svg', 'use' );
-		use.setAttribute( 'href', '#kmd-icon-file-text' );
-		icon.appendChild( use );
-		link.appendChild( icon );
+		link.appendChild( createIconElement( 'file-text', { size: 16 } ) );
 
 		const content = document.createElement( 'span' );
 		content.className = 'kmd-search-result__content';

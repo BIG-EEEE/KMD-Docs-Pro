@@ -14,13 +14,15 @@
  */
 
 declare(strict_types=1);
+
+use KMD\DocsPro\Support\Icon;
 ?>
 <a class="kmd-asset-grid__item" href="<?php echo esc_url( $url ); ?>" data-kmd-component="asset-grid-item" download>
 	<span class="kmd-asset-grid__thumb">
 		<?php if ( $is_image && null !== $thumb ) : ?>
 			<img src="<?php echo esc_url( $thumb['src'] ); ?>" alt="<?php echo esc_attr( $thumb['alt'] ); ?>" loading="lazy" decoding="async" />
 		<?php else : ?>
-			<svg width="28" height="28" aria-hidden="true"><use href="#kmd-icon-file-text"></use></svg>
+			<?php echo Icon::render( 'file-text', array( 'size' => 28 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 		<?php endif; ?>
 	</span>
 	<span class="kmd-asset-grid__body">

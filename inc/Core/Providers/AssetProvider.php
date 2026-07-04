@@ -12,7 +12,6 @@ namespace KMD\DocsPro\Core\Providers;
 use KMD\DocsPro\Core\Container;
 use KMD\DocsPro\Services\AssetService;
 use KMD\DocsPro\Support\Filesystem;
-use KMD\DocsPro\Support\IconSprite;
 use KMD\DocsPro\Support\Paths;
 use KMD\DocsPro\Support\Urls;
 
@@ -39,8 +38,6 @@ final class AssetProvider extends AbstractServiceProvider {
 				KMD_DOCS_PRO_VERSION
 			)
 		);
-
-		$container->singleton( IconSprite::class );
 	}
 
 	/**

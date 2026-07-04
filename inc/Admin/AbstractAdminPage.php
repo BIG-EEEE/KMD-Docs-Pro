@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Admin;
 
-use KMD\DocsPro\Support\IconSprite;
+use KMD\DocsPro\Support\Icon;
 
 /**
- * Shared chrome for the four M6 admin pages (Dashboard, Settings, Tools,
- * System Health): the icon sprite inlined once, a consistent page header,
- * and small escaping helpers — so a new admin page in a future milestone
- * only has to implement {@see self::render_body()}, not rebuild the shell.
+ * Shared chrome for the M6 admin pages (Dashboard, Settings, Tools, System
+ * Health, and beyond): a consistent page header and small icon/escaping
+ * helpers — so a new admin page in a future milestone only has to implement
+ * {@see self::render_body()}, not rebuild the shell.
  *
  * A plain base class rather than a `Bootable`/hook-registering one — page
  * classes render on demand (WordPress calls the callback passed to
@@ -24,19 +24,11 @@ use KMD\DocsPro\Support\IconSprite;
  */
 abstract class AbstractAdminPage {
 
-	protected IconSprite $sprite;
-
-	public function __construct( IconSprite $sprite ) {
-		$this->sprite = $sprite;
-	}
-
 	/**
 	 * `add_submenu_page()`/`add_menu_page()` render callback.
 	 */
 	final public function render(): void {
 		echo '<div class="wrap kmd-admin">';
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inlined from the plugin's own bundled assets/icons/sprite.svg (Support\IconSprite), never user input.
-		echo $this->sprite->inline();
 
 		$this->render_body();
 
@@ -63,13 +55,9 @@ abstract class AbstractAdminPage {
 	}
 
 	/**
-	 * Inline `<svg><use></use></svg>` markup referencing one sprite symbol.
+	 * Inline `<svg>` markup for one icon.
 	 */
 	protected function icon( string $name, int $size = 16 ): string {
-		return sprintf(
-			'<svg class="kmd-icon" width="%1$d" height="%1$d" aria-hidden="true"><use href="#kmd-icon-%2$s"></use></svg>',
-			$size,
-			esc_attr( $name )
-		);
+		return Icon::render( $name, array( 'size' => $size ) );
 	}
 }

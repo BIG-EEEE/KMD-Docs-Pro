@@ -21,6 +21,7 @@ use KMD\DocsPro\Security\Nonces;
 use KMD\DocsPro\Services\CategoryService;
 use KMD\DocsPro\Services\DocumentService;
 use KMD\DocsPro\Services\SettingsService;
+use KMD\DocsPro\Support\Icon;
 use WP_Error;
 
 /**
@@ -118,7 +119,7 @@ final class ImportExportTool implements Bootable {
 				<h3><?php esc_html_e( 'Export', 'kmd-docs-pro' ); ?></h3>
 				<p><?php esc_html_e( 'Download a JSON file containing your settings, categories, documents, and version history.', 'kmd-docs-pro' ); ?></p>
 				<a class="kmd-btn kmd-btn--primary" href="<?php echo esc_url( $export_url ); ?>">
-					<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-download"></use></svg>
+					<?php echo Icon::render( 'download', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 					<?php esc_html_e( 'Download Export', 'kmd-docs-pro' ); ?>
 				</a>
 			</div>
@@ -139,7 +140,7 @@ final class ImportExportTool implements Bootable {
 						<label><input type="checkbox" name="import_versions" value="1" /> <?php esc_html_e( 'Import version history', 'kmd-docs-pro' ); ?></label>
 					</p>
 					<button type="submit" class="kmd-btn kmd-btn--secondary">
-						<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-upload"></use></svg>
+						<?php echo Icon::render( 'upload', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 						<?php esc_html_e( 'Import', 'kmd-docs-pro' ); ?>
 					</button>
 				</form>

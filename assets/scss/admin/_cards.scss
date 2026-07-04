@@ -3,10 +3,10 @@
 // Panels").
 
 .kmd-card {
-	background: var(--kmd-color-bg);
+	background: var(--kmd-color-card);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-lg);
-	box-shadow: var(--kmd-shadow-sm);
+	border-radius: var(--kmd-radius-2xl);
+	box-shadow: var(--kmd-shadow-xs);
 	padding: var(--kmd-space-5);
 
 	h2,
@@ -37,7 +37,7 @@
 }
 
 .kmd-card--welcome {
-	background: color-mix(in srgb, var(--kmd-color-accent) 6%, var(--kmd-color-bg));
+	background: var(--kmd-color-accent-wash);
 	border-color: color-mix(in srgb, var(--kmd-color-accent) 25%, var(--kmd-color-border));
 	margin-bottom: var(--kmd-space-5);
 
@@ -72,8 +72,10 @@
 }
 
 .kmd-stat-list__value {
-	font-size: var(--kmd-fs-lg);
-	font-weight: var(--kmd-fw-heading);
+	font-size: var(--kmd-fs-metric);
+	font-weight: var(--kmd-fw-emphasis);
+	letter-spacing: var(--kmd-ls-tight);
+	line-height: 1.1;
 }
 
 .kmd-mini-list {
@@ -108,4 +110,55 @@
 	color: var(--kmd-color-text-muted);
 	font-variant-numeric: tabular-nums;
 	font-weight: var(--kmd-fw-ui);
+}
+
+// ---- Health status cards (System Health "Checks") -----------------------
+
+.kmd-health-grid {
+	display: grid;
+	gap: var(--kmd-space-4);
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.kmd-health-status {
+	align-items: flex-start;
+	background: var(--kmd-color-surface);
+	border-radius: var(--kmd-radius-lg);
+	display: flex;
+	gap: var(--kmd-space-3);
+	padding: var(--kmd-space-4);
+
+	&__icon {
+		flex-shrink: 0;
+	}
+
+	&__row {
+		align-items: center;
+		display: flex;
+		gap: var(--kmd-space-2);
+		justify-content: space-between;
+	}
+
+	&__label {
+		font-weight: var(--kmd-fw-heading);
+		margin: 0;
+	}
+
+	&__description {
+		color: var(--kmd-color-text-muted);
+		font-size: var(--kmd-fs-sm);
+		margin: var(--kmd-space-1) 0 0;
+	}
+
+	&--success .kmd-health-status__icon {
+		color: var(--kmd-color-success);
+	}
+
+	&--warning .kmd-health-status__icon {
+		color: var(--kmd-color-warning);
+	}
+
+	&--danger .kmd-health-status__icon {
+		color: var(--kmd-color-danger);
+	}
 }

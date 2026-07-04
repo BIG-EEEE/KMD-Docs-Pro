@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
 use KMD\DocsPro\Support\IconHelper;
 
 $kmd_tag       = '' !== $url ? 'a' : 'div';
@@ -34,6 +35,15 @@ $kmd_link_attr = '' !== $url ? ' href="' . esc_url( $url ) . '"' : '';
 		</div>
 	<?php endif; ?>
 	<?php if ( '' !== $url ) : ?>
-		<svg class="kmd-card__arrow" width="16" height="16" aria-hidden="true"><use href="#kmd-icon-arrow-right"></use></svg>
+		<?php
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static.
+		echo Icon::render(
+			'arrow-right',
+			array(
+				'class' => 'kmd-card__arrow',
+				'size'  => 16,
+			)
+		);
+		?>
 	<?php endif; ?>
 </<?php echo esc_html( $kmd_tag ); ?>>

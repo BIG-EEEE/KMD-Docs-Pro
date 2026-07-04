@@ -27,6 +27,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 $kmd_lines           = '' === $code ? array( '' ) : explode( "\n", $code );
 $kmd_highlight_lines = array_flip( $highlight_lines );
 ?>
@@ -37,7 +39,7 @@ $kmd_highlight_lines = array_flip( $highlight_lines );
 		<?php endif; ?>
 		<span class="kmd-code__lang"><?php echo esc_html( $lang ); ?></span>
 		<button type="button" class="kmd-code__copy" data-kmd-copy-target="<?php echo esc_attr( $code_id ); ?>" aria-label="<?php esc_attr_e( 'Copy code', 'kmd-docs-pro' ); ?>">
-			<svg width="16" height="16" aria-hidden="true"><use href="#kmd-icon-copy"></use></svg>
+			<?php echo Icon::render( 'copy', array( 'size' => 16 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 			<span class="kmd-code__copy-label"><?php esc_html_e( 'Copy', 'kmd-docs-pro' ); ?></span>
 		</button>
 	</div>

@@ -14,8 +14,8 @@
 
 .kmd-nav-builder__children {
 	border-inline-start: 2px solid var(--kmd-color-border);
-	margin-inline-start: var(--kmd-space-5);
-	padding-inline-start: var(--kmd-space-3);
+	margin-inline-start: var(--kmd-space-6);
+	padding-inline-start: var(--kmd-space-4);
 }
 
 .kmd-nav-builder__node {
@@ -24,28 +24,36 @@
 
 .kmd-nav-builder__row {
 	align-items: center;
-	background: var(--kmd-color-bg);
+	background: var(--kmd-color-card);
 	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-sm);
+	border-radius: var(--kmd-radius-lg);
+	box-shadow: var(--kmd-shadow-xs);
 	cursor: grab;
 	display: flex;
 	gap: var(--kmd-space-2);
-	padding: var(--kmd-space-2);
+	padding: var(--kmd-space-3);
+	transition: box-shadow var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease);
+
+	&:hover {
+		box-shadow: var(--kmd-shadow-sm);
+	}
 
 	&:active {
 		cursor: grabbing;
 	}
 
+	// "Large drop indicators" — a 3px accent rule with a soft glow, easy to
+	// spot mid-drag rather than a hairline border.
 	&.is-drop-before {
-		border-top: 2px solid var(--kmd-color-accent);
+		box-shadow: 0 -3px 0 var(--kmd-color-accent), 0 0 0 4px var(--kmd-color-accent-wash);
 	}
 
 	&.is-drop-after {
-		border-bottom: 2px solid var(--kmd-color-accent);
+		box-shadow: 0 3px 0 var(--kmd-color-accent), 0 0 0 4px var(--kmd-color-accent-wash);
 	}
 
 	&.is-drop-inside {
-		background: color-mix(in srgb, var(--kmd-color-accent) 8%, transparent);
+		background: var(--kmd-color-accent-wash);
 		border-color: var(--kmd-color-accent);
 	}
 }
@@ -53,6 +61,13 @@
 .kmd-nav-builder__handle {
 	color: var(--kmd-color-text-muted);
 	flex-shrink: 0;
+	opacity: 0;
+	transition: opacity var(--kmd-duration-default) var(--kmd-ease);
+}
+
+.kmd-nav-builder__row:hover .kmd-nav-builder__handle,
+.kmd-nav-builder__row:focus-within .kmd-nav-builder__handle {
+	opacity: 1;
 }
 
 .kmd-nav-builder__type {

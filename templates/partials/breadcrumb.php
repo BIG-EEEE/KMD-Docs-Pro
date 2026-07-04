@@ -14,6 +14,8 @@
 
 declare(strict_types=1);
 
+use KMD\DocsPro\Support\Icon;
+
 $kmd_structured = array(
 	'@context'        => 'https://schema.org',
 	'@type'           => 'BreadcrumbList',
@@ -44,7 +46,16 @@ foreach ( $breadcrumb_items as $kmd_index => $kmd_item ) {
 					<span class="kmd-breadcrumb__current" aria-current="page"><?php echo esc_html( $kmd_item['label'] ); ?></span>
 				<?php endif; ?>
 				<?php if ( $kmd_index < count( $breadcrumb_items ) - 1 ) : ?>
-					<svg class="kmd-breadcrumb__sep kmd-icon--directional" width="14" height="14" aria-hidden="true"><use href="#kmd-icon-chevron-right"></use></svg>
+					<?php
+					// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static.
+					echo Icon::render(
+						'chevron-right',
+						array(
+							'class' => 'kmd-breadcrumb__sep kmd-icon--directional',
+							'size'  => 14,
+						)
+					);
+					?>
 				<?php endif; ?>
 			</li>
 		<?php endforeach; ?>
