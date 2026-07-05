@@ -58,26 +58,49 @@ final class ThemeService {
 		),
 	);
 
-	private Options $options;
-
 	private Sanitizer $sanitizer;
 
 	private SettingsService $settings;
 
-	public function __construct( Options $options, Sanitizer $sanitizer, SettingsService $settings ) {
-		$this->options   = $options;
+	public function __construct( Sanitizer $sanitizer, SettingsService $settings ) {
 		$this->sanitizer = $sanitizer;
 		$this->settings  = $settings;
 	}
 
 	/**
+	 * Branding color-field key => the `--kmd-*` token it overrides, for the
+	 * per-mode "core palette" (M11.7): background, card/surface, border,
+	 * text, muted text, and accent. Every key here gets a `_dark` sibling
+	 * for the dark-mode override — e.g. `bg_color`/`bg_color_dark` — except
+	 * `brand_color`, whose existing (M3) name predates this convention and
+	 * is kept unchanged for backward compatibility; its dark counterpart is
+	 * `brand_color_dark`.
+	 *
+	 * @var array<string, string>
+	 */
+	private const CORE_PALETTE = array(
+		'brand_color'      => 'kmd-color-accent',
+		'bg_color'         => 'kmd-color-bg',
+		'card_color'       => 'kmd-color-card',
+		'border_color'     => 'kmd-color-border',
+		'text_color'       => 'kmd-color-text',
+		'text_muted_color' => 'kmd-color-text-muted',
+	);
+
+	/**
 	 * The configured brand accent color (empty string when unset/invalid).
 	 */
 	public function brand_color(): string {
-		$settings = $this->options->get( 'settings', array() );
-		$raw      = is_array( $settings ) ? ( $settings['brand_color'] ?? '' ) : '';
+		return $this->color_setting( 'brand_color' );
+	}
 
-		return $this->sanitizer->hex_color( $raw );
+	/**
+	 * A single Branding color setting, sanitized to a hex color (or '' when
+	 * unset/invalid) — the shared read path every {@see self::CORE_PALETTE}
+	 * field and its `_dark` sibling uses.
+	 */
+	private function color_setting( string $key ): string {
+		return $this->sanitizer->hex_color( (string) $this->settings->get( $key, '' ) );
 	}
 
 	/**
@@ -95,10 +118,14 @@ final class ThemeService {
 	 */
 	public function tokens( string $mode = 'light' ): array {
 		$tokens = array();
-		$brand  = $this->brand_color();
+		$suffix = 'dark' === $mode ? '_dark' : '';
 
-		if ( '' !== $brand ) {
-			$tokens['kmd-color-accent'] = $brand;
+		foreach ( self::CORE_PALETTE as $setting_key => $token_name ) {
+			$value = $this->color_setting( $setting_key . $suffix );
+
+			if ( '' !== $value ) {
+				$tokens[ $token_name ] = $value;
+			}
 		}
 
 		$accent = $this->sanitizer->hex_color( (string) $this->settings->get( 'accent_color', '' ) );
@@ -214,23 +241,43 @@ final class ThemeService {
 	}
 
 	/**
-	 * A `:root { --kmd-*: ...; }` declaration block for the current site's
-	 * overrides, or '' when there is nothing to override.
+	 * A `:root { --kmd-*: ...; }` plus (when any dark-mode override is
+	 * configured) `[data-kmd-theme="dark"] { --kmd-*: ...; }` declaration
+	 * block for the current site's overrides, or '' when there is nothing
+	 * to override in either mode.
+	 *
+	 * `[data-kmd-theme="dark"]` — not a second `:root` — is what actually
+	 * lets a dark-mode override win: both selectors target the same `<html>`
+	 * element and have equal specificity, but distinct selector text means
+	 * this rule doesn't get silently overwritten by the light block above it
+	 * within this same style block. It still depends on being printed after
+	 * the compiled stylesheet's own `[data-kmd-theme="dark"]` rules — see
+	 * this method's caller (`single-kmd-doc.php`/`archive-kmd-doc.php`) for
+	 * why that placement matters.
 	 */
 	public function inline_style(): string {
-		$light = $this->tokens( 'light' );
+		$css = self::declaration_block( ':root', $this->tokens( 'light' ) );
 
-		if ( array() === $light ) {
+		$css .= self::declaration_block( '[data-kmd-theme="dark"]', $this->tokens( 'dark' ) );
+
+		return $css;
+	}
+
+	/**
+	 * @param array<string, string> $tokens Custom-property name (without `--`) => value.
+	 */
+	private static function declaration_block( string $selector, array $tokens ): string {
+		if ( array() === $tokens ) {
 			return '';
 		}
 
 		$declarations = array();
 
-		foreach ( $light as $name => $value ) {
+		foreach ( $tokens as $name => $value ) {
 			$declarations[] = sprintf( '--%s: %s;', sanitize_key( $name ), esc_html( $value ) );
 		}
 
-		return ':root{' . implode( '', $declarations ) . '}';
+		return $selector . '{' . implode( '', $declarations ) . '}';
 	}
 
 	/**

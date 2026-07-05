@@ -23,13 +23,31 @@ runtime overrides of the tokens below, not new tokens — the settings-to-token 
 
 | Setting | Token(s) overridden |
 |---|---|
-| `brand_color` | `--kmd-color-accent` |
-| `accent_color` | `--kmd-color-accent-secondary` (new token, defaults to `var(--kmd-color-accent)` — a no-op until set) |
+| `brand_color` / `brand_color_dark` | `--kmd-color-accent` (light `:root` / `[data-kmd-theme="dark"]`) |
+| `bg_color` / `bg_color_dark` | `--kmd-color-bg` |
+| `card_color` / `card_color_dark` | `--kmd-color-card` |
+| `border_color` / `border_color_dark` | `--kmd-color-border` |
+| `text_color` / `text_color_dark` | `--kmd-color-text` |
+| `text_muted_color` / `text_muted_color_dark` | `--kmd-color-text-muted` |
+| `accent_color` | `--kmd-color-accent-secondary` (new token, defaults to `var(--kmd-color-accent)` — a no-op until set; same value in both modes) |
 | `layout_width` | `--kmd-container-max-width` |
 | `sidebar_width` | `--kmd-sidebar-width` |
 | `reader_width` | `--kmd-content-max-width` |
 | `border_radius` | `--kmd-radius-sm`/`-md`/`-lg` |
 | `enable_shadows` (off) | `--kmd-shadow-sm`/`-md`/`-lg` → `none` |
+
+**M11.7 note:** the six "core palette" settings above (`brand_color` plus the
+five new `bg_color`/`card_color`/`border_color`/`text_color`/
+`text_muted_color` fields) each got a `_dark`-suffixed sibling
+(`Services\ThemeService::CORE_PALETTE`), so a site can configure a genuinely
+different palette per mode instead of the dark theme always reusing the
+light-mode values. `ThemeService::inline_style()` emits the light overrides
+under `:root` and the dark overrides under `[data-kmd-theme="dark"]` — the
+same selector `_tokens.scss`'s own dark-mode block uses, which is what lets
+an override actually win in dark mode (see AI_MEMORY.md D-038, which also
+fixes a print-order bug where `wp_head()` — enqueuing this file's own
+`:root` defaults — was running *after* these override blocks and silently
+defeating every one of them since M3).
 
 `spacing_preset`, `content_font_scale`, and `typography` don't map to a
 single token override — they instead set `data-kmd-density`/

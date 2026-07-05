@@ -52,8 +52,21 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 <?php if ( '' !== $favicon_url ) : ?>
 	<link rel="icon" href="<?php echo esc_url( $favicon_url ); ?>" />
 <?php endif; ?>
-<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script()/inline_style() build static, non-user-interpolated JS/CSS. ?>
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script() builds a static, non-user-interpolated JS string. ?>
 <script><?php echo $theme_bootstrap_script; ?></script>
+<?php wp_head(); ?>
+<?php
+/*
+ * Theme overrides and custom CSS are deliberately printed AFTER wp_head() —
+ * the compiled frontend stylesheet is enqueued during wp_head(), and its own
+ * `:root { --kmd-color-accent: ...; }` etc. declarations have the exact same
+ * specificity as these override blocks' selectors. When specificity ties,
+ * the LAST rule in document order wins, so an override printed before the
+ * stylesheet it's meant to override is silently defeated by it. This is not
+ * a hypothetical: it's why `brand_color`/`accent_color`/`layout_width`/
+ * `enable_shadows` (M3–M6) never visibly took effect before this fix.
+ */
+?>
 <?php if ( '' !== $theme_inline_style ) : ?>
 	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::inline_style() escapes each value with esc_html() while building the string. ?>
 	<style id="kmd-docs-pro-theme-overrides"><?php echo $theme_inline_style; ?></style>
@@ -62,7 +75,6 @@ $kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_
 	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Support\Sanitizer::css() strips HTML tags at write time (Advanced settings' custom_css field); this is raw CSS, not HTML. ?>
 	<style id="kmd-docs-pro-custom-css"><?php echo $custom_css; ?></style>
 <?php endif; ?>
-<?php wp_head(); ?>
 </head>
 <body <?php body_class( 'kmd-reader' ); ?>>
 <?php wp_body_open(); ?>

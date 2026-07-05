@@ -1518,6 +1518,48 @@
     wiring up only the first match (`qs`) to wiring up every match (`qsa`)
     — harmless on a page with only one instance, required once a second
     (mobile-only) instance exists.
+- **[D-038] Milestone M11.7 — Dark-mode core palette + a critical
+  cascade-order bug that silently defeated every Branding/Appearance color
+  override since M3.** Two changes, found and fixed together.
+    **Critical bug: `wp_head()` was echoed *after* the theme override
+    `<style>` block in both `single-kmd-doc.php` and `archive-kmd-doc.php`.**
+    The compiled frontend stylesheet (with its own `:root { --kmd-color-accent:
+    ...; }` etc.) is enqueued during `wp_head()`, so it printed *after* the
+    override block. Both selectors are `:root`, i.e. identical specificity,
+    so per CSS's tie-break rule the *last* rule in document order wins — the
+    stylesheet's own default silently beat the per-site override every time.
+    This meant `brand_color`/`accent_color`/`layout_width`/`enable_shadows`
+    (M3–M6) never visibly took effect on either template, and nothing in
+    static analysis could catch it (both sides are valid, escaped, correctly
+    generated CSS — the bug is purely about print order). Fixed by moving
+    `wp_head()` to print immediately after the FOUC-prevention bootstrap
+    `<script>`, before `$theme_inline_style`/`$custom_css`.
+    **`ThemeService::tokens()`/`inline_style()` only ever emitted a light-mode
+    override.** A site that configured `brand_color` got the same accent in
+    both themes; there was no way to make dark mode use a different core
+    palette. Extended `BrandingSection` with 5 more light-mode color fields
+    (`bg_color`, `card_color`, `border_color`, `text_color`,
+    `text_muted_color` — background/card/border/text/muted-text, mirroring
+    `_tokens.scss`'s existing `--kmd-color-bg/-card/-border/-text/-text-muted`
+    defaults) plus a `_dark` sibling for all 6 core-palette fields including
+    `brand_color` itself (`brand_color_dark`, `bg_color_dark`, etc. — 11 new
+    keys total, all `type => 'color'`, auto-picked-up by
+    `SettingsService::schema()`/`sanitize()` with no separate registry edit
+    needed, same as every other Settings field). `ThemeService::tokens( string
+    $mode )` now reads the `_dark`-suffixed setting for `$mode === 'dark'` via
+    a new `CORE_PALETTE` key=>token-name map and a shared `color_setting()`
+    helper; `inline_style()` emits `:root {...}` for light plus
+    `[data-kmd-theme="dark"] {...}` for dark (not a second `:root` — that
+    selector is what actually lets the dark override win against
+    `_tokens.scss`'s own `[data-kmd-theme="dark"]` block, given the identical
+    print-order/specificity mechanics this same bug fix depends on). No
+    schema/REST/SCSS-default changes needed elsewhere — verified via a
+    dedicated Explore pass that nothing else enumerates Branding field keys
+    by name. Not yet re-verified against a live WordPress install (no browser
+    session run this session, unlike D-035/D-036/D-037) — passes
+    `composer lint`/`composer analyse` (PHPStan level 8) clean, but the
+    cascade-order fix in particular should get a real-browser check before
+    being treated as done the way D-035 through D-037 were.
 
 ## Public extension points (stable contract)
 

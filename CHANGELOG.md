@@ -58,6 +58,13 @@ previously-undetectable bugs in total, all fixed and re-verified live.
   `version-selector.ts` now wires up every matching instance (`qsa`, not
   `qs`) since the version `<select>` can now exist in two places at once,
   only one of which is ever visible.
+- **Dark-mode core palette**: Branding gained 5 new light-mode color fields
+  (`bg_color`, `card_color`, `border_color`, `text_color`,
+  `text_muted_color`) plus a dark-mode override for all 6 core palette
+  fields (`brand_color_dark`, `bg_color_dark`, `card_color_dark`,
+  `border_color_dark`, `text_color_dark`, `text_muted_color_dark`) — a site
+  can now configure a genuinely different palette for dark mode instead of
+  reusing its light-mode colors.
 
 ### Fixed
 
@@ -125,6 +132,15 @@ previously-undetectable bugs in total, all fixed and re-verified live.
   `get_bloginfo('name')` from the topbar entirely; `$site_name` (the
   `documentation_title` setting) is now the sole brand line, matching that
   setting's own description and every other template's existing usage.
+- **Branding/Appearance color overrides never visibly took effect on either
+  reader template, since M3.** `single-kmd-doc.php`/`archive-kmd-doc.php`
+  printed `wp_head()` — which enqueues the frontend stylesheet's own `:root`
+  color defaults — *after* the theme override `<style>` block. Both are
+  `:root` selectors with identical specificity, so the stylesheet's default,
+  printed later, always won the cascade tie-break. `brand_color`,
+  `accent_color`, `layout_width`, and `enable_shadows` were all silently
+  affected. Fixed by moving `wp_head()` to print immediately after the
+  FOUC-prevention bootstrap script, before the override styles.
 
 ### Changed
 

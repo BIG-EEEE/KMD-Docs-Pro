@@ -44,37 +44,96 @@ final class BrandingSection extends AbstractSettingsSection {
 	 */
 	public function fields(): array {
 		return array(
-			'logo'               => array(
+			'logo'                  => array(
 				'type'        => 'attachment',
 				'label'       => __( 'Logo', 'kmd-docs-pro' ),
 				'description' => __( 'Shown in the sidebar header. Falls back to the site name when unset.', 'kmd-docs-pro' ),
 				'default'     => 0,
 			),
-			'logo_dark'          => array(
+			'logo_dark'             => array(
 				'type'        => 'attachment',
 				'label'       => __( 'Dark-mode logo', 'kmd-docs-pro' ),
 				'description' => __( 'Swapped in automatically when a visitor is using dark mode. Falls back to the regular logo.', 'kmd-docs-pro' ),
 				'default'     => 0,
 			),
-			'favicon'            => array(
+			'favicon'               => array(
 				'type'        => 'attachment',
 				'label'       => __( 'Favicon', 'kmd-docs-pro' ),
 				'description' => __( 'Shown in the browser tab on documentation pages.', 'kmd-docs-pro' ),
 				'default'     => 0,
 			),
-			'brand_color'        => array(
+			'brand_color'           => array(
 				'type'        => 'color',
-				'label'       => __( 'Brand color', 'kmd-docs-pro' ),
-				'description' => __( 'Primary accent used for links, buttons, and active states.', 'kmd-docs-pro' ),
+				'label'       => __( 'Brand color (light mode)', 'kmd-docs-pro' ),
+				'description' => __( 'Primary accent used for links, buttons, and active states when the reader is in light mode.', 'kmd-docs-pro' ),
 				'default'     => '',
 			),
-			'accent_color'       => array(
+			'bg_color'              => array(
+				'type'        => 'color',
+				'label'       => __( 'Background color (light mode)', 'kmd-docs-pro' ),
+				'description' => __( 'The page background behind cards and content.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
+			'card_color'            => array(
+				'type'        => 'color',
+				'label'       => __( 'Card / surface color (light mode)', 'kmd-docs-pro' ),
+				'description' => __( 'Cards, code blocks, and other raised surfaces sitting on top of the background.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
+			'border_color'          => array(
+				'type'    => 'color',
+				'label'   => __( 'Border color (light mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'text_color'            => array(
+				'type'    => 'color',
+				'label'   => __( 'Text color (light mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'text_muted_color'      => array(
+				'type'        => 'color',
+				'label'       => __( 'Muted text color (light mode)', 'kmd-docs-pro' ),
+				'description' => __( 'Secondary text — descriptions, timestamps, breadcrumbs.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
+			'brand_color_dark'      => array(
+				'type'        => 'color',
+				'label'       => __( 'Brand color (dark mode)', 'kmd-docs-pro' ),
+				'description' => __( 'Independent of the light-mode brand color above — dark surfaces usually need a lighter, higher-contrast accent than light surfaces do.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
+			'bg_color_dark'         => array(
+				'type'    => 'color',
+				'label'   => __( 'Background color (dark mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'card_color_dark'       => array(
+				'type'    => 'color',
+				'label'   => __( 'Card / surface color (dark mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'border_color_dark'     => array(
+				'type'    => 'color',
+				'label'   => __( 'Border color (dark mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'text_color_dark'       => array(
+				'type'    => 'color',
+				'label'   => __( 'Text color (dark mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'text_muted_color_dark' => array(
+				'type'    => 'color',
+				'label'   => __( 'Muted text color (dark mode)', 'kmd-docs-pro' ),
+				'default' => '',
+			),
+			'accent_color'          => array(
 				'type'        => 'color',
 				'label'       => __( 'Secondary accent color', 'kmd-docs-pro' ),
-				'description' => __( 'Used for "New"/"Beta" badges and other secondary highlights, distinct from the primary brand color.', 'kmd-docs-pro' ),
+				'description' => __( 'Used for "New"/"Beta" badges and other secondary highlights, distinct from the primary brand color. Applies in both light and dark mode.', 'kmd-docs-pro' ),
 				'default'     => '',
 			),
-			'reader_width'       => array(
+			'reader_width'          => array(
 				'type'        => 'int',
 				'label'       => __( 'Reader content width (px)', 'kmd-docs-pro' ),
 				'description' => __( 'Maximum width of the article text column.', 'kmd-docs-pro' ),
@@ -82,7 +141,7 @@ final class BrandingSection extends AbstractSettingsSection {
 				'min'         => 600,
 				'max'         => 1200,
 			),
-			'typography'         => array(
+			'typography'            => array(
 				'type'        => 'select',
 				'label'       => __( 'Typography', 'kmd-docs-pro' ),
 				'description' => __( '"System" skips requesting the (not yet self-hosted) brand webfont entirely, avoiding a wasted network request.', 'kmd-docs-pro' ),
@@ -92,7 +151,7 @@ final class BrandingSection extends AbstractSettingsSection {
 					'system'  => __( 'System font only', 'kmd-docs-pro' ),
 				),
 			),
-			'default_theme_mode' => array(
+			'default_theme_mode'    => array(
 				'type'        => 'select',
 				'label'       => __( 'Default theme mode', 'kmd-docs-pro' ),
 				'description' => __( 'Used for a visitor\'s first page load, before they choose a preference.', 'kmd-docs-pro' ),

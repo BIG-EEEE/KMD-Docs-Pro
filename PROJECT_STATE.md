@@ -1,14 +1,14 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-09 (end of M11.6b).
+> **Last updated:** 2026-07-05 (end of M11.7).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
 | Current version | `0.12.2` (unreleased changes staged in `CHANGELOG.md` under `[Unreleased]` — not yet version-bumped) |
-| Current milestone | **M11.6b — Archive Search Modal + Mobile Header Overflow Fixes** ✅ complete |
+| Current milestone | **M11.7 — Dark-Mode Core Palette + Critical Cascade-Order Bug Fix** ✅ complete (code); ⚠️ not yet re-verified live — see AI_MEMORY.md D-038 |
 | Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
 | DB schema version | `4` (unchanged since M9 — M11.x sub-phases are UI/visual/bug-fix passes, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
@@ -39,6 +39,7 @@
 | M11.5 | Reader Re-skin + First-Ever Live WordPress Verification | ✅ Complete |
 | M11.6 | Header Builder + Two More Live-Found Topbar Bugs | ✅ Complete |
 | M11.6b | Archive Search Modal + Mobile Header Overflow Fixes | ✅ Complete |
+| M11.7 | Dark-Mode Core Palette + Critical Cascade-Order Bug Fix | ✅ Complete |
 | M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
@@ -617,6 +618,24 @@ existing shortcodes (M5):
   equivalent — fixed with a new `partials/header-actions.php` partial
   rendering the same items as a vertical list inside the hamburger drawer,
   shown only at that same breakpoint so exactly one copy is ever visible.
+- **Dark-mode core palette + critical cascade-order bug fix (M11.7,
+  AI_MEMORY.md D-038)**: `single-kmd-doc.php`/`archive-kmd-doc.php` were
+  printing `wp_head()` (which enqueues the frontend stylesheet's own
+  `:root` color defaults) *after* the theme override `<style>` block —
+  identical `:root` specificity plus document order meant the stylesheet's
+  defaults silently won, so `brand_color`/`accent_color`/`layout_width`/
+  `enable_shadows` had never visibly worked on either template since M3.
+  Fixed by moving `wp_head()` immediately after the bootstrap `<script>`.
+  Separately, Branding gained a full per-mode "core palette": 5 new
+  light-mode color fields (`bg_color`/`card_color`/`border_color`/
+  `text_color`/`text_muted_color`) plus a `_dark` sibling for all 6 core
+  fields (11 new setting keys total) — `ThemeService::tokens( 'dark' )` now
+  reads the `_dark` variants and `inline_style()` emits a
+  `[data-kmd-theme="dark"]` block alongside `:root`. No schema/REST/SCSS
+  changes needed elsewhere (the settings schema, admin field renderer, and
+  `_tokens.scss` dark selector were all already generic). Passes
+  `composer lint`/`composer analyse` clean; **not yet re-verified against a
+  live WordPress install** (see the Snapshot table's ⚠️).
 
 ## What does NOT exist yet
 

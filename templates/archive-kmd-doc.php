@@ -37,8 +37,17 @@ use KMD\DocsPro\Support\IconHelper;
 <?php if ( '' !== $favicon_url ) : ?>
 	<link rel="icon" href="<?php echo esc_url( $favicon_url ); ?>" />
 <?php endif; ?>
-<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script()/inline_style() build static, non-user-interpolated JS/CSS. ?>
+<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::bootstrap_script() builds a static, non-user-interpolated JS string. ?>
 <script><?php echo $theme_bootstrap_script; ?></script>
+<?php wp_head(); ?>
+<?php
+/*
+ * Theme overrides and custom CSS are deliberately printed AFTER wp_head() —
+ * see single-kmd-doc.php's docblock note for why (specificity-tied cascade
+ * order; a `:root` override printed before the stylesheet it's meant to
+ * override is silently defeated by it).
+ */
+?>
 <?php if ( '' !== $theme_inline_style ) : ?>
 	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ThemeService::inline_style() escapes each value with esc_html() while building the string. ?>
 	<style id="kmd-docs-pro-theme-overrides"><?php echo $theme_inline_style; ?></style>
@@ -47,7 +56,6 @@ use KMD\DocsPro\Support\IconHelper;
 	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Support\Sanitizer::css() strips HTML tags at write time (Advanced settings' custom_css field); this is raw CSS, not HTML. ?>
 	<style id="kmd-docs-pro-custom-css"><?php echo $custom_css; ?></style>
 <?php endif; ?>
-<?php wp_head(); ?>
 </head>
 <body <?php body_class( 'kmd-reader' ); ?>>
 <?php wp_body_open(); ?>
