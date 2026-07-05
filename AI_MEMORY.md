@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-09 (end of M11.6 — Header Builder + two more live-found topbar bugs).
+> **Last updated:** 2026-07-09 (end of M11.6b — archive search modal + mobile header overflow fixes).
 
 ## Hard rules (never violate)
 
@@ -1476,6 +1476,48 @@
     flush `CacheKeys::POOL_RENDER` — the topbar is part of the cached
     full-page HTML, not a pool of its own, so without this a saved layout
     change wouldn't appear until the cache expired on its own.
+
+- **[D-037] Milestone M11.6b — Archive search modal + mobile header
+  overflow.** Two more issues found immediately after D-036 shipped, both
+  in the same live-browser session's follow-up round.
+    **The search modal never opened from the documentation home/archive
+    page**, only from inside a single document. Root cause: `RenderingProvider::
+    build_archive_html()` already merges `chrome_view_model()` (which
+    includes `search_modal_html`) into the archive's view-model — the data
+    was always there — but `archive-kmd-doc.php` itself never echoed it
+    anywhere, unlike `single-kmd-doc.php`, which does. This predates M11.5
+    entirely (the search modal was introduced in M4; the archive template
+    apparently never got the same wiring `single-kmd-doc.php` did) — not a
+    regression from this session's other work, just never caught until now
+    because every prior "verified" claim for the archive page was static
+    analysis, and static analysis can't notice a view-model key that's
+    computed but never consumed. Fixed with the same
+    `echo $search_modal_html;` line, copied verbatim.
+    **Header Builder custom links, GitHub/profile buttons, integration
+    links, and the version selector had no mobile equivalent.**
+    `_topbar.scss`'s `@media (width <= 767px)` block hides
+    `.kmd-topbar__version-wrap`/`.kmd-topbar__version`/`.kmd-topbar__link`/
+    `.kmd-topbar__icon-btn` to keep the top bar from overflowing on a phone
+    — brand (icon-only) and search stay visible there, but everything else
+    simply vanished with nowhere else to go. Fixed by adding a new partial,
+    `templates/partials/header-actions.php`, rendering the same items
+    (version/integration_links/github/profile/custom, sourced from the same
+    `Services\HeaderService::items()` list `topbar.php` renders from — a
+    Header Builder override affects both consistently) as a vertical list,
+    injected into `sidebar.php` as `$mobile_actions_html` and shown via a
+    new `.kmd-sidebar__actions` block that is CSS-hidden everywhere *except*
+    that same `≤767px` breakpoint — so exactly one copy of each item is
+    visible at any given width, never both, never neither. This intentionally
+    duplicates a small, stable slice of `topbar.php`'s per-item markup (a
+    horizontal icon-only button in the topbar vs. an icon+label row in the
+    drawer are legitimately different presentations for their different
+    contexts, not just copy-paste) rather than inventing a shared
+    per-item-partial architecture neither template previously needed.
+    Because the version `<select>` can now exist in two places in the DOM
+    at once, `assets/ts/frontend/version-selector.ts` was changed from
+    wiring up only the first match (`qs`) to wiring up every match (`qsa`)
+    — harmless on a page with only one instance, required once a second
+    (mobile-only) instance exists.
 
 ## Public extension points (stable contract)
 

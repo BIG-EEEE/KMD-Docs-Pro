@@ -7,14 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 **M11.5/M11.6 — Reader re-skin, Header Builder, first live-WordPress
-verification, and 6 critical production bugs found and fixed.** The reader
+verification, and 8 critical production bugs found and fixed.** The reader
 frontend was rebuilt to literally port a reference documentation site's HTML
 structure, class naming, and CSS/interaction design (renamed to the `kmd-`
 convention) while keeping every existing backend service, shortcode, block,
 and REST endpoint unchanged. This is also the first time in the project's
 history that the plugin was stood up against a real, running WordPress
 instance and clicked through in a browser rather than verified by static
-analysis alone — two separate live-browser sessions surfaced six
+analysis alone — three separate live-browser sessions surfaced eight
 previously-undetectable bugs in total, all fixed and re-verified live.
 
 ### Added
@@ -50,9 +50,28 @@ previously-undetectable bugs in total, all fixed and re-verified live.
   depth, not just one flat level).
 - `copy.ts` gained an `execCommand('copy')` fallback for non-HTTPS/older
   browser contexts.
+- Mobile drawer overflow (`partials/header-actions.php`, `.kmd-sidebar__actions`):
+  the version selector, integration links, GitHub/profile buttons, and any
+  Header Builder custom links — everything `_topbar.scss` hides from the top
+  bar at `≤767px` — now reappear as a vertical list inside the hamburger
+  drawer at that same width, instead of becoming unreachable on a phone.
+  `version-selector.ts` now wires up every matching instance (`qsa`, not
+  `qs`) since the version `<select>` can now exist in two places at once,
+  only one of which is ever visible.
 
 ### Fixed
 
+- **The search modal never opened on the documentation home/archive page** —
+  only from inside a single document. `archive-kmd-doc.php` never echoed
+  `$search_modal_html` at all (it was in the view-model, RenderingProvider
+  already passed it, the template just never rendered it) — a pre-existing
+  gap dating back to when the search modal was introduced, unrelated to the
+  M11.5 re-skin. Fixed by adding the same `echo $search_modal_html;` line
+  `single-kmd-doc.php` already had.
+- **Header Builder custom links, GitHub/profile buttons, integration links,
+  and the version selector all vanished with no mobile equivalent** once
+  the top bar's own `≤767px` responsive rules hid them — see the mobile
+  drawer overflow entry above.
 - **Shortcodes and Gutenberg blocks never rendered on the live frontend.**
   `DocumentViewFactory` and `SearchIndexer` now run document content
   through `apply_filters('the_content', ...)` / `do_blocks()`+`do_shortcode()`

@@ -294,6 +294,11 @@ final class RenderingProvider extends AbstractServiceProvider {
 			);
 		}
 
+		$header_items     = $header->items();
+		$github_url       = (string) $settings->get( 'github_url', '' );
+		$profile_url      = (string) $settings->get( 'profile_url', '' );
+		$version_selector = (bool) $settings->get( 'version_selector_enabled', true );
+
 		return array(
 			'site_name'              => $site_name,
 			'home_url'               => $home_url,
@@ -309,11 +314,23 @@ final class RenderingProvider extends AbstractServiceProvider {
 			'sidebar_html'           => $renderer->render_partial(
 				'sidebar',
 				array(
-					'tree'              => $nav->tree_for( $active_version ),
-					'current_id'        => $current_id,
-					'sticky'            => $theme->sticky_sidebar(),
-					'collapsed_default' => (bool) $settings->get( 'sidebar_collapsed_default', false ),
-					'footer_html'       => $renderer->render_partial(
+					'tree'                => $nav->tree_for( $active_version ),
+					'current_id'          => $current_id,
+					'sticky'              => $theme->sticky_sidebar(),
+					'collapsed_default'   => (bool) $settings->get( 'sidebar_collapsed_default', false ),
+					'mobile_actions_html' => $renderer->render_partial(
+						'header-actions',
+						array(
+							'header_items'             => $header_items,
+							'version_options'          => $version_options,
+							'current_version_slug'     => $active_version,
+							'version_selector_enabled' => $version_selector,
+							'home_url'                 => $home_url,
+							'github_url'               => $github_url,
+							'profile_url'              => $profile_url,
+						)
+					),
+					'footer_html'         => $renderer->render_partial(
 						'footer',
 						array(
 							'support_label' => (string) $settings->get( 'support_label', __( 'Contact Support', 'kmd-docs-pro' ) ),
@@ -325,17 +342,17 @@ final class RenderingProvider extends AbstractServiceProvider {
 			'topbar_html'            => $renderer->render_partial(
 				'topbar',
 				array(
-					'header_items'             => $header->items(),
+					'header_items'             => $header_items,
 					'site_name'                => $site_name,
 					'home_url'                 => $home_url,
 					'version'                  => $version,
 					'version_options'          => $version_options,
 					'current_version_slug'     => $active_version,
-					'version_selector_enabled' => (bool) $settings->get( 'version_selector_enabled', true ),
+					'version_selector_enabled' => $version_selector,
 					'logo_url'                 => $theme->logo_url(),
 					'logo_dark_url'            => $theme->logo_dark_url(),
-					'github_url'               => (string) $settings->get( 'github_url', '' ),
-					'profile_url'              => (string) $settings->get( 'profile_url', '' ),
+					'github_url'               => $github_url,
+					'profile_url'              => $profile_url,
 				)
 			),
 			'search_modal_html'      => $renderer->render_partial(

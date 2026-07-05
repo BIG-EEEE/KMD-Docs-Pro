@@ -1,14 +1,14 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-09 (end of M11.6).
+> **Last updated:** 2026-07-09 (end of M11.6b).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
 | Current version | `0.12.2` (unreleased changes staged in `CHANGELOG.md` under `[Unreleased]` — not yet version-bumped) |
-| Current milestone | **M11.6 — Header Builder + Two More Live-Found Topbar Bugs** ✅ complete |
+| Current milestone | **M11.6b — Archive Search Modal + Mobile Header Overflow Fixes** ✅ complete |
 | Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
 | DB schema version | `4` (unchanged since M9 — M11.x sub-phases are UI/visual/bug-fix passes, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
@@ -38,6 +38,7 @@
 | M11.4 | Remove the SVG Sprite System Entirely | ✅ Complete |
 | M11.5 | Reader Re-skin + First-Ever Live WordPress Verification | ✅ Complete |
 | M11.6 | Header Builder + Two More Live-Found Topbar Bugs | ✅ Complete |
+| M11.6b | Archive Search Modal + Mobile Header Overflow Fixes | ✅ Complete |
 | M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
@@ -605,6 +606,17 @@ existing shortcodes (M5):
   per-type render closures plus a loop, so item order became a runtime
   property instead of a source-code property, reusing 100% of the existing
   per-type markup.
+- **Archive search modal + mobile header overflow (M11.6b)**: two more
+  live-found issues (AI_MEMORY.md D-037). The search modal never opened
+  from the documentation home/archive page — `archive-kmd-doc.php` never
+  echoed `$search_modal_html` at all, a pre-existing gap dating back to M4,
+  not a regression from M11.5/M11.6 — fixed with the same line
+  `single-kmd-doc.php` already had. Separately, everything `_topbar.scss`
+  hides from the top bar at `≤767px` (version selector, integration links,
+  GitHub/profile buttons, Header Builder custom links) had no mobile
+  equivalent — fixed with a new `partials/header-actions.php` partial
+  rendering the same items as a vertical list inside the hamburger drawer,
+  shown only at that same breakpoint so exactly one copy is ever visible.
 
 ## What does NOT exist yet
 

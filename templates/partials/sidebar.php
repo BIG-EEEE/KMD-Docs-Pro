@@ -7,7 +7,12 @@
  * this partial is nav-only (M11.2 layout change). One markup tree serves
  * both the static desktop column and the mobile drawer —
  * `assets/ts/frontend/sidebar.ts` only toggles a class and manages focus;
- * there is no separate mobile markup to keep in sync.
+ * there is no separate mobile markup to keep in sync. M11.6: also renders
+ * `$mobile_actions_html` — a `≤767px`-only overflow of whichever top-bar
+ * items `_topbar.scss` hides at that width (version selector, integration
+ * links, GitHub/profile buttons, Header Builder custom links), so they stay
+ * reachable via the hamburger drawer instead of disappearing on a phone
+ * (see `partials/header-actions.php`).
  *
  * M8: `$tree` nodes now come from `Services\NavigationService::tree_for()` —
  * either the fully automatic hierarchy tree or a manually configured
@@ -18,6 +23,7 @@
  * @var int                                                                          $current_id             Current document ID (0 on the archive).
  * @var bool                                                                         $sticky                 Whether the sidebar should render `position: sticky`.
  * @var bool                                                                         $collapsed_default      Whether non-active branches start collapsed (Navigation setting).
+ * @var string                                                                       $mobile_actions_html    Rendered mobile-only overflow of the top bar's version/integration-links/GitHub/profile/custom items (see partials/header-actions.php) — empty string when there's nothing to show.
  * @var string                                                                       $footer_html            Rendered "Powered by" footer.
  *
  * @package KMD\DocsPro
@@ -130,6 +136,8 @@ while ( $kmd_cursor > 0 ) {
 		<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built entirely from esc_html()/esc_attr()/esc_url()'d values above. ?>
 		<?php echo $kmd_render_nav_level( $tree, 0, $kmd_ancestors ); ?>
 	</nav>
+	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/header-actions.php; already fully escaped there. ?>
+	<?php echo $mobile_actions_html; ?>
 	<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/footer.php; already fully escaped there. ?>
 	<?php echo $footer_html; ?>
 </aside>
