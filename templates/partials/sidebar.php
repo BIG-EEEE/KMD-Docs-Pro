@@ -91,7 +91,8 @@ $kmd_render_nav_level = function ( array $nodes, int $depth, array $ancestors ) 
 
 		if ( $has_children ) {
 			$html .= sprintf(
-				'<div class="kmd-sidebar__children" id="kmd-sidebar-group-%d"%s>',
+				'<div class="kmd-sidebar__children%s" id="kmd-sidebar-group-%d"%s>',
+				$expanded ? ' kmd-sidebar__children--open' : '',
 				$node_id,
 				$expanded ? '' : ' hidden'
 			);

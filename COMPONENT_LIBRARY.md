@@ -275,9 +275,10 @@ Timeline, Keyboard Shortcut, Download Card, File Attachment (#29, built in
 M7 as `[kmd_file]`), Link Preview, Video Embed, and Image Gallery remain
 shortcode-only for now — a scoped "quality over quantity" call
 (KNOWN_LIMITATIONS.md), not an oversight; the framework makes each a
-straightforward follow-up. Button and Responsive Table remain entirely
-unimplemented (no shortcode, no partial) — genuine gaps, not merely
-block-less.
+straightforward follow-up. **M11.5**: Table (#33) and Button (#34) — the
+last two components that were genuine gaps (no shortcode, no partial, no
+block at all) — are now built to the same shortcode+block+partial standard
+as the rest of this list, closing that gap entirely.
 - A shortcode-to-block migration tool (`Admin\ShortcodeMigrationTool`) converts existing content, opt-in, per document.
 - 8 starter block patterns (`Blocks\DocumentationPatterns`): Getting Started, Installation Guide, API Reference, FAQ, Tutorial, Release Notes, Troubleshooting, Changelog.
 
@@ -313,6 +314,32 @@ drag handle (`assets/ts/frontend/compare.ts` — mouse, touch, and
 arrow-key-accessible). A distinct component from Gallery, not a gallery
 layout, since it operates on exactly two images with different interaction
 semantics.
+
+### 33. Table — `kmd-table` ✅🧱 (M11.5) — `[kmd_table]` / `[kmd_table_row]` / `[kmd_table_cell]` / Table + Table Row + Table Cell blocks
+Responsive data table: `headers` (pipe-separated), `caption`, `striped`, and
+`sticky_header` on the container; per-cell `align` (`left`/`center`/`right`).
+Modeled directly on the Card Grid / Card pair (#17) — a container shortcode/
+block plus a row and a leaf-cell shortcode/block, all three server-rendered
+through `templates/partials/components/table.php`/`table-row.php`/
+`table-cell.php`. Reuses the existing `.kmd-table-wrap`/`table` base rules in
+`_prose.scss` (no new stylesheet); the existing boolean-cell enhancement in
+`assets/ts/frontend/tables.ts` applies automatically since output lands
+inside `.kmd-prose`. Empty/whitespace-only header segments are filtered out
+rather than rendered as blank `<th>` cells (both the shortcode and block
+code paths share this filtering behavior).
+- `inc/Services/ShortcodeService.php` (`render_table()`/`render_table_row()`/`render_table_cell()`), `inc/Blocks/TableBlock.php`/`TableRowBlock.php`/`TableCellBlock.php`.
+
+### 34. Button — `kmd-button` ✅🧱 (M11.5) — `[kmd_button]` / Button block
+Standalone call-to-action link: `url`, `label`, `variant` (`primary`/
+`secondary`/`ghost`), `size` (`sm`/`md`), optional `icon` (validated against
+the `Support\Icon` registry), and `target` (opens in a new tab with
+`rel="noopener noreferrer"`). A simple leaf shortcode/block modeled on
+Divider (#12's sibling) for the block shape and Download Card (#23) for the
+icon+label markup composition — no `InnerBlocks`, label edited via
+`RichText` in the editor. New `.kmd-button`/`--primary`/`--secondary`/
+`--ghost`/`--sm` rules in `_components.scss`, built entirely from existing
+`--kmd-*` tokens.
+- `inc/Services/ShortcodeService.php` (`render_button()`), `inc/Blocks/ButtonBlock.php`, `templates/partials/components/button.php`.
 
 ### Lightbox ✅ (M7, cross-cutting — not its own shortcode)
 Click-to-zoom viewer wired onto Gallery items (#25) and Image Card (#28) via

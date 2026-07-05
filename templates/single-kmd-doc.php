@@ -36,7 +36,10 @@ declare(strict_types=1);
 
 use KMD\DocsPro\Support\Icon;
 
-$kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_words( wp_strip_all_tags( $document->content() ), 30 );
+// $content_html is already fully rendered (DocumentViewFactory::for_document()
+// ran it through apply_filters('the_content', ...)) — reused here instead of
+// re-expanding raw post_content a second time on every single page view.
+$kmd_description = '' !== $document->excerpt() ? $document->excerpt() : wp_trim_words( wp_strip_all_tags( $content_html ), 30 );
 ?>
 <!DOCTYPE html>
 <html <?php language_attributes(); ?> data-kmd-theme="light" data-kmd-density="<?php echo esc_attr( $theme_density ); ?>" data-kmd-font-scale="<?php echo esc_attr( $theme_font_scale ); ?>" data-kmd-typography="<?php echo esc_attr( $theme_typography ); ?>">

@@ -7,6 +7,7 @@
  */
 
 import { initColorFields } from './color-picker';
+import { initHeaderBuilder } from './header-builder';
 import { initMediaPickers } from './media-picker';
 import { initNavigationBuilder } from './navigation-builder';
 import { initSettingsTabs } from './settings-tabs';
@@ -16,4 +17,5 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	initMediaPickers();
 	initColorFields();
 	initNavigationBuilder();
+	initHeaderBuilder();
 } );

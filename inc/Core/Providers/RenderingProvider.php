@@ -18,6 +18,8 @@ use KMD\DocsPro\Services\BreadcrumbService;
 use KMD\DocsPro\Services\Caching\CacheKeys;
 use KMD\DocsPro\Services\Caching\RenderCache;
 use KMD\DocsPro\Services\DocumentViewFactory;
+use KMD\DocsPro\Services\HeaderBuilder;
+use KMD\DocsPro\Services\HeaderService;
 use KMD\DocsPro\Services\HeadingProcessor;
 use KMD\DocsPro\Services\HierarchyManager;
 use KMD\DocsPro\Services\NavigationService;
@@ -50,6 +52,8 @@ final class RenderingProvider extends AbstractServiceProvider {
 
 		$container->singleton( RenderingService::class );
 		$container->singleton( ThemeService::class );
+		$container->singleton( HeaderBuilder::class );
+		$container->singleton( HeaderService::class );
 		$container->singleton( HeadingProcessor::class );
 		$container->singleton( DocumentViewFactory::class );
 		$container->singleton( ShortcodeService::class );
@@ -258,6 +262,7 @@ final class RenderingProvider extends AbstractServiceProvider {
 		$settings = $container->get( SettingsService::class );
 		$versions = $container->get( VersionGroupService::class );
 		$nav      = $container->get( NavigationService::class );
+		$header   = $container->get( HeaderService::class );
 
 		$site_name      = (string) $settings->get( 'documentation_title', __( 'Documentation', 'kmd-docs-pro' ) );
 		$home_link      = get_post_type_archive_link( Schema::POST_TYPE );
@@ -308,12 +313,19 @@ final class RenderingProvider extends AbstractServiceProvider {
 					'current_id'        => $current_id,
 					'sticky'            => $theme->sticky_sidebar(),
 					'collapsed_default' => (bool) $settings->get( 'sidebar_collapsed_default', false ),
-					'footer_html'       => $renderer->render_partial( 'footer' ),
+					'footer_html'       => $renderer->render_partial(
+						'footer',
+						array(
+							'support_label' => (string) $settings->get( 'support_label', __( 'Contact Support', 'kmd-docs-pro' ) ),
+							'support_url'   => (string) $settings->get( 'support_url', '' ),
+						)
+					),
 				)
 			),
 			'topbar_html'            => $renderer->render_partial(
 				'topbar',
 				array(
+					'header_items'             => $header->items(),
 					'site_name'                => $site_name,
 					'home_url'                 => $home_url,
 					'version'                  => $version,
@@ -322,6 +334,8 @@ final class RenderingProvider extends AbstractServiceProvider {
 					'version_selector_enabled' => (bool) $settings->get( 'version_selector_enabled', true ),
 					'logo_url'                 => $theme->logo_url(),
 					'logo_dark_url'            => $theme->logo_dark_url(),
+					'github_url'               => (string) $settings->get( 'github_url', '' ),
+					'profile_url'              => (string) $settings->get( 'profile_url', '' ),
 				)
 			),
 			'search_modal_html'      => $renderer->render_partial(

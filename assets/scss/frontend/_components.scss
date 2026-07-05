@@ -103,13 +103,21 @@
 	display: block;
 	padding: 28px;
 	position: relative;
-	transition: border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
+	transition:
+		border-color var(--kmd-duration-default) var(--kmd-ease),
+		box-shadow var(--kmd-duration-default) var(--kmd-ease),
+		transform var(--kmd-duration-default) var(--kmd-ease);
 
 	&__icon {
+		align-items: center;
+		background: var(--kmd-color-accent-wash);
+		border-radius: var(--kmd-radius-md);
 		color: var(--kmd-color-accent);
 		display: inline-flex;
-		font-size: 1.5rem;
+		height: 36px;
+		justify-content: center;
 		margin-bottom: var(--kmd-space-3);
+		width: 36px;
 	}
 
 	&__title {
@@ -129,7 +137,9 @@
 		inset-inline-end: var(--kmd-space-4);
 		opacity: 0;
 		position: absolute;
-		transition: opacity var(--kmd-duration-micro) var(--kmd-ease), transform var(--kmd-duration-micro) var(--kmd-ease);
+		transition:
+			opacity var(--kmd-duration-micro) var(--kmd-ease),
+			transform var(--kmd-duration-micro) var(--kmd-ease);
 	}
 }
 
@@ -221,31 +231,40 @@ a.kmd-card:hover {
 	padding: 0.15em 0.5em;
 }
 
-// ---- Tabs / code group (shared structural pattern) --------------------
+// ---- Tabs / code group (shared structural pattern) ---------------------
+// A pill-shaped tablist floating above free-standing content
+// (`.tabs-list`/`.tab-btn.active`), not a bordered box around the whole
+// component — replaces the earlier underline-tab-in-a-box treatment.
 
 .kmd-tabs,
 .kmd-codegroup {
-	border: 1px solid var(--kmd-color-border);
-	border-radius: var(--kmd-radius-md);
-	overflow: hidden;
+	margin: var(--kmd-space-4) 0 var(--kmd-space-5);
 }
 
 .kmd-tabs__tablist,
 .kmd-codegroup__tablist {
-	background: var(--kmd-color-surface-raised);
-	border-bottom: 1px solid var(--kmd-color-border);
+	background: var(--kmd-color-surface);
+	border-radius: var(--kmd-radius-full);
 	display: flex;
+	gap: 4px;
+	margin-bottom: var(--kmd-space-3);
 	overflow-x: auto;
+	padding: 4px;
+	width: fit-content;
 }
 
 .kmd-tabs__tab,
 .kmd-codegroup__tab {
-	border-bottom: 2px solid transparent;
+	background: transparent;
+	border: 0;
+	border-radius: var(--kmd-radius-full);
 	color: var(--kmd-color-text-muted);
 	font-size: var(--kmd-fs-sm);
-	font-weight: var(--kmd-fw-ui);
+	font-weight: var(--kmd-fw-heading);
 	padding: var(--kmd-space-2) var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease);
 	white-space: nowrap;
 
 	&:hover {
@@ -253,19 +272,17 @@ a.kmd-card:hover {
 	}
 
 	&[aria-selected="true"] {
-		border-bottom-color: var(--kmd-color-accent);
+		background: var(--kmd-color-card);
+		box-shadow: var(--kmd-shadow-xs);
 		color: var(--kmd-color-accent);
 	}
 }
 
-.kmd-tab,
-.kmd-code[role="tabpanel"] {
-	padding: var(--kmd-space-4);
+.kmd-tab {
+	padding: var(--kmd-space-4) 0;
 }
 
 .kmd-codegroup .kmd-code {
-	border: 0;
-	border-radius: 0;
 	margin: 0;
 }
 
@@ -516,7 +533,9 @@ a.kmd-card:hover {
 	display: flex;
 	gap: var(--kmd-space-2);
 	padding: var(--kmd-space-3) var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		border-color var(--kmd-duration-micro) var(--kmd-ease),
+		box-shadow var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
@@ -658,7 +677,9 @@ a.kmd-card:hover {
 	color: var(--kmd-color-text);
 	display: block;
 	padding: var(--kmd-space-4);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), box-shadow var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		border-color var(--kmd-duration-micro) var(--kmd-ease),
+		box-shadow var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
@@ -752,7 +773,10 @@ a.kmd-card:hover {
 	display: flex;
 	gap: var(--kmd-space-4);
 	padding: var(--kmd-space-6);
-	transition: border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
+	transition:
+		border-color var(--kmd-duration-default) var(--kmd-ease),
+		box-shadow var(--kmd-duration-default) var(--kmd-ease),
+		transform var(--kmd-duration-default) var(--kmd-ease);
 
 	&:hover {
 		border-color: var(--kmd-color-accent);
@@ -829,7 +853,10 @@ a.kmd-card:hover {
 	margin-inline-start: -1px;
 	padding-block: var(--kmd-space-2);
 	padding-inline: var(--kmd-space-3);
-	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease), border-color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease),
+		border-color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		color: var(--kmd-color-text);
@@ -901,7 +928,10 @@ a.kmd-card:hover {
 	display: flex;
 	height: 36px;
 	justify-content: center;
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease), transform var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		border-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease),
+		transform var(--kmd-duration-micro) var(--kmd-ease);
 	width: 36px;
 
 	&:hover {
@@ -975,5 +1005,63 @@ a.kmd-card:hover {
 
 	&--lg {
 		margin: var(--kmd-space-8) 0;
+	}
+}
+
+// ---- Button (Phase 5) --------------------------------------------------
+
+.kmd-button {
+	align-items: center;
+	border: 1px solid transparent;
+	border-radius: var(--kmd-radius-md);
+	display: inline-flex;
+	font-size: var(--kmd-fs-sm);
+	font-weight: var(--kmd-fw-heading);
+	gap: var(--kmd-space-2);
+	padding: var(--kmd-space-2) var(--kmd-space-4);
+	text-decoration: none;
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		border-color var(--kmd-duration-micro) var(--kmd-ease),
+		box-shadow var(--kmd-duration-micro) var(--kmd-ease),
+		transform var(--kmd-duration-micro) var(--kmd-ease);
+
+	&:hover {
+		box-shadow: var(--kmd-shadow-sm);
+		text-decoration: none;
+		transform: translateY(-1px);
+	}
+
+	&:active {
+		transform: translateY(0);
+	}
+
+	&--primary {
+		background: var(--kmd-color-accent);
+		color: var(--kmd-color-accent-contrast);
+
+		&:hover {
+			background: var(--kmd-color-accent-hover);
+		}
+	}
+
+	&--secondary {
+		background: var(--kmd-color-card);
+		border-color: var(--kmd-color-border);
+		color: var(--kmd-color-text);
+	}
+
+	&--ghost {
+		background: none;
+		color: var(--kmd-color-accent);
+
+		&:hover {
+			background: var(--kmd-color-accent-wash);
+		}
+	}
+
+	&--sm {
+		font-size: var(--kmd-fs-xs);
+		padding: var(--kmd-space-1) var(--kmd-space-3);
 	}
 }

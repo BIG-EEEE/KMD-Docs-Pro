@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/table",
+	"title": "Table",
+	"category": "kmd-docs-pro",
+	"icon": "editor-table",
+	"description": "A data table with an optional caption, sticky header, and zebra striping.",
+	"keywords": [ "grid", "data", "spreadsheet" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"headers": { "type": "array", "default": [] },
+		"caption": { "type": "string", "default": "" },
+		"striped": { "type": "boolean", "default": true },
+		"stickyHeader": { "type": "boolean", "default": true }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

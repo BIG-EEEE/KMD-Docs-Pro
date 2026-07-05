@@ -76,6 +76,7 @@ Types: **A** = action, **F** = filter.
 | `kmd_docs_pro/version_group/created` | A | `VersionGroup|null $version` — fires after `VersionGroupService::create()` |
 | `kmd_docs_pro/version_group/changed` | A | — fires after a version group is created, updated, archived, restored, made default, or deleted (M9, consumed by `Services\Caching\CacheInvalidator`) |
 | `kmd_docs_pro/navigation/overrides_saved` | A | `string $version_slug` — fires after `NavigationBuilder::save_tree()`/`delete_tree()` (M9, consumed by `CacheInvalidator`) |
+| `kmd_docs_pro/header/layout_saved` | A | — fires after `HeaderBuilder::save_layout()`/`delete_layout()` (M11.6, consumed by `CacheInvalidator`, flushes `POOL_RENDER`) |
 | `kmd_docs_pro/breadcrumb/items` | F | `list<array{label:string,url:string}> $items, Document $document` — the fully assembled trail `BreadcrumbService::items_for()` returns (Home → version → category → ancestors → current); richer than the pre-existing ancestor-only `kmd_docs_pro/document/breadcrumb` |
 | `kmd_docs_pro/related/frequently_read_together` | F | `list<Document> $documents, Document $document, int $limit` — empty until a co-view-tracking integration supplies data |
 

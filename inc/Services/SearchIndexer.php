@@ -334,10 +334,37 @@ final class SearchIndexer {
 	private function build_rows( Document $document ): array {
 		$rows = array();
 
+		// `do_shortcode()` alone never expands a dynamic Gutenberg block (no
+		// `save()` markup is persisted for any M5 block — see D-026); a
+		// block-authored document indexed without `do_blocks()` first would
+		// silently index none of its block content. Computed once and reused
+		// below (for both the excerpt and the heading/body rows) rather than
+		// re-running the full block-render + shortcode pass twice per
+		// document — a real cost when a document embeds dynamic blocks with
+		// their own DB queries in `render_callback()`.
+		//
+		// Unlike a live single-document page render (where WordPress's own
+		// query resolution already points global `$post` at the document
+		// before `template_redirect` fires), indexing runs as a batch over
+		// many documents with no per-document query — any core block reading
+		// global `$post`/`get_the_ID()` (Post Title, Featured Image, embeds)
+		// would otherwise see whatever `$post` was left over from a previous
+		// iteration. `setup_postdata()`/`wp_reset_postdata()` bracket the
+		// expansion so `do_blocks()` sees the right document.
+		$post = get_post( $document->id() );
+
+		if ( $post instanceof WP_Post ) {
+			setup_postdata( $post );
+		}
+
+		$expanded = do_shortcode( do_blocks( $document->content() ) );
+
+		wp_reset_postdata();
+
 		$this->append_field_rows( $rows, 'title', $document->title() );
 		$this->append_field_rows( $rows, 'alias', $document->aliases() );
 		$this->append_field_rows( $rows, 'keyword', $document->keywords() );
-		$this->append_field_rows( $rows, 'excerpt', $this->plain_excerpt( $document ) );
+		$this->append_field_rows( $rows, 'excerpt', $this->plain_excerpt( $document, $expanded ) );
 		$this->append_field_rows( $rows, 'slug', str_replace( array( '-', '_' ), ' ', $document->slug() ) );
 
 		foreach ( $this->term_names( $document->id(), Schema::CATEGORY_TAXONOMY ) as $name ) {
@@ -347,8 +374,6 @@ final class SearchIndexer {
 		foreach ( $this->term_names( $document->id(), Schema::TAG_TAXONOMY ) as $name ) {
 			$this->append_field_rows( $rows, 'tag', $name );
 		}
-
-		$expanded = do_shortcode( $document->content() );
 
 		foreach ( $this->headings->process( $expanded )['toc'] as $heading ) {
 			$this->append_field_rows( $rows, 'heading', (string) $heading['text'] );
@@ -431,13 +456,17 @@ final class SearchIndexer {
 	 * A document's excerpt, falling back to an auto-trimmed lead paragraph
 	 * when the author never set one explicitly (mirrors what the reader UI
 	 * shows, so the indexed excerpt matches what a searcher would see).
+	 *
+	 * @param string $expanded The document's content already run through
+	 *                         `do_blocks()`/`do_shortcode()` by the caller —
+	 *                         reused here instead of re-expanding it.
 	 */
-	private function plain_excerpt( Document $document ): string {
+	private function plain_excerpt( Document $document, string $expanded ): string {
 		if ( '' !== $document->excerpt() ) {
 			return $document->excerpt();
 		}
 
-		return wp_trim_words( wp_strip_all_tags( do_shortcode( $document->content() ) ), 30 );
+		return wp_trim_words( wp_strip_all_tags( $expanded ), 30 );
 	}
 
 	/**

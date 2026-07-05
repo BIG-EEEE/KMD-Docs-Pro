@@ -22,12 +22,19 @@ use KMD\DocsPro\Services\SettingsService;
  * section registered through `kmd_docs_pro/settings/register` (M5/M6
  * pattern) needs no change here at all, it simply appears as a new tab.
  *
- * All tabs render into one `<form>`; JavaScript
- * (`assets/ts/admin/settings-tabs.ts`) only toggles which panel is
- * visible — every field is always present in the submitted payload, which
- * is what lets {@see SettingsService::sanitize()} treat an absent
- * checkbox as a real "unchecked", not "a different tab" (see that class's
- * docblock).
+ * Every section with at least one declared field renders into one shared
+ * `<form>`; JavaScript (`assets/ts/admin/settings-tabs.ts`) only toggles
+ * which panel is visible — every such field is always present in the
+ * submitted payload, which is what lets {@see SettingsService::sanitize()}
+ * treat an absent checkbox as a real "unchecked", not "a different tab"
+ * (see that class's docblock). A section with an EMPTY `fields()` array has
+ * nothing for that form to submit and renders as a standalone panel outside
+ * it instead — HTML forms cannot nest, and a section whose `custom_html()`
+ * renders its own `<form>` (e.g. Import/Export's upload form) would
+ * otherwise silently break the shared form's own submit button (a browser
+ * closes the *outer* form at the inner form's closing tag). A future
+ * section needing both real fields AND a form-bearing `custom_html()` on
+ * the same tab isn't supported by this split and would need its own case.
  */
 final class SettingsPage extends AbstractAdminPage implements Bootable {
 
@@ -100,11 +107,35 @@ final class SettingsPage extends AbstractAdminPage implements Bootable {
 		echo $this->nonces->field( self::NONCE_ACTION ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_nonce_field() output is trusted, plugin-generated markup.
 
 		foreach ( $sections as $section ) {
+			if ( array() === $section->fields() ) {
+				continue;
+			}
+
 			$this->render_panel( $section, $section->slug() === $active_slug, $values );
 		}
 
 		echo '<p class="kmd-settings__submit"><button type="submit" class="kmd-btn kmd-btn--primary">' . esc_html__( 'Save Settings', 'kmd-docs-pro' ) . '</button></p>';
 		echo '</form>';
+
+		// A section with no fields at all has nothing for the Save Settings
+		// form above to submit — it's pure `custom_html()` (e.g. Import/Export's
+		// own upload form). Rendered as a sibling of <form>, never nested
+		// inside it: HTML forms cannot nest, and a browser encountering a
+		// second <form> while one is already open silently closes the
+		// *outer* one at the inner form's closing tag — which orphaned the
+		// Save Settings button outside any form entirely, silently breaking
+		// every save on every tab. `assets/ts/admin/settings-tabs.ts` only
+		// looks for `[data-kmd-panel]` inside the shared `.kmd-settings`
+		// root, not specifically inside the form, so tab switching is
+		// unaffected by moving these panels out.
+		foreach ( $sections as $section ) {
+			if ( array() !== $section->fields() ) {
+				continue;
+			}
+
+			$this->render_panel( $section, $section->slug() === $active_slug, $values );
+		}
+
 		echo '</div>';
 	}
 

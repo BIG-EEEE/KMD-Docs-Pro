@@ -50,6 +50,34 @@ export function ta( key: string, fallback: string ): string {
 	return window.kmdDocsProAdmin?.i18n?.[ key ] ?? fallback;
 }
 
+/**
+ * Build a REST request URL from `window.kmdDocsPro.restUrl` that's correct
+ * under both permalink structures — a naive `` `${restUrl}/${path}` ``
+ * concatenation only works when pretty permalinks give a clean path-based
+ * `restUrl` (e.g. `https://example.com/wp-json/kmd-docs-pro/v1`). On a
+ * *plain*-permalink site `rest_url()` instead returns a query-string form
+ * (`https://example.com/index.php?rest_route=/kmd-docs-pro/v1`), and naive
+ * concatenation produces a second, invalid `?` in the URL — WordPress then
+ * 404s with `rest_no_route` because the route path and every query param
+ * after it get swallowed into the `rest_route` value instead of being parsed
+ * separately. Handles both forms by using `URLSearchParams` rather than
+ * string-splicing.
+ */
+export function buildRestUrl( restUrl: string, path: string, params: Record<string, string> ): string {
+	const url = new URL( restUrl );
+
+	if ( url.searchParams.has( 'rest_route' ) ) {
+		const route = url.searchParams.get( 'rest_route' ) ?? '';
+		url.searchParams.set( 'rest_route', route.replace( /\/$/, '' ) + path );
+	} else {
+		url.pathname = url.pathname.replace( /\/$/, '' ) + path;
+	}
+
+	Object.entries( params ).forEach( ( [ key, value ] ) => url.searchParams.set( key, value ) );
+
+	return url.toString();
+}
+
 export function qs<T extends Element = HTMLElement>( selector: string, root: ParentNode = document ): T | null {
 	return root.querySelector<T>( selector );
 }

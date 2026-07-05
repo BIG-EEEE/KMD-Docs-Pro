@@ -69,6 +69,30 @@ final class GeneralSection extends AbstractSettingsSection {
 				'description' => __( 'Permanently removes documents, categories, versions, the search index, and all settings when the plugin is deleted. This cannot be undone.', 'kmd-docs-pro' ),
 				'default'     => false,
 			),
+			'github_url'               => array(
+				'type'        => 'url',
+				'label'       => __( 'GitHub link', 'kmd-docs-pro' ),
+				'description' => __( 'Shows a GitHub icon button in the reader top bar linking to this URL. Leave blank to hide it.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
+			'profile_url'              => array(
+				'type'        => 'url',
+				'label'       => __( 'Profile link', 'kmd-docs-pro' ),
+				'description' => __( 'Shows a profile icon button in the reader top bar linking to this URL (e.g. a WordPress profile edit screen or an external profile page). Leave blank to hide it.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
+			'support_label'            => array(
+				'type'        => 'text',
+				'label'       => __( 'Support link text', 'kmd-docs-pro' ),
+				'description' => __( 'Wording for the support link shown above the "Powered by" credit in the sidebar footer — e.g. "Contact Support", "Need help?", "Get in touch".', 'kmd-docs-pro' ),
+				'default'     => __( 'Contact Support', 'kmd-docs-pro' ),
+			),
+			'support_url'              => array(
+				'type'        => 'url',
+				'label'       => __( 'Support link URL', 'kmd-docs-pro' ),
+				'description' => __( 'Where the sidebar footer support link points — a mailto: address, a help-desk URL, anything. Leave blank to hide the link entirely.', 'kmd-docs-pro' ),
+				'default'     => '',
+			),
 		);
 	}
 }

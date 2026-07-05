@@ -1,0 +1,22 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/table-cell",
+	"title": "Table Cell",
+	"category": "kmd-docs-pro",
+	"icon": "editor-table",
+	"description": "A single cell inside a Table Row.",
+	"keywords": [ "cell", "column" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"align": { "type": "string", "default": "left" }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"parent": [ "kmd-docs-pro/table-row" ],
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

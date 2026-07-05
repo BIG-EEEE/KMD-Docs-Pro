@@ -9,14 +9,14 @@
 	// (--kmd-color-card) read as a distinct, raised surface without needing
 	// a heavy border to separate them — the GitBook/Linear/Stripe-Docs
 	// layering trick ("white space instead of borders").
-	--kmd-color-bg: #fafbfc;
+	--kmd-color-bg: #f6f5f2;
 	--kmd-color-card: #ffffff;
-	--kmd-color-surface: #f5f7fb;
-	--kmd-color-border: #e5e7eb;
+	--kmd-color-surface: #f0eee8;
+	--kmd-color-border: #e3e1d9;
 	--kmd-color-text: #111827;
 	--kmd-color-text-muted: #6b7280;
-	--kmd-color-accent: #2f6bff;
-	--kmd-color-accent-hover: #1f4fd1;
+	--kmd-color-accent: #1c4b42;
+	--kmd-color-accent-hover: #163b34;
 	--kmd-color-accent-contrast: #ffffff;
 
 	// Derived (not hardcoded) so it tracks a configured Branding accent
@@ -32,9 +32,9 @@
 	// white/near-white surface meets WCAG 1.4.3's 4.5:1 minimum contrast
 	// ratio (both previously computed to ~3.4:1) — background/badge use
 	// (which pairs these with a light tint, not raw white text) is unaffected.
-	--kmd-color-success: #0a7a3c;
-	--kmd-color-warning: #a86400;
-	--kmd-color-danger: #d92d20;
+	--kmd-color-success: #15803d;
+	--kmd-color-warning: #b45309;
+	--kmd-color-danger: #b91c1c;
 
 	// Text-on-surface variants (M11): identical to the base tokens in light
 	// mode; the dark-theme override below brightens them instead, since the
@@ -43,8 +43,8 @@
 	--kmd-color-success-text: var(--kmd-color-success);
 	--kmd-color-warning-text: var(--kmd-color-warning);
 	--kmd-color-danger-text: var(--kmd-color-danger);
-	--kmd-color-code-bg: #0f1117;
-	--kmd-color-code-text: #e6e8ec;
+	--kmd-color-code-bg: #0f1713;
+	--kmd-color-code-text: #e5e9e6;
 
 	// Elevation surfaces (M11): a step above --kmd-color-surface for content
 	// that sits "on top of" a surface that's already raised (nested cards,
@@ -52,14 +52,16 @@
 	// as flat, same-color blocks. --kmd-color-overlay is the fixed modal/
 	// drawer backdrop tint; it does not need a dark-mode override since its
 	// job (dimming whatever is beneath it) is identical in both themes.
-	--kmd-color-surface-raised: #eef0f3;
-	--kmd-color-overlay: rgb(15 17 23 / 50%);
+	--kmd-color-surface-raised: #e9e7e0;
+	--kmd-color-overlay: rgb(12 16 14 / 55%);
 
 	// Typography — Inter first-choice, falling silently through to the
 	// platform's own UI font wherever Inter isn't installed/embedded (no
 	// webfont is self-hosted yet — KNOWN_LIMITATIONS.md).
-	--kmd-font-ui: inter, system-ui, -apple-system, "Segoe UI", roboto, sans-serif;
-	--kmd-font-code: "JetBrains Mono", ui-monospace, sfmono-regular, menlo, monospace;
+	--kmd-font-ui:
+		inter, -apple-system, blinkmacsystemfont, "Segoe UI", roboto, helvetica, arial, sans-serif;
+	--kmd-font-code:
+		"SF Mono", ui-monospace, sfmono-regular, menlo, monaco, consolas, "Liberation Mono", monospace;
 	--kmd-fs-xs: 0.75rem;
 	--kmd-fs-sm: 0.875rem;
 	--kmd-fs-base: 1rem;
@@ -110,59 +112,57 @@
 	--kmd-space-9: 5rem;
 	--kmd-space-10: 6rem;
 
-	// Radius & shadow
-	--kmd-radius-sm: 4px;
-	--kmd-radius-md: 8px;
-	--kmd-radius-lg: 12px;
-	--kmd-radius-xl: 16px;
+	// Radius & shadow — ported from the reference documentation template's
+	// design (variables.css --radius-sm/-lg/-xl, --shadow-*).
+	--kmd-radius-sm: 6px;
+	--kmd-radius-md: 10px;
+	--kmd-radius-lg: 16px;
+	--kmd-radius-xl: 20px;
 	--kmd-radius-2xl: 18px;
 	--kmd-radius-full: 999px;
 
-	// M11.3: softened — larger blur radius, lower opacity — for the
-	// "subtle shadow instead of a heavy outline" quality of GitBook/Linear/
-	// Stripe Docs, rather than the tighter M9-era card shadows.
-	--kmd-shadow-xs: 0 1px 2px rgb(16 24 40 / 4%);
-	--kmd-shadow-sm: 0 2px 8px rgb(16 24 40 / 5%);
-	--kmd-shadow-md: 0 8px 30px rgb(16 24 40 / 6%);
-	--kmd-shadow-lg: 0 16px 48px rgb(16 24 40 / 8%);
-	--kmd-shadow-xl: 0 28px 64px rgb(16 24 40 / 10%);
+	// Shadow — ported from the reference (--shadow-xs/-sm/-base/-lg).
+	--kmd-shadow-xs: 0 1px 2px rgb(17 24 20 / 5%);
+	--kmd-shadow-sm: 0 2px 8px -2px rgb(17 24 20 / 8%);
+	--kmd-shadow-md: 0 8px 28px -8px rgb(17 24 20 / 16%);
+	--kmd-shadow-lg: 0 20px 48px -12px rgb(17 24 20 / 22%);
+	--kmd-shadow-xl: 0 24px 56px -14px rgb(17 24 20 / 24%);
 
-	// Motion — a single easing curve everywhere (true ease-out: fast start,
-	// gentle settle, never a bounce), and a 180ms ceiling for micro-
-	// interactions (hover/press). --kmd-duration-entrance is the one
+	// Motion — ported from the reference (--ease-out/--ease-in-out,
+	// --dur-fast/-base/-slow). --kmd-duration-entrance is the one
 	// deliberate exception — a whole panel (mobile sidebar drawer, search
 	// modal) sliding/fading in reads better a little slower than a button
 	// hover, so it keeps its own longer value rather than being capped too.
 	--kmd-duration-micro: 120ms;
-	--kmd-duration-default: 180ms;
-	--kmd-duration-entrance: 320ms;
-	--kmd-ease: cubic-bezier(0, 0, 0.2, 1);
-	--kmd-ease-out: cubic-bezier(0, 0, 0.2, 1);
+	--kmd-duration-default: 200ms;
+	--kmd-duration-entrance: 360ms;
+	--kmd-ease: cubic-bezier(0.65, 0, 0.35, 1);
+	--kmd-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-	// Layout (M11.3): wider ceiling, wider reading column, wider TOC, a
-	// taller top bar with more breathing room.
-	--kmd-sidebar-width: 280px;
-	--kmd-content-max-width: 820px;
-	--kmd-toc-width: 260px;
-	--kmd-container-max-width: 1500px;
+	// Layout — ported from the reference (--sidebar-w/--toc-w/--container/
+	// --content-max/--header-h).
+	--kmd-sidebar-width: 276px;
+	--kmd-content-max-width: 760px;
+	--kmd-toc-width: 272px;
+	--kmd-container-max-width: 1440px;
 	--kmd-topbar-height: 64px;
 	--kmd-gutter: 3rem;
 
 	// Focus ring
-	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent);
+	--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 25%, transparent);
 }
 
 [data-kmd-theme="dark"] {
-	--kmd-color-bg: #0f1117;
-	--kmd-color-card: #171a21;
-	--kmd-color-surface: #171a21;
-	--kmd-color-surface-raised: #1d212b;
-	--kmd-color-border: #262b34;
-	--kmd-color-text: #e6e8ec;
-	--kmd-color-text-muted: #9aa4b2;
-	--kmd-color-accent: #5b8bff;
-	--kmd-color-accent-hover: #7aa2ff;
-	--kmd-color-accent-contrast: #0f1117;
+	--kmd-color-bg: #0c100e;
+	--kmd-color-card: #121815;
+	--kmd-color-surface: #121815;
+	--kmd-color-surface-raised: #182019;
+	--kmd-color-border: #263029;
+	--kmd-color-text: #edefec;
+	--kmd-color-text-muted: #8b968f;
+	--kmd-color-accent: #4fae93;
+	--kmd-color-accent-hover: #63c1a6;
+	--kmd-color-accent-contrast: #172200;
 
 	// M11: --kmd-color-success/warning/danger stay fixed across themes
 	// because they also serve as opaque *backgrounds* with white text (API
@@ -171,14 +171,14 @@
 	// are for text-on-surface usage (callout icons, tinted badge text,
 	// feedback state) and are what actually needs a brighter dark-mode
 	// value, mirroring the M10 note in :root but in the opposite direction.
-	--kmd-color-success-text: #4ade80;
-	--kmd-color-warning-text: #fbbf24;
-	--kmd-color-danger-text: #f87171;
-	--kmd-shadow-xs: 0 1px 2px rgb(0 0 0 / 14%);
-	--kmd-shadow-sm: 0 2px 8px rgb(0 0 0 / 20%);
-	--kmd-shadow-md: 0 8px 30px rgb(0 0 0 / 26%);
-	--kmd-shadow-lg: 0 16px 48px rgb(0 0 0 / 34%);
-	--kmd-shadow-xl: 0 28px 64px rgb(0 0 0 / 42%);
+	--kmd-color-success-text: #3fbe72;
+	--kmd-color-warning-text: #e3a63c;
+	--kmd-color-danger-text: #f06b6b;
+	--kmd-shadow-xs: 0 1px 2px rgb(0 0 0 / 30%);
+	--kmd-shadow-sm: 0 2px 10px -2px rgb(0 0 0 / 40%);
+	--kmd-shadow-md: 0 10px 32px -10px rgb(0 0 0 / 55%);
+	--kmd-shadow-lg: 0 24px 56px -14px rgb(0 0 0 / 65%);
+	--kmd-shadow-xl: 0 28px 64px -14px rgb(0 0 0 / 70%);
 }
 
 // Appearance "Spacing density" setting (M6) — scales the two space tokens

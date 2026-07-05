@@ -3,7 +3,7 @@
 > Durable engineering memory for AI agents working on KMD Docs Pro. Read this
 > first. It records decisions, invariants, and the current shape of the code so a
 > new session does not re-derive or contradict prior work.
-> **Last updated:** 2026-07-08 (end of M10).
+> **Last updated:** 2026-07-09 (end of M11.6 — Header Builder + two more live-found topbar bugs).
 
 ## Hard rules (never violate)
 
@@ -1206,6 +1206,277 @@
     brand label" to "the subtitle under it," matching a stricter
     "true copy" pass against the reference screenshot.
 
+- **[D-035] Milestone M11.5 — Reader Re-skin + First-Ever Live WordPress
+  Verification.** Every milestone through M11.4 was verified only by static
+  analysis (`phpcs`/`phpstan`/`tsc`) and hand-built PHP harnesses simulating
+  WordPress functions — no session ever had a real WordPress+MySQL/SQLite
+  runtime to click through. This milestone finally did (a local WP+SQLite
+  instance served by PHP's built-in server), triggered by a visual re-skin
+  request. The re-skin itself was straightforward; the live environment
+  surfaced **four independent, previously-undiscoverable runtime bugs that
+  had been silently broken since the features were first built** — none of
+  them visible to any static tool, all four found only by actually clicking
+  through the site. Recorded in detail here because the *category* of bug
+  matters more than the specific fix: every one of these is a
+  string/attribute-name mismatch between two halves of the same mechanism
+  that "look" correct in isolation and only fail when WordPress's actual
+  runtime behavior is exercised.
+  - **Bug 1 — shortcodes and Gutenberg blocks never rendered on the live
+    frontend, at all, ever.** `Services\DocumentViewFactory::for_document()`,
+    `Services\SearchIndexer`, and `templates/single-kmd-doc.php`'s meta-
+    description fallback all read `Document::content()` — raw, unfiltered
+    `post_content` — and handed it straight to `HeadingProcessor::process()`
+    or `wp_strip_all_tags()` with no `do_blocks()`/`do_shortcode()`/
+    `apply_filters('the_content', ...)` step anywhere in between. Every
+    `[kmd_callout]`-style shortcode rendered as literal bracket text; every
+    M5 Gutenberg block (all dynamic, no `save()` markup persisted — D-026)
+    rendered as nothing at all, since a dynamic block's markup only exists
+    via its `render_callback()`, which only WordPress's own `do_blocks()`
+    invokes. This means the entire M3 shortcode system and M5 block system
+    have never actually worked on a real site since the day they were
+    built — every prior milestone's "search/render works" verification was
+    necessarily checking the *plumbing*, not the *content pipeline*, since
+    no harness renders real `post_content` through real WordPress filters.
+    Fixed by routing through `apply_filters('the_content', $document->content())`
+    in `DocumentViewFactory` (the same full pipeline any theme's
+    `the_content()` call runs — correct parity with a live WordPress site,
+    intentionally broader than a narrow `do_blocks()`+`do_shortcode()` pair,
+    since narrowing would also drop legitimate third-party `the_content`
+    behavior like oEmbed processing) and `do_shortcode(do_blocks(...))` in
+    `SearchIndexer` (narrower is correct there — indexing wants clean text
+    extraction, not full render-quality HTML with injected third-party
+    markup baked into the search index).
+  - **Bug 2 — the search modal 404'd on every query, on any plain-permalink
+    site.** `rest_url()` on a plain-permalink install returns a query-string
+    form (`.../index.php?rest_route=/kmd-docs-pro/v1`), not a path form
+    (`.../wp-json/kmd-docs-pro/v1`). `assets/ts/frontend/search.ts` built its
+    request URL via naive string concatenation
+    (`` `${restUrl}/search?q=...&limit=20` ``), which — only in the
+    query-string case — produces a second, invalid `?` in the URL. Every
+    query parameter after that point gets swallowed into the `rest_route`
+    value instead of parsed separately, and WordPress 404s with
+    `rest_no_route`. Fixed with a new `buildRestUrl()` helper
+    (`assets/ts/frontend/dom.ts`) that uses `URL`/`URLSearchParams` to
+    correctly branch on which permalink form `restUrl` is in, rather than
+    string-splicing. **Any future REST-calling TS module must use this
+    helper, never raw template-literal concatenation onto `restUrl`.**
+  - **Bug 3 — the admin JS/CSS bundle never loaded on any of the 7
+    "KMD Docs Pro" submenu pages (Settings, Tools, Health, Versions,
+    Navigation, Redirects, Link Audit) — only the top-level Dashboard page
+    ever got it.** `Core\Providers\AdminProvider`'s screen allowlist assumed
+    a submenu's `admin_enqueue_scripts` hook suffix is prefixed with the
+    menu *slug* (`Admin\Screens::DASHBOARD`, `'kmd-docs-pro-dashboard'`).
+    WordPress core actually derives it from `sanitize_title()` of the menu
+    *title* string passed to `add_menu_page()` (`'KMD Docs Pro'` →
+    `'kmd-docs-pro'`) — a completely different string, tracked internally by
+    WordPress in `$admin_page_hooks` and only exposed via
+    `get_plugin_page_hookname()`. Every submenu page rendered with zero
+    interactivity: Settings tabs didn't switch, the color/media pickers were
+    inert, the Navigation Builder was permanently stuck on "Loading editor…".
+    The first fix hardcoded the *correct current value* of that
+    `sanitize_title()` computation as a new `SUBMENU_HOOK_PREFIX` constant —
+    itself flagged in code review as fragile (the menu title is a
+    translatable string that could change), so the real fix instead captures
+    WordPress's own return value: `add_menu_page()`/`add_submenu_page()`
+    both return the real hook suffix directly. `Admin\AdminMenu` now records
+    every page's real hook suffix as it registers each one
+    (`hook_suffix( $screen_slug )`/`hook_suffixes()`), and
+    `AdminProvider` reads those instead of reconstructing anything.
+    **Never hand-derive a WordPress-internal hook-suffix/slug computation —
+    capture the real return value or read it back from a WordPress API.**
+  - **Bug 4 — the Settings page's Save button did nothing, on every single
+    tab, silently.** `Admin\Settings\Sections\ImportExportSection`'s
+    `custom_html()` renders its own `<form>` (for the JSON-import file
+    upload) as one of the 12 tab panels inside `SettingsPage::render_body()`'s
+    single shared `<form>` (the M6 "one form, not one form per tab" design,
+    D-027). HTML forms cannot nest. A browser encountering a second `<form>`
+    while one is already open ignores the inner form's *opening* tag but
+    still consumes its *closing* tag as if it belonged to whichever form the
+    parser's form-element pointer currently references — the outer one. The
+    outer settings form therefore closed at the Import form's `</form>`,
+    silently orphaning the "Save Settings" button (rendered afterward in
+    source order) outside any form in the real parsed DOM. `type="submit"`
+    on an element with no owning form does nothing when clicked — no error,
+    no network request, nothing. This is invisible to any static tool since
+    the PHP source and the intended DOM structure both "look" correct; only
+    a real browser's HTML5 parser reveals the divergence. Fixed by rendering
+    any section with an **empty `fields()` array** (nothing for the shared
+    form to submit — currently only Import/Export) as a standalone sibling
+    panel *after* `</form>` instead of inside it; `assets/ts/admin/
+    settings-tabs.ts` already scopes `[data-kmd-panel]` lookups to the
+    shared `.kmd-settings` root, not specifically inside the form, so tab
+    switching needed no change. **This heuristic (`fields() === []` as a
+    proxy for "renders its own form") is correct today because no section
+    combines real fields with a form-bearing `custom_html()`, but is not
+    itself enforced — a future section doing both would reproduce this
+    exact bug on just that one tab.** If that combination is ever needed,
+    give `SettingsSection` an explicit `renders_own_form(): bool` method
+    instead of inferring it from `fields()`.
+  - **Reader re-skin scope** (the actual triggering request): ported a
+    separate, already-built static documentation site's visual design
+    (colors/spacing/shadows/motion, not its literal markup — KMD's own
+    `kmd-`-prefixed BEM template structure was already close enough to the
+    reference's component grammar that only `_tokens.scss`'s values plus a
+    handful of structural details needed changing) onto the existing reader
+    frontend: full token palette swap (light+dark), an animated left accent
+    bar replacing a static border on the active sidebar item, the sidebar's
+    collapse/expand generalized from an instant `hidden`-attribute toggle to
+    an animated `grid-template-rows` transition that works at unlimited
+    nesting depth (state lives on each node's own children container, not a
+    shared ancestor class — this is *why* it generalizes to N levels for
+    free), tabs/code-groups restyled from an underline-tab-in-a-box to a
+    floating pill tablist, card icons gained a tinted background badge, and
+    the code block's Prism syntax-highlighting palette was retuned to match.
+    Two new Settings fields (`github_url`/`profile_url`, `GeneralSection`,
+    both `'type' => 'url'`) back two new optional topbar icon buttons — empty
+    by default, matching the existing "empty setting = hidden" convention
+    already used for Branding's logo/favicon fields. The previously-inert
+    "Was this helpful?" widget (`toc-rail.php` already rendered complete
+    markup with zero JS behind it) got a new `assets/ts/frontend/feedback.ts`
+    module — purely client-side class-toggling, no backend, matching the
+    honest "no bundled tracking" pattern every prior milestone's
+    analytics-adjacent seam already established.
+  - **Two new content components, closing the last documented content-
+    component gap** (`PROJECT_STATE.md`/`KNOWN_LIMITATIONS.md` had long
+    flagged Button and Responsive Table as the only two components with no
+    shortcode, no block, and no partial at all): `[kmd_table]`/
+    `[kmd_table_row]`/`[kmd_table_cell]` and `[kmd_button]`, each with a
+    matching Gutenberg block (`inc/Blocks/{Table,TableRow,TableCell,Button}Block.php`),
+    following the exact three-step "add a block" pattern the M5 framework
+    already established (a `blocks/{slug}/block.json`, a `{Name}Block`
+    class, one line in `BlocksProvider::BLOCKS`) — no framework change
+    needed. Table reuses every existing `.kmd-prose table`/`.kmd-table-wrap`
+    CSS rule verbatim (a bare `<table>` inside `.kmd-prose` already matched
+    them); only the opt-in `--sticky`/`--flat` modifiers and the caption
+    element are new. Button is a new `.kmd-button`/`--primary`/`--secondary`/
+    `--ghost`/`--sm` rule set in `_components.scss`, styled directly off the
+    re-skin's ported token values.
+  - **Code-review-driven correctness fixes**, found by a 10-angle automated
+    review of the whole session's diff and verified live before being
+    applied: the sidebar's animated collapse (see above) initially stripped
+    the `hidden` attribute permanently and never reapplied anything on
+    collapse, so a collapsed nav subtree stayed keyboard-focusable and
+    screen-reader-reachable while invisible — fixed with the `inert`
+    attribute (toggled in sync with the open/closed CSS class), which
+    excludes a subtree from the tab order/accessibility tree without
+    touching `display` the way `hidden` would (and would have broken the
+    collapse animation, since you can't animate to `display:none`).
+    `[kmd_table headers="Name|0|Description"]`'s pipe-split ran
+    `array_filter()` with no callback, which drops the literal string `"0"`
+    as falsy (classic PHP gotcha) — a header named `"0"` silently vanished,
+    misaligning the table by one column; fixed in both the shortcode path
+    and `TableBlock`'s equivalent with an explicit `'' !== $label` callback.
+    The `do_blocks()`+`do_shortcode()` expansion (Bug 1's fix) was originally
+    computed independently at three separate call sites (twice in
+    `SearchIndexer`, once in `single-kmd-doc.php`) instead of once and
+    reused — consolidated to compute it once per call path.
+    `SearchIndexer`'s reindex loop also ran `do_blocks()` with no
+    `setup_postdata()`, unlike a live single-page render where WordPress's
+    own query resolution already points global `$post` at the right
+    document — any core block reading `get_the_ID()`/global `$post` (Post
+    Title, Featured Image, embeds) during a bulk reindex would have seen
+    whatever `$post` was left over from a previous document in the batch;
+    fixed by bracketing the expansion with `setup_postdata()`/
+    `wp_reset_postdata()`.
+
+- **[D-036] Milestone M11.6 — Two more live-found topbar bugs + the Header
+  Builder.** A follow-up live-browser session (the second time this project
+  has ever clicked through a running site, after D-035) found two more
+  real, previously-undetectable bugs in the M11.5 re-skin, then added an
+  admin-configurable header layout system.
+    **Bug A — the mobile hamburger button showed on desktop and did nothing
+    when clicked there.** Root cause was a CSS cascade ordering bug, not a
+    JS bug: `_layout.scss` declared `@media (width >= 960px) {
+    .kmd-topbar__menu { display: none; } }`, but `index.scss`'s `@use`
+    order loads `layout` *before* `topbar`, so `_topbar.scss`'s own
+    unconditional `.kmd-topbar__menu { display: flex; ... }` compiled
+    *after* it in the final stylesheet. A plain rule and a media-queried
+    rule for the same selector have equal specificity, so whichever comes
+    later in source order wins regardless of which media query currently
+    matches — the unconditional `flex` rule always won, at every viewport.
+    The button was therefore visible on desktop, and clicking it did
+    toggle `.kmd-sidebar-is-open` on `.kmd-shell` correctly (confirmed via
+    Playwright), but that class's only visual effect lives inside
+    `_layout.scss`'s `≤959px` drawer block — so on desktop, toggling it had
+    zero visible effect, exactly matching the user's "does nothing" report.
+    Fixed by moving the `≥960px` hide rule out of `_layout.scss` into
+    `_topbar.scss`, physically after `.kmd-topbar__menu`'s base
+    declaration — keeping both rules for one selector in the same file, in
+    the right order, makes the fix immune to any future reordering of
+    `index.scss`'s `@use` list.
+    **Bug B — the topbar's bold brand text showed the raw WordPress site
+    title instead of the configured "Documentation title" setting.**
+    `topbar.php` rendered `get_bloginfo('name')` as the primary
+    `.kmd-topbar__brand-name` line and the actual `documentation_title`
+    setting (`$site_name`) as a small subtitle underneath — backwards from
+    that setting's own description ("shown in the sidebar header and
+    browser tab of the reader") and from every other template's usage
+    (the `<title>` tag, meta description, etc. all already used
+    `$site_name`, never `bloginfo('name')`). On the test install, whose WP
+    site title was left at a literal "KMD Docs Pro Dev" placeholder from
+    setup, this read as an unintended, unbranded string dominating the
+    header. Fixed by dropping `bloginfo('name')` from the topbar entirely
+    and rendering `$site_name` as the sole brand line; the now-unused
+    `.kmd-topbar__brand-subtitle` SCSS rule was removed rather than left
+    dead.
+    **New: "Contact Support" sidebar-footer link.** Two new optional
+    General settings, `support_label` (default "Contact Support") and
+    `support_url` (empty = hidden, same convention as `github_url`/
+    `profile_url`), render an admin-configurable link — a `mailto:`
+    address, a help-desk URL, anything `esc_url_raw()` accepts — just above
+    the permanent, non-removable "Powered by KMD Docs Pro" credit
+    (`templates/partials/footer.php`). A new `help-circle` icon was added
+    to `Support\Icon`'s registry for it.
+    **New: Header Builder** (`KMD Docs Pro → Header`), mirroring the M8
+    Sidebar Builder's "optional manual override, falls back to fully
+    automatic otherwise" shape one level simpler (a flat list, no nesting,
+    no per-version variation): `Services\HeaderBuilder` stores a single
+    `kmd_docs_pro_header_layout` option — a list of
+    `{type, enabled, label, url, icon, target}` items — validated the same
+    way `NavigationBuilder` validates its tree (unknown types dropped,
+    duplicate built-in types deduped to their first occurrence, `MAX_ITEMS`
+    cap against adversarial payloads). `Services\HeaderService::items()`
+    returns that override when one exists, otherwise a fixed default list
+    of the 7 built-in slots (`brand`, `version`, `search`,
+    `integration_links`, `theme_toggle`, `github`, `profile`) in the exact
+    order the topbar has always rendered them — the builder is entirely
+    optional, same guarantee the Sidebar Builder gives navigation. The
+    mobile hamburger toggle is deliberately *not* one of the 7 slots — it's
+    structural navigation chrome, not a content item, and always renders
+    first, unconditionally, so a misconfigured layout can never make the
+    mobile drawer unreachable. Built-in items carry no content of their own
+    in the stored layout (only `enabled` + position) — their real data
+    (URLs, version list, logo, etc.) is still resolved from its existing
+    source at render time regardless of override state, so the builder
+    can never drift out of sync with Settings. Only `type: 'custom'` items
+    (added via "Add Custom Link" in the admin UI) carry their own
+    label/url/icon/target, since they have no other source of truth; they
+    are also the only items that can be deleted — a built-in slot can only
+    be toggled off, never removed from the list, which keeps the editor's
+    invariant simple ("all 7 built-ins are always present") and avoids
+    needing a separate "add a built-in back" picker.
+    `templates/partials/topbar.php` was restructured from a fixed sequence
+    of inline blocks into a lookup table of per-type render closures
+    (`$kmd_item_renderers`), each producing the exact same markup/escaping
+    the partial always used, plus a loop over `Services\HeaderService::items()`
+    that calls whichever closure matches each item's `type` in whatever
+    order the resolved list specifies — reusing 100% of the existing
+    per-type markup instead of rewriting it, while making item order a
+    runtime property instead of a source-code property.
+    `assets/ts/admin/header-builder.ts` is a deliberately simpler sibling
+    of `navigation-builder.ts`: since there's no tree nesting, reordering
+    supports both drag-and-drop *and* keyboard-operable move-up/move-down
+    buttons from day one (the Sidebar Builder's known drag-only limitation,
+    KNOWN_LIMITATIONS.md, doesn't apply here — there was never a
+    re-nesting case to make keyboard-inaccessible in a flat list).
+    `HeaderBuilder::save_layout()`/`delete_layout()` fire a new
+    `kmd_docs_pro/header/layout_saved` action, wired into
+    `CacheInvalidator` (same M9 dependency-based invalidation
+    `NavigationBuilder`'s own `.../overrides_saved` action already uses) to
+    flush `CacheKeys::POOL_RENDER` — the topbar is part of the cached
+    full-page HTML, not a pool of its own, so without this a saved layout
+    change wouldn't appear until the cache expired on its own.
+
 ## Public extension points (stable contract)
 
 Actions: `kmd_docs_pro/booted` (Container), `/activated`, `/deactivated`,
@@ -1277,7 +1548,9 @@ fires when `debug_profiling_enabled` is on), `kmd_docs_pro/version_group/changed
 (no args — fires after any version-group mutation, consumed by
 `CacheInvalidator`), `kmd_docs_pro/navigation/overrides_saved` (string
 $version_slug — fires after `NavigationBuilder::save_tree()`/`delete_tree()`,
-consumed by `CacheInvalidator`).
+consumed by `CacheInvalidator`). **New in M11.6**: `kmd_docs_pro/header/layout_saved`
+(no args — fires after `HeaderBuilder::save_layout()`/`delete_layout()`,
+consumed by `CacheInvalidator` to flush `POOL_RENDER`).
 
 ## Media Framework cheat-sheet (M7)
 
@@ -1437,8 +1710,8 @@ kmd-docs-pro/
 │       ├── search-modal.php   # M6: +debounce_ms/history_enabled data attrs
 │       ├── breadcrumb.php     # M8: no longer assembles the item list itself — only renders what BreadcrumbService::items_for() returns
 │       ├── related-articles.php # M8 — new: Related Articles section, reuses the Card Grid/Card visual language — M11: icon via IconHelper
-│       ├── footer.php         # M11 — new: permanent "Powered by KMD Docs Pro" credit, no opt-out (D-032)
-│       ├── topbar.php         # M11: two-line brand lockup (D-032) — M11.4: bold bloginfo('name') + small uppercase documentation_title subtitle (D-034)
+│       ├── footer.php         # M11 — new: permanent "Powered by KMD Docs Pro" credit, no opt-out (D-032) — M11.6: +optional "Contact Support" link above it (support_label/support_url settings, D-036)
+│       ├── topbar.php         # M11: two-line brand lockup (D-032) — M11.4: bold bloginfo('name') + small uppercase documentation_title subtitle (D-034) — M11.5: dropped subtitle line, github_url/profile_url icon buttons — M11.6: bloginfo('name') removed entirely (site_name is now the sole brand line); rebuilt as a lookup table of per-type render closures + a loop over Services\HeaderService::items(), so item order/visibility is a runtime property (Header Builder override or fixed default) instead of fixed source order (D-036)
 │       ├── prev-next.php
 │       └── components/        # 27 partials — card.php icon rendering moved to IconHelper (M11, D-032); every `<svg><use>` call site converted to Icon::render() (M11.4, D-034)
 ├── assets/
@@ -1446,11 +1719,11 @@ kmd-docs-pro/
 │   ├── scss/
 │   │   ├── frontend/           # tokens (M6: +accent-secondary, +density/font-scale/typography attribute rules; M11: +shadow-xs/-xl, +radius-xl, +surface-raised, +overlay, +ease-out, +ls-tight/-wide, +success/warning/danger-text dark-mode-safe variants, D-032), base, layout (M6: +sidebar--static; M11: +ultrawide content/TOC ceiling, +footer), sidebar (M6: +logo-image swap; M11: active-item border indicator, thin scrollbar, toggle/header polish), topbar (M11: hover transitions), prose (M11: RTL logical-property fixes, blockquote tint, letter-spacing tokens), components (M6: badge--new uses accent-secondary; M7: download-card/video restructured for the new markup; M11: callout tinted backgrounds, API-method colors token-based, empty-state icon accent), media.scss (M7), navigation.scss (M8 — new: version selector, sidebar section headings, related articles, continue-reading, reading-complete badge), code (M11: copy-success tint, thin scrollbar, mobile padding), search-modal (M11: backdrop blur, active-result indicator), home
 │   │   ├── editor/              # M5 — editor-canvas-only chrome; unchanged this milestone
-│   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states, navigation-builder.scss (M8 — new: Sidebar Builder drag-and-drop tree editor)
+│   │   └── admin/                # M6 — `.kmd-admin`-scoped admin bundle: tokens (fresh light-only token set, not imported from frontend — separate builds), layout, cards, tables, forms, tabs, buttons, empty-states, navigation-builder.scss (M8 — new: Sidebar Builder drag-and-drop tree editor), header-builder.scss (M11.6 — new: Header Builder flat-list editor, D-036)
 │   └── ts/
 │       ├── frontend/            # dom, sidebar, theme, toc (M6: +toc_behavior gate), search (M6: +debounce/history from data attrs), tabs, copy, tables, video (M6: +autoplay_muted; M7: +chapter-seek, captions track, __player-scoped queries), highlight, main (M7: +3 new inits, M8: +2 more), lightbox.ts, gallery.ts, compare.ts (M7), version-selector.ts (M8 — new: version <select> → ?kmd_version= navigation), reading-history.ts (M8 — new: localStorage recently-viewed/completion/continue-reading)
 │       ├── editor/               # M5 — no-JSX (createElement), one folder per block; unchanged this milestone
-│       └── admin/                # M6 — main.ts (entry, M8: +1 init), settings-tabs.ts (panel switching + ?tab= sync), media-picker.ts (wraps wp.media(), ambient Window.wp.media shim), color-picker.ts (native color input <-> hidden value sync), navigation-builder.ts (M8 — new: native HTML5 Drag and Drop tree editor + keyboard move-up/down buttons)
+│       └── admin/                # M6 — main.ts (entry, M8: +1 init, M11.6: +1 init), settings-tabs.ts (panel switching + ?tab= sync), media-picker.ts (wraps wp.media(), ambient Window.wp.media shim), color-picker.ts (native color input <-> hidden value sync), navigation-builder.ts (M8 — new: native HTML5 Drag and Drop tree editor + keyboard move-up/down buttons), header-builder.ts (M11.6 — new: flat-list editor, drag-and-drop + keyboard move-up/down from day one since there's no nesting to make keyboard-inaccessible, D-036)
 └── inc/
     ├── Core/
     │   ├── Plugin.php                 # composition root + lifecycle
@@ -1474,7 +1747,7 @@ kmd-docs-pro/
     │   │   ├── SettingsProvider.php   # M6 — rewritten: binds SettingsRegistry (12 sections) + SettingsService, registers the option with WP's Settings API delegating to SettingsService
     │   │   ├── AssetProvider.php      # asset mechanism (manifest, module tag) — M6: +IconSprite singleton — M11.4: IconSprite binding removed (D-034)
     │   │   ├── FrontendProvider.php   # reader enqueue policy + is_reader_context — M6: +admin_bar_menu "View Documentation" link
-    │   │   ├── AdminProvider.php      # M6 — rewritten: registers AdminMenu/SettingsPage/ToolsPage hooks, admin bundle enqueue policy, wp_enqueue_media() on the Settings screen
+    │   │   ├── AdminProvider.php      # M6 — rewritten: registers AdminMenu/SettingsPage/ToolsPage hooks, admin bundle enqueue policy, wp_enqueue_media() on the Settings screen — M11.6: +HeaderBuilderPage registration/hooks, +header-builder.ts i18n strings (D-036)
     │   │   ├── RestProvider.php       # REST namespace + route seam
     │   │   ├── HealthProvider.php     # M6: +6 checks (database_tables, search_index, permalinks, uploads_writable, scheduled_events, rest_api)
     │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing — M11: $site_name sourced from documentation_title setting (not config/app.php's app.name), +footer_html chrome key (D-032) — M11.4: icon_sprite chrome key + IconSprite dependency removed (D-034)
@@ -1526,9 +1799,9 @@ kmd-docs-pro/
     │   ├── DocumentMetaBox.php        # meta box UI + the sole save_post_kmd_doc handler — M4: +keywords/aliases fields
     │   ├── DemoContentTool.php        # M4 — "Documentation → Demo Content" admin-post.php tool
     │   ├── ShortcodeMigrationTool.php # M5 — per-document "Convert Shortcodes to Blocks" row action, admin-post.php handler
-    │   ├── Screens.php                # M6 — page-slug constants + url() helper, the one place a slug is a literal string — M8: +VERSIONS/NAVIGATION/REDIRECTS/LINK_AUDIT
+    │   ├── Screens.php                # M6 — page-slug constants + url() helper, the one place a slug is a literal string — M8: +VERSIONS/NAVIGATION/REDIRECTS/LINK_AUDIT — M11.6: +HEADER (D-036)
     │   ├── AbstractAdminPage.php       # M6 — shared page shell: icon sprite inlined once, render_header(), icon() helper — M11.4: sprite dependency removed, icon() now calls Support\Icon::render() (D-034)
-    │   ├── AdminMenu.php               # M6 — registers the top-level "KMD Docs Pro" menu — M8: +4 submenus (Versions/Navigation/Redirects/Link Audit, 8 total)
+    │   ├── AdminMenu.php               # M6 — registers the top-level "KMD Docs Pro" menu — M8: +4 submenus (Versions/Navigation/Redirects/Link Audit, 8 total) — M11.6: +Header submenu (9 total, D-036)
     │   ├── DashboardPage.php           # M6 — welcome panel, quick actions, 6 real-data widgets
     │   ├── SettingsPage.php            # M6 — generic tabbed settings form, one <form> for all 12 sections, field-type renderer
     │   ├── ToolsPage.php               # M6 — rebuild index / regenerate demo / clear caches / debug export
@@ -1536,6 +1809,7 @@ kmd-docs-pro/
     │   ├── ImportExportTool.php        # M6 — real JSON export/import of settings/categories/documents/versions
     │   ├── VersionsPage.php            # M8 — new: create/clone/archive/restore/set-default/delete/compare version groups
     │   ├── NavigationBuilderPage.php   # M8 — new: renders #kmd-nav-builder (drag-drop tree editor), save/reset admin-post handlers
+    │   ├── HeaderBuilderPage.php       # M11.6 — new: renders #kmd-header-builder (flat-list editor), save/reset admin-post handlers (D-036)
     │   ├── RedirectManagerPage.php     # M8 — new: list/create/delete redirects
     │   ├── LinkAuditPage.php           # M8 — new: run scan / show cached LinkAuditService results
     │   └── Settings/                   # M6 — the Settings Engine
@@ -1602,6 +1876,8 @@ kmd-docs-pro/
     │   ├── VersionGroupService.php    # M8 — new: version-group CRUD, clone_version() (topological document duplication), compare() (clone-lineage-matched structural diff)
     │   ├── RedirectService.php        # M8 — new: redirect CRUD, find_for_path()/resolve_target_url() (fresh get_permalink() every hit), record_slug_change()
     │   ├── NavigationBuilder.php      # M8 — new: validated per-version override tree store (one Options key, navigation_overrides)
+    │   ├── HeaderBuilder.php          # M11.6 — new: validated flat topbar layout override store (one Options key, header_layout, D-036)
+    │   ├── HeaderService.php          # M11.6 — new: resolves HeaderBuilder override or the fixed default 7-item order (D-036)
     │   ├── NavigationService.php      # M8 — new: tree_for() — the sidebar's actual read path (override, else auto-generated + version-filtered) — M9: tree_for() result cached via CacheManager pool nav_tree
     │   ├── RelatedContentService.php  # M8 — new: related() (shared category/tag/indexed-term ranking), frequently_read_together() (hookable seam) — M9: related() cached via CacheManager pool related
     │   ├── LinkAuditService.php       # M8 — new: scan() (internal links + Media Framework attachment refs), cached_results() (24h transient)

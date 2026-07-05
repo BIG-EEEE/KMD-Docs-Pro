@@ -10,6 +10,7 @@
 
 import { initImageCompare } from './compare';
 import { initCopyButtons } from './copy';
+import { initFeedback } from './feedback';
 import { initGalleryCarousels } from './gallery';
 import { initHighlighting } from './highlight';
 import { initLightbox } from './lightbox';
@@ -38,6 +39,7 @@ function init(): void {
 	initImageCompare();
 	initVersionSelector();
 	initReadingHistory();
+	initFeedback();
 }
 
 if ( 'loading' === document.readyState ) {

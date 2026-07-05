@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kmd-docs-pro/button",
+	"title": "Button",
+	"category": "kmd-docs-pro",
+	"icon": "button",
+	"description": "A call-to-action link styled as a button.",
+	"keywords": [ "cta", "link", "action" ],
+	"textdomain": "kmd-docs-pro",
+	"attributes": {
+		"url": { "type": "string", "default": "" },
+		"label": { "type": "string", "default": "" },
+		"variant": { "type": "string", "default": "primary" },
+		"size": { "type": "string", "default": "md" },
+		"icon": { "type": "string", "default": "" },
+		"target": { "type": "boolean", "default": false }
+	},
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "kmd-docs-pro-editor",
+	"style": "kmd-docs-pro-frontend-style",
+	"editorStyle": "kmd-docs-pro-editor-style"
+}

@@ -24,14 +24,6 @@
 	font-weight: var(--kmd-fw-heading);
 }
 
-.kmd-topbar__brand-subtitle {
-	color: var(--kmd-color-text-muted);
-	font-size: 0.6875rem;
-	font-weight: var(--kmd-fw-ui);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-}
-
 // Branding "Logo"/"Dark-mode logo" settings (M6) — the light-mode image is
 // shown by default and hidden in dark mode when a distinct dark variant
 // exists (mirrors the theme toggle's data-attribute pattern).
@@ -113,7 +105,10 @@
 	margin-inline-end: auto;
 	max-width: 480px;
 	padding-inline: var(--kmd-space-4);
-	transition: background-color var(--kmd-duration-default) var(--kmd-ease), border-color var(--kmd-duration-default) var(--kmd-ease), box-shadow var(--kmd-duration-default) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-default) var(--kmd-ease),
+		border-color var(--kmd-duration-default) var(--kmd-ease),
+		box-shadow var(--kmd-duration-default) var(--kmd-ease);
 
 	span:nth-child(2) {
 		flex: 1;
@@ -149,12 +144,29 @@
 	display: flex;
 	height: 36px;
 	justify-content: center;
-	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease);
 	width: 36px;
 
 	&:hover {
 		background: var(--kmd-color-surface);
 		color: var(--kmd-color-text);
+	}
+}
+
+// Desktop hides the hamburger (the sidebar column is always visible there —
+// toggling it would have no visible effect since `.kmd-sidebar-is-open`'s
+// styling only exists inside `_layout.scss`'s `≤959px` drawer block). This
+// rule must live in the same file as `.kmd-topbar__menu`'s base declaration
+// above, after it in source order — a plain, unconditional rule and a
+// media-queried rule for the same selector have equal specificity, so
+// whichever comes later in the cascade wins regardless of which media query
+// currently matches. Keeping both in one file guarantees this rule stays
+// last no matter how `index.scss`'s `@use` order changes.
+@media (width >= 960px) {
+	.kmd-topbar__menu {
+		display: none;
 	}
 }
 
@@ -165,6 +177,35 @@
 
 	&:hover {
 		color: var(--kmd-color-text);
+	}
+}
+
+// Header Builder "Add Custom Link" items — same base look as an integration
+// link, plus room for an optional leading icon.
+.kmd-topbar__link--custom {
+	align-items: center;
+	display: inline-flex;
+	flex-shrink: 0;
+	gap: var(--kmd-space-2);
+}
+
+.kmd-topbar__icon-btn {
+	align-items: center;
+	border: 1px solid var(--kmd-color-border);
+	border-radius: var(--kmd-radius-md);
+	color: var(--kmd-color-text-muted);
+	display: flex;
+	flex-shrink: 0;
+	height: 36px;
+	justify-content: center;
+	transition:
+		color var(--kmd-duration-micro) var(--kmd-ease),
+		border-color var(--kmd-duration-micro) var(--kmd-ease);
+	width: 36px;
+
+	&:hover {
+		border-color: var(--kmd-color-accent);
+		color: var(--kmd-color-accent);
 	}
 }
 
@@ -184,7 +225,9 @@
 	display: flex;
 	height: 28px;
 	justify-content: center;
-	transition: background var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease);
 	width: 28px;
 
 	&:hover {
@@ -201,7 +244,8 @@
 @media (width <= 767px) {
 	.kmd-topbar__version-wrap,
 	.kmd-topbar__version,
-	.kmd-topbar__link {
+	.kmd-topbar__link,
+	.kmd-topbar__icon-btn {
 		display: none;
 	}
 

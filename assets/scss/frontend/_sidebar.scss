@@ -4,7 +4,6 @@
 
 .kmd-sidebar__link {
 	align-items: center;
-	border-inline-start: 3px solid transparent;
 	border-radius: var(--kmd-radius-sm);
 	color: var(--kmd-color-text-muted);
 	display: flex;
@@ -14,14 +13,33 @@
 	line-height: 1.4;
 	min-width: 0;
 	overflow: hidden;
-	padding: 10px 14px 10px 11px;
+	padding: 10px 14px;
+	position: relative;
 	text-overflow: ellipsis;
-	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease);
 	white-space: nowrap;
 
 	span {
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	// Animated left accent bar (reference: .nav-group a::before) — grows from
+	// 0 to 60% height on the current item rather than a static full-height
+	// border, so the highlight reads as a deliberate, animated affordance.
+	&::before {
+		background: var(--kmd-color-accent);
+		border-radius: 0 3px 3px 0;
+		content: "";
+		height: 0;
+		inset-inline-start: 0;
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		transition: height var(--kmd-duration-micro) var(--kmd-ease-out);
+		width: 3px;
 	}
 
 	&:hover {
@@ -31,9 +49,12 @@
 
 	&--current {
 		background: var(--kmd-color-accent-wash);
-		border-inline-start-color: var(--kmd-color-accent);
 		color: var(--kmd-color-accent);
 		font-weight: var(--kmd-fw-heading);
+
+		&::before {
+			height: 60%;
+		}
 	}
 }
 
@@ -124,7 +145,9 @@
 	flex-shrink: 0;
 	height: 32px;
 	justify-content: center;
-	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease);
 	width: 24px;
 
 	svg {
@@ -145,6 +168,28 @@
 	padding-inline-start: 24px;
 }
 
-.kmd-sidebar__children[hidden] {
-	display: none;
+// Animated collapse (reference technique: grid-template-rows 1fr/0fr),
+// generalized to unlimited nesting depth by living on each node's own
+// children container rather than a shared ancestor ".collapsed" class — every
+// level animates independently and simultaneously. `[hidden]` is kept as the
+// true no-JS fallback (instant collapse, no CSS/JS involved); sidebar.ts
+// strips it on init and drives visibility via `--open` from then on.
+.kmd-sidebar__children {
+	display: grid;
+	grid-template-rows: 0fr;
+	overflow: hidden;
+	transition: grid-template-rows var(--kmd-duration-entrance) var(--kmd-ease);
+
+	> * {
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	&--open {
+		grid-template-rows: 1fr;
+	}
+
+	&[hidden] {
+		display: none;
+	}
 }

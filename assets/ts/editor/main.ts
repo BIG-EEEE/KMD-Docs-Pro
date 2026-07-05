@@ -25,3 +25,7 @@ import './blocks/tabs';
 import './blocks/code';
 import './blocks/code-group';
 import './blocks/api-endpoint';
+import './blocks/table-cell';
+import './blocks/table-row';
+import './blocks/table';
+import './blocks/button';

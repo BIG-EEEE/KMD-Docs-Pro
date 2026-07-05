@@ -124,6 +124,10 @@ final class ShortcodeService implements Bootable {
 		add_shortcode( 'kmd_assets', array( $this, 'render_assets' ) );
 		add_shortcode( 'kmd_asset', array( $this, 'render_asset' ) );
 		add_shortcode( 'kmd_compare', array( $this, 'render_compare' ) );
+		add_shortcode( 'kmd_table', array( $this, 'render_table' ) );
+		add_shortcode( 'kmd_table_row', array( $this, 'render_table_row' ) );
+		add_shortcode( 'kmd_table_cell', array( $this, 'render_table_cell' ) );
+		add_shortcode( 'kmd_button', array( $this, 'render_button' ) );
 
 		add_filter(
 			'no_texturize_shortcodes',
@@ -859,6 +863,111 @@ final class ShortcodeService implements Bootable {
 				'after_src'    => $after_src,
 				'before_label' => $this->sanitizer->text( $args['before_label'] ),
 				'after_label'  => $this->sanitizer->text( $args['after_label'] ),
+			)
+		);
+	}
+
+	/**
+	 * `[kmd_table headers="Name|Type|Default" caption="" striped="true" sticky_header="true"]...[/kmd_table]`
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_table( $atts, ?string $content = null ): string {
+		$args = shortcode_atts(
+			array(
+				'headers'       => '',
+				'caption'       => '',
+				'striped'       => 'true',
+				'sticky_header' => 'true',
+			),
+			(array) $atts,
+			'kmd_table'
+		);
+
+		// `array_filter()` with no callback drops every falsy element, including
+		// the literal string '0' (e.g. a legitimate column header for an exit
+		// code or version number) — filter on '' explicitly instead.
+		$headers = '' !== $args['headers']
+			? array_map(
+				array( $this->sanitizer, 'text' ),
+				array_filter(
+					array_map( 'trim', explode( '|', (string) $args['headers'] ) ),
+					static fn ( string $label ): bool => '' !== $label
+				)
+			)
+			: array();
+
+		return $this->renderer->render_component(
+			'table',
+			array(
+				'headers'       => array_values( $headers ),
+				'caption'       => $this->sanitizer->text( $args['caption'] ),
+				'striped'       => $this->sanitizer->bool( $args['striped'] ),
+				'sticky_header' => $this->sanitizer->bool( $args['sticky_header'] ),
+				'content'       => do_shortcode( (string) $content ),
+			)
+		);
+	}
+
+	/**
+	 * `[kmd_table_row]...[/kmd_table_row]`
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_table_row( $atts, ?string $content = null ): string {
+		return $this->renderer->render_component(
+			'table-row',
+			array( 'content' => do_shortcode( (string) $content ) )
+		);
+	}
+
+	/**
+	 * `[kmd_table_cell align="center"]...[/kmd_table_cell]`
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_table_cell( $atts, ?string $content = null ): string {
+		$args = shortcode_atts( array( 'align' => 'left' ), (array) $atts, 'kmd_table_cell' );
+
+		return $this->renderer->render_component(
+			'table-cell',
+			array(
+				'align'   => $this->sanitizer->select( $args['align'], array( 'left', 'center', 'right' ), 'left' ),
+				'content' => do_shortcode( (string) $content ),
+			)
+		);
+	}
+
+	/**
+	 * `[kmd_button url="" label="" variant="primary" size="md" icon="" target="false"]Label[/kmd_button]`
+	 *
+	 * @param array<string, mixed>|string $atts Shortcode attributes.
+	 */
+	public function render_button( $atts, ?string $content = null ): string {
+		$args = shortcode_atts(
+			array(
+				'url'     => '',
+				'label'   => '',
+				'variant' => 'primary',
+				'size'    => 'md',
+				'icon'    => '',
+				'target'  => 'false',
+			),
+			(array) $atts,
+			'kmd_button'
+		);
+
+		$label = '' !== trim( (string) $content ) ? wp_strip_all_tags( (string) $content ) : (string) $args['label'];
+
+		return $this->renderer->render_component(
+			'button',
+			array(
+				'url'     => $this->sanitizer->url( $args['url'] ),
+				'label'   => $this->sanitizer->text( $label ),
+				'variant' => $this->sanitizer->select( $args['variant'], array( 'primary', 'secondary', 'ghost' ), 'primary' ),
+				'size'    => $this->sanitizer->select( $args['size'], array( 'sm', 'md' ), 'md' ),
+				'icon'    => $this->sanitizer->text( $args['icon'] ),
+				'target'  => $this->sanitizer->bool( $args['target'] ),
 			)
 		);
 	}

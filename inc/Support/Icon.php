@@ -38,6 +38,7 @@ final class Icon {
 		'info'            => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
 		'check-circle'    => '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/>',
 		'x-circle'        => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/>',
+		'help-circle'     => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.75.4-1.2 1-1.2 1.8v.3"/><path d="M12 17h.01"/>',
 		'alert-triangle'  => '<path d="M12 3.5 21 19H3L12 3.5z"/><path d="M12 10v4"/><path d="M12 16.5h.01"/>',
 		'alert-octagon'   => '<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8l5-5z"/><path d="M12 8v5"/><path d="M12 16.5h.01"/>',
 		'note'            => '<path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5"/><path d="M9 13h6M9 17h6"/>',
@@ -64,6 +65,7 @@ final class Icon {
 		'play'            => '<path d="M8 5.5v13l11-6.5z"/>',
 		'book'            => '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20"/>',
 		'home'            => '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5V14h4v5.5"/>',
+		'user'            => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
 		'clock'           => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
 		'file-text'       => '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h5M10 17h5"/>',
 		'document'        => '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h5M10 17h5"/>',
@@ -197,5 +199,15 @@ final class Icon {
 	 */
 	public static function has( string $name ): bool {
 		return isset( self::PATHS[ $name ] );
+	}
+
+	/**
+	 * Every known icon name — e.g. to populate an admin picker's
+	 * autocomplete list ({@see \KMD\DocsPro\Admin\HeaderBuilderPage}).
+	 *
+	 * @return list<string>
+	 */
+	public static function names(): array {
+		return array_keys( self::PATHS );
 	}
 }

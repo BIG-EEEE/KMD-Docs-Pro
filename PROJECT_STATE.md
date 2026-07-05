@@ -1,16 +1,16 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-08 (end of M11.4).
+> **Last updated:** 2026-07-09 (end of M11.6).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
-| Current version | `0.12.2` |
-| Current milestone | **M11.4 — Remove the SVG Sprite System Entirely** ✅ complete |
+| Current version | `0.12.2` (unreleased changes staged in `CHANGELOG.md` under `[Unreleased]` — not yet version-bumped) |
+| Current milestone | **M11.6 — Header Builder + Two More Live-Found Topbar Bugs** ✅ complete |
 | Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
-| DB schema version | `4` (unchanged since M9 — M11.x sub-phases are UI/visual passes, no schema change) |
+| DB schema version | `4` (unchanged since M9 — M11.x sub-phases are UI/visual/bug-fix passes, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
 | Runtime deps | `psr/container` |
 | Frontend build deps | `prismjs` (M3 — syntax highlighting) |
@@ -36,6 +36,8 @@
 | M11.2 | Icon slug rendering / component follow-ups | ✅ Complete |
 | M11.3 | Design token overhaul (strict pixel-spec pass) | ✅ Complete |
 | M11.4 | Remove the SVG Sprite System Entirely | ✅ Complete |
+| M11.5 | Reader Re-skin + First-Ever Live WordPress Verification | ✅ Complete |
+| M11.6 | Header Builder + Two More Live-Found Topbar Bugs | ✅ Complete |
 | M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
@@ -535,6 +537,74 @@ existing shortcodes (M5):
   (nothing left to cache). The topbar brand lockup is now two lines — bold
   site name over a small uppercase "Documentation title" subtitle —
   matching a stricter "true copy" re-check against the reference design.
+- **Reader Re-skin + First-Ever Live WordPress Verification (M11.5)**: a
+  local WP+SQLite instance (served by PHP's built-in server) was the first
+  real WordPress runtime any session has ever tested this plugin against —
+  every prior milestone's "verified" claim was static analysis + standalone
+  harnesses only. It immediately surfaced four previously-undiscoverable
+  bugs, all now fixed (full write-up in AI_MEMORY.md D-035): **shortcodes
+  and Gutenberg blocks never actually rendered on the live frontend**
+  (`Document::content()`'s raw `post_content` was never run through
+  `do_blocks()`/`do_shortcode()`/`the_content` anywhere — fixed in
+  `DocumentViewFactory`, `SearchIndexer`, and `single-kmd-doc.php`); **the
+  search modal 404'd on every query on a plain-permalink site** (naive URL
+  string concatenation broke against `rest_url()`'s query-string form —
+  fixed with a new `buildRestUrl()` helper in `assets/ts/frontend/dom.ts`);
+  **the admin JS/CSS bundle never loaded on any of the 7 "KMD Docs Pro"
+  submenu pages** (`AdminProvider` guessed at a WordPress-internal
+  hook-suffix computation instead of reading the real value
+  `add_menu_page()`/`add_submenu_page()` already return — `Admin\AdminMenu`
+  now captures and exposes the real suffixes); **the Settings page's Save
+  button did nothing on every tab** (`ImportExportSection`'s own upload
+  `<form>` was nested inside the shared settings `<form>`, which silently
+  closes the outer form early per HTML5 parsing rules — fixed by rendering
+  any fields-less section as a sibling panel outside the form instead of
+  inside it). Alongside the bug hunt: the reader frontend's visual design
+  was re-skinned (token palette, sidebar accent bar + N-level animated
+  collapse, pill-style tabs, card icon badges, code syntax colors), two new
+  optional topbar links (GitHub/profile, `github_url`/`profile_url`
+  Settings fields) were added, the previously-inert "Was this helpful?"
+  feedback widget was wired up (client-side only, no backend), and two new
+  content components — **Table** (`[kmd_table]`/`[kmd_table_row]`/
+  `[kmd_table_cell]` + matching blocks) and **Button** (`[kmd_button]` +
+  block) — close out the last two "no shortcode, no block, no partial at
+  all" gaps `KNOWN_LIMITATIONS.md` had tracked since M5. A 10-angle
+  automated code review of the whole session's diff caught and fixed
+  several more real issues before landing: a sidebar accessibility
+  regression (`inert` now applied on collapse), an `array_filter()` PHP
+  gotcha silently dropping a literal `"0"` table header, triplicated
+  content-expansion work consolidated to compute once and reuse, and a
+  missing `setup_postdata()` around block rendering during batch reindexing.
+- **Header Builder + two more live-found topbar bugs (M11.6)**: a follow-up
+  live-browser session found two more real bugs the M11.5 re-skin left
+  behind (full write-up in AI_MEMORY.md D-036). **The mobile hamburger
+  button showed on desktop and did nothing when clicked there** — a CSS
+  cascade ordering bug: `_layout.scss`'s `@media (width >= 960px) {
+  .kmd-topbar__menu { display: none; } }` compiled *before*
+  `_topbar.scss`'s own unconditional `display: flex` rule (source order
+  follows `index.scss`'s `@use` list, `layout` before `topbar`), so the
+  unconditional rule always won regardless of viewport — fixed by moving
+  the hide rule into `_topbar.scss`, after the base rule, so both live in
+  one file in the right order. **The topbar's bold brand text showed the
+  raw WordPress site title instead of the configured "Documentation
+  title"** — `topbar.php` had `get_bloginfo('name')` as the primary line
+  and the actual `documentation_title` setting as a small subtitle,
+  backwards from that setting's own description and from every other
+  template's usage — fixed by dropping `bloginfo('name')` entirely and
+  rendering `$site_name` as the sole brand line. Also added: an optional
+  "Contact Support" link (`support_label`/`support_url` General settings)
+  above the permanent "Powered by KMD Docs Pro" footer credit, and a new
+  **Header Builder** (`KMD Docs Pro → Header`) — an admin-configurable,
+  drag-and-drop (plus keyboard move-up/down) editor over the topbar's 7
+  built-in chrome slots (brand, version, search, integration links, theme
+  toggle, GitHub, profile) with toggle/reorder, plus fully custom
+  admin-added link buttons (label/url/icon/target). Entirely optional —
+  `Services\HeaderBuilder`/`HeaderService` mirror the M8 Sidebar Builder's
+  "manual override, falls back to the fixed default otherwise" shape.
+  `templates/partials/topbar.php` was restructured into a lookup table of
+  per-type render closures plus a loop, so item order became a runtime
+  property instead of a source-code property, reusing 100% of the existing
+  per-type markup.
 
 ## What does NOT exist yet
 
@@ -545,8 +615,9 @@ components (Steps, Timeline, Keyboard Shortcut, Download Card, Link
 Preview, Video Embed, Image Gallery — the latter three gained M7 shortcode
 enhancements but still no block); all fully functional, just not in the
 block inserter (see KNOWN_LIMITATIONS.md and AI_MEMORY.md D-026). Button
-and Responsive Table remain entirely unimplemented (no shortcode either),
-the only genuine content-component gaps left. Download count and PDF page
+and Responsive Table were the only two components with no shortcode, no
+block, and no partial at all — both were built in M11.5 (AI_MEMORY.md
+D-035), closing this gap entirely. Download count and PDF page
 count are hookable seams
 (`kmd_docs_pro/media/download_count`, `kmd_docs_pro/media/pdf_page_count`)
 with no bundled tracking backend — an integration supplies the numbers,
@@ -595,6 +666,26 @@ later milestones.
 
 ## Verification
 
+- **M11.5 is the first milestone verified against a real, live WordPress
+  instance** (local WP core + the `sqlite-database-integration` drop-in,
+  served by PHP's built-in server, real Playwright browser automation via
+  an installed system Edge). Every bullet below this one describes
+  static-analysis/standalone-harness verification only — accurate for the
+  milestone it was written for, but superseded wherever M11.5 re-tested the
+  same surface live. Actually click-tested and confirmed working in a real
+  browser: the reader frontend end-to-end (a real multi-level nested
+  document tree, sidebar collapse at multiple simultaneous depths, dark
+  mode, the search modal with real ranked/highlighted results, copy
+  buttons, the feedback widget); every one of the 8 "KMD Docs Pro" admin
+  pages (Dashboard, Settings — all 12 tabs, save round-trip, color picker,
+  media picker — Tools, System Health, Versions, Navigation Builder,
+  Redirects, Link Audit), including real create/save/scan actions on each;
+  and the new Table/Button shortcodes and blocks with a hand-authored test
+  document. Not exercised live: real MySQL (only SQLite, which is
+  meaningfully slower for bulk writes — see the Tools → Rebuild Search
+  Index caveat in "Known follow-ups"), a real multi-threaded web server
+  (only PHP's single-threaded built-in server), and any third-party
+  plugin/theme interaction.
 - All PHP source files pass `php -l` (verified with a real PHP 8.2.32 CLI).
 - `composer install` succeeds for real (network was unavailable during M1's
   build sandbox); `phpcs` (WPCS + PSR-12) and `phpstan` (level 8) run clean —
@@ -739,6 +830,45 @@ later milestones.
 
 ## Known follow-ups
 
+- **M11.6**: the Header Builder's save/persist/reload round-trip and its
+  effect on the live reader topbar (reorder, disable a built-in, add a
+  custom link) were all verified live via Playwright; the "Reset to
+  default header" admin-post action was only confirmed to *render* (the
+  link appears once an override exists) — clicking it and confirming the
+  option is actually deleted was not separately exercised in this session,
+  though it shares `handle_reset()`'s exact code shape with
+  `NavigationBuilderPage::handle_reset()`, which was exercised in M8. A
+  built-in header slot can only be toggled off, never deleted from the
+  list — this is a deliberate simplification (see AI_MEMORY.md D-036), not
+  a bug: it keeps "all 7 built-ins are always present" an invariant the
+  editor never has to reconcile against a separate "add a built-in back"
+  picker, at the cost of an admin not being able to fully remove, say, the
+  version selector's *slot* (only ever hide it).
+- **M11.5**: Tools → "Rebuild Search Index" timed out (PHP's default 30s
+  `max_execution_time`) against the SQLite test environment specifically —
+  the fatal occurs inside the SQLite compatibility shim's own SQL
+  translation layer, not in this plugin's code, and is very likely a
+  non-issue on real MySQL hosting (SQLite-via-translation-layer is far
+  slower than native MySQL at the ~9,500-row bulk insert a full reindex of
+  the ~90-document demo set produces). Re-verify on real MySQL hosting
+  before treating this as confirmed-broken; if it does reproduce, the
+  existing M9 batched-queue reindex path (`search_reindex_batch` background
+  job) is the already-built alternative to the Tools page's synchronous
+  button. Three lower-priority findings from the same milestone's code
+  review were reported but deliberately not fixed (see AI_MEMORY.md D-035's
+  code-review section is silent on these three by design — they're
+  right-sized to leave alone): the `variant`/`size`/`align` enum whitelists
+  for the new Table/Button components are independently re-validated in
+  three places each (the Block class, `ShortcodeService`, and the template
+  partial) rather than validated once; `assets/ts/frontend/feedback.ts`
+  uses a two-step remove-then-add pattern instead of the
+  `classList.toggle(class, condition)` idiom the rest of this milestone's
+  new/touched TS uses; and `SettingsPage::render_body()`'s fields-less-
+  section-renders-outside-the-form fix (see D-035 Bug 4) is a correct proxy
+  today but not an enforced invariant — a future `SettingsSection` with
+  both real fields and a form-bearing `custom_html()` on the same tab would
+  need its own explicit handling, not just append to the existing
+  two-loop split.
 - **M11.1**: no live WordPress install or real browser was available in this
   sandbox — every fix in this milestone was verified by tracing the actual
   request/render code paths (nonce action/field strings, sanitizer call

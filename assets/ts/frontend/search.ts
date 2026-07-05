@@ -11,7 +11,7 @@
 
 import { createIconElement } from '../shared/icons';
 
-import { qs, qsa, t, trapFocus } from './dom';
+import { buildRestUrl, qs, qsa, t, trapFocus } from './dom';
 
 interface SearchHit {
 	id: number;
@@ -369,7 +369,7 @@ export function initSearch(): void {
 		setLoading( true );
 		setEmpty( false );
 
-		fetch( `${ restUrl }/search?q=${ encodeURIComponent( query ) }&limit=20`, {
+		fetch( buildRestUrl( restUrl, '/search', { q: query, limit: '20' } ), {
 			headers: { 'X-WP-Nonce': nonce },
 			signal: controller.signal,
 		} )

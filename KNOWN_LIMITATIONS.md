@@ -173,10 +173,12 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
   gap, now in the same "shortcode exists, no block yet" bucket as the
   others), Link Preview, Video Embed, and Image Gallery remain
   shortcode-only — still fully functional, just not authorable through the
-  block inserter. (Button and Responsive Table remain entirely
-  unimplemented — no shortcode, no partial, no block — genuine gaps rather
-  than a block-authoring limitation.) This is a deliberate "quality over
-  quantity" scope call for M5 (AI_MEMORY.md D-026),
+  block inserter. (Button and Table — previously the two genuine gaps with
+  no shortcode, no partial, no block at all — were both built in M11.5 to
+  the full shortcode+block+partial standard; see COMPONENT_LIBRARY.md
+  #33/#34. No components remain in that "entirely unimplemented" bucket.)
+  This is a deliberate "quality over quantity" scope call for M5
+  (AI_MEMORY.md D-026),
   not an oversight: 12 blocks were built to full production quality
   (inspector controls, dark mode, accessibility, InnerBlocks composition)
   rather than spreading the same effort across all 20 superficially. The

@@ -51,6 +51,7 @@ final class CacheInvalidator {
 		add_action( 'kmd_docs_pro/settings/updated', array( $this, 'on_settings_updated' ) );
 		add_action( 'kmd_docs_pro/navigation/overrides_saved', array( $this, 'on_navigation_overrides_saved' ) );
 		add_action( 'kmd_docs_pro/version_group/changed', array( $this, 'on_version_group_changed' ) );
+		add_action( 'kmd_docs_pro/header/layout_saved', array( $this, 'on_header_layout_saved' ) );
 	}
 
 	/**
@@ -104,6 +105,15 @@ final class CacheInvalidator {
 	 */
 	public function on_version_group_changed(): void {
 		$this->cache->flush_pool( CacheKeys::POOL_NAV_TREE );
+		$this->cache->flush_pool( CacheKeys::POOL_RENDER );
+	}
+
+	/**
+	 * @internal `kmd_docs_pro/header/layout_saved` callback. The Header
+	 * Builder's layout is rendered into the topbar, which is part of the
+	 * cached full-page HTML, not a pool of its own.
+	 */
+	public function on_header_layout_saved(): void {
 		$this->cache->flush_pool( CacheKeys::POOL_RENDER );
 	}
 

@@ -16,6 +16,7 @@ use KMD\DocsPro\Blocks\ApiEndpointBlock;
 use KMD\DocsPro\Blocks\BadgeBlock;
 use KMD\DocsPro\Blocks\BlockCommentBuilder;
 use KMD\DocsPro\Blocks\BlockRegistry;
+use KMD\DocsPro\Blocks\ButtonBlock;
 use KMD\DocsPro\Blocks\CalloutBlock;
 use KMD\DocsPro\Blocks\CardBlock;
 use KMD\DocsPro\Blocks\CardGridBlock;
@@ -26,6 +27,9 @@ use KMD\DocsPro\Blocks\DividerBlock;
 use KMD\DocsPro\Blocks\DocumentationPatterns;
 use KMD\DocsPro\Blocks\PatternRegistry;
 use KMD\DocsPro\Blocks\TabBlock;
+use KMD\DocsPro\Blocks\TableBlock;
+use KMD\DocsPro\Blocks\TableCellBlock;
+use KMD\DocsPro\Blocks\TableRowBlock;
 use KMD\DocsPro\Blocks\TabsBlock;
 use KMD\DocsPro\Core\Config;
 use KMD\DocsPro\Core\Container;
@@ -66,6 +70,10 @@ final class BlocksProvider extends AbstractServiceProvider {
 		CodeBlock::class,
 		CodeGroupBlock::class,
 		ApiEndpointBlock::class,
+		TableBlock::class,
+		TableRowBlock::class,
+		TableCellBlock::class,
+		ButtonBlock::class,
 	);
 
 	/**

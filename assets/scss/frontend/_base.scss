@@ -23,7 +23,9 @@ html:has(.kmd-reader) {
 	line-height: var(--kmd-lh-body);
 	margin: 0;
 	text-rendering: optimizelegibility;
-	transition: background-color var(--kmd-duration-default) var(--kmd-ease), color var(--kmd-duration-default) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-default) var(--kmd-ease),
+		color var(--kmd-duration-default) var(--kmd-ease);
 }
 
 .kmd-reader,
@@ -79,7 +81,7 @@ html:has(.kmd-reader) {
 // separators, prev/next pager arrows) so it still points the correct way in
 // an RTL locale — applied via a CSS transform rather than swapping sprite
 // symbols, since the same glyph mirrors correctly either way (M10).
-[dir='rtl'] .kmd-icon--directional {
+[dir="rtl"] .kmd-icon--directional {
 	transform: scaleX(-1);
 }
 
@@ -101,11 +103,12 @@ html:has(.kmd-reader) {
 
 .kmd-back-to-top {
 	align-items: center;
-	background: var(--kmd-color-surface);
-	border: 1px solid var(--kmd-color-border);
+	background: var(--kmd-color-accent);
+	border: 0;
 	border-radius: var(--kmd-radius-full);
 	bottom: var(--kmd-space-5);
 	box-shadow: var(--kmd-shadow-md);
+	color: var(--kmd-color-accent-contrast);
 	display: flex;
 	height: 44px;
 	justify-content: center;
@@ -114,7 +117,10 @@ html:has(.kmd-reader) {
 	position: fixed;
 	right: var(--kmd-space-5);
 	transform: translateY(8px);
-	transition: border-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease), opacity var(--kmd-duration-default) var(--kmd-ease), transform var(--kmd-duration-default) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		opacity var(--kmd-duration-default) var(--kmd-ease),
+		transform var(--kmd-duration-default) var(--kmd-ease);
 	width: 44px;
 	z-index: 40;
 
@@ -125,8 +131,7 @@ html:has(.kmd-reader) {
 	}
 
 	&:hover {
-		border-color: var(--kmd-color-accent);
-		color: var(--kmd-color-accent);
+		background: var(--kmd-color-accent-hover);
 	}
 }
 
@@ -140,7 +145,11 @@ html:has(.kmd-reader) {
 	z-index: 50;
 
 	&__bar {
-		background: var(--kmd-color-accent);
+		background: linear-gradient(
+			90deg,
+			var(--kmd-color-accent),
+			color-mix(in srgb, var(--kmd-color-accent) 70%, black)
+		);
 		height: 100%;
 		transition: width 80ms linear;
 		width: 0%;

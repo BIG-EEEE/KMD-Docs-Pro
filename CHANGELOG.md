@@ -6,7 +6,121 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-_Nothing yet._
+**M11.5/M11.6 — Reader re-skin, Header Builder, first live-WordPress
+verification, and 6 critical production bugs found and fixed.** The reader
+frontend was rebuilt to literally port a reference documentation site's HTML
+structure, class naming, and CSS/interaction design (renamed to the `kmd-`
+convention) while keeping every existing backend service, shortcode, block,
+and REST endpoint unchanged. This is also the first time in the project's
+history that the plugin was stood up against a real, running WordPress
+instance and clicked through in a browser rather than verified by static
+analysis alone — two separate live-browser sessions surfaced six
+previously-undetectable bugs in total, all fixed and re-verified live.
+
+### Added
+
+- **Header Builder** (`KMD Docs Pro → Header`): an admin-configurable,
+  drag-and-drop (plus keyboard move-up/down) layout editor for the reader
+  top bar. Toggle and reorder the 7 built-in chrome slots (brand, version
+  selector, search, integration links, theme toggle, GitHub button,
+  profile button) and add fully custom link buttons (label, URL, optional
+  icon, open-in-new-tab). Entirely optional — leaving it untouched renders
+  the same fixed default header every install has always had.
+- Optional "Contact Support" link (General settings: `support_label`,
+  `support_url`) above the permanent "Powered by KMD Docs Pro" sidebar
+  footer credit. Empty URL hides it, same convention as the GitHub/profile
+  buttons.
+- New `help-circle` icon in `Support\Icon`'s registry, and a public
+  `Icon::names()` for admin icon-picker autocompletion.
+- GitHub and Profile icon-buttons in the topbar, each shown only when its
+  URL is configured — two new optional Settings fields (`github_url`,
+  `profile_url`) on the General section.
+- **Table** component: `[kmd_table]` / `[kmd_table_row]` / `[kmd_table_cell]`
+  shortcodes plus matching Table / Table Row / Table Cell blocks — closes a
+  gap that had existed since M5.
+- **Button** component: `[kmd_button]` shortcode plus a matching Button
+  block — closes the other gap that had existed since M5.
+- `feedback.ts` wires up the previously-inert "Was this helpful?" widget in
+  the TOC rail (client-side only, no persistence, matching its existing
+  non-persistent design intent).
+- `dom.ts`'s new `buildRestUrl()` helper constructs REST URLs correctly
+  under both pretty permalinks and plain (`?rest_route=`) permalinks.
+- N-level animated sidebar-group collapse (`grid-template-rows` transition
+  on `.kmd-sidebar__children`, keyed per-node so it works at any nesting
+  depth, not just one flat level).
+- `copy.ts` gained an `execCommand('copy')` fallback for non-HTTPS/older
+  browser contexts.
+
+### Fixed
+
+- **Shortcodes and Gutenberg blocks never rendered on the live frontend.**
+  `DocumentViewFactory` and `SearchIndexer` now run document content
+  through `apply_filters('the_content', ...)` / `do_blocks()`+`do_shortcode()`
+  before further processing, instead of only ever seeing raw, unexpanded
+  `post_content` — this affected every document containing a shortcode or
+  block, on both the reader page and search results, from the moment those
+  content types were introduced.
+- **Search 404'd on any site using plain permalinks.** URL construction
+  assumed the pretty-permalink REST path shape; `buildRestUrl()` now builds
+  the correct URL for both permalink structures.
+- **The entire admin bundle (CSS/JS) failed to load on all 7 plugin submenu
+  pages**, leaving Settings and other admin screens unstyled and
+  non-interactive. Root cause: `AdminProvider` guessed WordPress's internal
+  hook-suffix naming instead of using the real value `add_menu_page()`/
+  `add_submenu_page()` return. `AdminMenu` now records and exposes the
+  actual hook suffix for every registered page.
+- **Settings "Save Settings" did nothing on any tab.** The Import/Export
+  section's file-upload form was rendered nested inside the main Settings
+  `<form>`; per HTML5 parsing rules the browser closed the form-element
+  pointer at the inner form's `</form>`, orphaning the Save button outside
+  any form. `SettingsPage` now renders sections with their own
+  `custom_html()`-based forms as siblings after the main form closes,
+  instead of nested inside it.
+- Sidebar collapse/expand no longer loses accessibility semantics: closed
+  groups now also get `inert` (not just `hidden`/CSS height), so their
+  contents are excluded from tab order and the accessibility tree while
+  animating shut.
+- Table header parsing (both the shortcode and the block code paths) no
+  longer renders a blank `<th>` for an empty/whitespace-only header segment
+  (a bare `array_filter()` was previously miscategorizing the literal
+  string `"0"` as empty too, since fixed with an explicit predicate).
+- `github_url`/`profile_url` Settings fields now use the `url` field type
+  (was `text`), so they're validated/sanitized as URLs.
+- `ButtonBlock`/`TableBlock` now sanitize boolean attributes via
+  `Sanitizer::bool()` instead of a raw `(bool)` cast.
+- Rebuilding the search index no longer risks losing global post context
+  for the documents being reindexed — `SearchIndexer::build_rows()` now
+  brackets shortcode/block expansion with `setup_postdata()`/
+  `wp_reset_postdata()`, and expands each document's content exactly once
+  per reindex instead of three times.
+- **The mobile hamburger menu button showed on desktop and did nothing
+  when clicked there.** A CSS cascade ordering bug: `_layout.scss`'s
+  `@media (width >= 960px) { .kmd-topbar__menu { display: none; } }`
+  compiled before `_topbar.scss`'s own unconditional `display: flex` rule
+  (source order follows `index.scss`'s `@use` list), so the unconditional
+  rule always won at every viewport. Moved the hide rule into
+  `_topbar.scss`, physically after the base rule, so both live in one file
+  in the correct order regardless of future `@use` reordering.
+- **The topbar's bold brand text showed the raw WordPress site title
+  instead of the configured "Documentation title" setting.** Dropped
+  `get_bloginfo('name')` from the topbar entirely; `$site_name` (the
+  `documentation_title` setting) is now the sole brand line, matching that
+  setting's own description and every other template's existing usage.
+
+### Changed
+
+- Design tokens (`_tokens.scss`), sidebar, topbar, code blocks, cards,
+  tabs, callouts, and most other reader-frontend SCSS retuned to match the
+  ported reference design's palette, radii, shadows, and motion curves —
+  token *names* are unchanged, only values.
+- `AdminProvider` no longer hardcodes a submenu hook-suffix prefix constant;
+  it reads real hook suffixes from `AdminMenu` instead.
+- `templates/partials/topbar.php` restructured from a fixed sequence of
+  inline blocks into a lookup table of per-type render closures plus a
+  loop over `Services\HeaderService::items()` — item order/visibility is
+  now a runtime property (Header Builder override, or the same fixed
+  default order as before) instead of a source-code property. Every
+  built-in item's markup/escaping is unchanged from before this refactor.
 
 ## [0.12.2] — 2026-07-08
 

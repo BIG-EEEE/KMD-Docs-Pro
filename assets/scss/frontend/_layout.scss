@@ -108,12 +108,6 @@
 	}
 }
 
-@media (width >= 960px) {
-	.kmd-topbar__menu {
-		display: none;
-	}
-}
-
 // ---- Content grid (main + toc-rail) ----------------------------------------
 
 .kmd-shell__content {
@@ -238,6 +232,24 @@
 	flex-shrink: 0;
 	margin-top: var(--kmd-space-4);
 	padding-top: var(--kmd-space-4);
+}
+
+// General "Support link" setting — optional, sits above the permanent
+// "Powered by" credit below it.
+.kmd-footer__support {
+	align-items: center;
+	color: var(--kmd-color-text-muted);
+	display: flex;
+	font-size: var(--kmd-fs-xs);
+	font-weight: var(--kmd-fw-ui);
+	gap: var(--kmd-space-2);
+	margin-bottom: var(--kmd-space-3);
+	transition: color var(--kmd-duration-micro) var(--kmd-ease);
+
+	&:hover,
+	&:focus-visible {
+		color: var(--kmd-color-accent);
+	}
 }
 
 .kmd-footer__credit {

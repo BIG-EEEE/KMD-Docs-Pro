@@ -44,7 +44,9 @@
 	font-size: var(--kmd-fs-xs);
 	gap: var(--kmd-space-1);
 	padding: var(--kmd-space-1) var(--kmd-space-2);
-	transition: background-color var(--kmd-duration-micro) var(--kmd-ease), color var(--kmd-duration-micro) var(--kmd-ease);
+	transition:
+		background-color var(--kmd-duration-micro) var(--kmd-ease),
+		color var(--kmd-duration-micro) var(--kmd-ease);
 
 	&:hover {
 		background: color-mix(in srgb, var(--kmd-color-code-text) 12%, transparent);
@@ -184,12 +186,12 @@
 .kmd-code .token.prolog,
 .kmd-code .token.doctype,
 .kmd-code .token.cdata {
-	color: #7d8590;
+	color: #6e8079;
 	font-style: italic;
 }
 
 .kmd-code .token.punctuation {
-	color: #9aa4b2;
+	color: #9bb0a6;
 }
 
 .kmd-code .token.property,
@@ -197,12 +199,12 @@
 .kmd-code .token.constant,
 .kmd-code .token.symbol,
 .kmd-code .token.deleted {
-	color: #ff8383;
+	color: #7dd3fc;
 }
 
 .kmd-code .token.boolean,
 .kmd-code .token.number {
-	color: #ffb86c;
+	color: #e0b35c;
 }
 
 .kmd-code .token.selector,
@@ -211,7 +213,7 @@
 .kmd-code .token.char,
 .kmd-code .token.builtin,
 .kmd-code .token.inserted {
-	color: #7ee787;
+	color: #8fd6b4;
 }
 
 .kmd-code .token.operator,
@@ -219,24 +221,24 @@
 .kmd-code .token.url,
 .kmd-code .language-css .token.string,
 .kmd-code .style .token.string {
-	color: #c9d1d9;
+	color: #e5e9e6;
 }
 
 .kmd-code .token.atrule,
 .kmd-code .token.attr-value,
 .kmd-code .token.keyword {
-	color: #ff9edb;
+	color: #b4e717;
 }
 
 .kmd-code .token.function,
 .kmd-code .token.class-name {
-	color: #79c0ff;
+	color: #c4b5fd;
 }
 
 .kmd-code .token.regex,
 .kmd-code .token.important,
 .kmd-code .token.variable {
-	color: #ffa657;
+	color: #e0b35c;
 }
 
 /* stylelint-enable selector-class-pattern, no-duplicate-selectors */

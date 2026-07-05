@@ -30,6 +30,8 @@ final class Screens {
 
 	public const NAVIGATION = 'kmd-docs-pro-navigation';
 
+	public const HEADER = 'kmd-docs-pro-header';
+
 	public const REDIRECTS = 'kmd-docs-pro-redirects';
 
 	public const LINK_AUDIT = 'kmd-docs-pro-link-audit';

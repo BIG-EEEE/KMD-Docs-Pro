@@ -51,42 +51,75 @@ BUILD_PIPELINE.md for why the two bundles stay separate.
 - **Motion with purpose.** Subtle, fast, reduced-motion aware.
 
 ## Color Tokens
-Defined once in `assets/scss/_tokens.scss` and exposed as CSS custom properties (`--kmd-*`) for theming.
+Defined once in `assets/scss/frontend/_tokens.scss` and exposed as CSS custom properties (`--kmd-*`) for theming.
+Values below are the **M11.5** palette, ported from a reference documentation
+site's design during the reader re-skin (AI_MEMORY.md D-035) — token *names*
+are unchanged from earlier milestones, only values shifted (green accent,
+warmer off-white background, distinct raised-card surface). Superseded the
+M11.3 "premium SaaS" blue-accent values, which had themselves superseded the
+original spec below this table's prior revision.
 
 ### Light (default)
 | Token | Value |
 |---|---|
-| `--kmd-color-bg` | `#ffffff` |
-| `--kmd-color-surface` | `#f7f8fa` |
-| `--kmd-color-border` | `#e4e7ec` |
-| `--kmd-color-text` | `#1a1d23` |
-| `--kmd-color-text-muted` | `#5b6472` |
-| `--kmd-color-accent` | `#2f6bff` |
-| `--kmd-color-accent-hover` | `#1f4fd1` |
-| `--kmd-color-success` | `#12a150` |
-| `--kmd-color-warning` | `#c77700` |
-| `--kmd-color-danger` | `#d92d20` |
-| `--kmd-color-code-bg` | `#0f1117` |
-| `--kmd-color-code-text` | `#e6e8ec` |
+| `--kmd-color-bg` | `#f6f5f2` |
+| `--kmd-color-card` | `#ffffff` |
+| `--kmd-color-surface` | `#f0eee8` |
+| `--kmd-color-surface-raised` | `#e9e7e0` |
+| `--kmd-color-border` | `#e3e1d9` |
+| `--kmd-color-text` | `#111827` |
+| `--kmd-color-text-muted` | `#6b7280` |
+| `--kmd-color-accent` | `#1c4b42` |
+| `--kmd-color-accent-hover` | `#163b34` |
+| `--kmd-color-accent-contrast` | `#ffffff` |
+| `--kmd-color-success` / `-text` | `#15803d` |
+| `--kmd-color-warning` / `-text` | `#b45309` |
+| `--kmd-color-danger` / `-text` | `#b91c1c` |
+| `--kmd-color-code-bg` | `#0f1713` |
+| `--kmd-color-code-text` | `#e5e9e6` |
 
 ### Dark (`[data-kmd-theme="dark"]`)
 | Token | Value |
 |---|---|
-| `--kmd-color-bg` | `#0f1117` |
-| `--kmd-color-surface` | `#171a21` |
-| `--kmd-color-border` | `#262b34` |
-| `--kmd-color-text` | `#e6e8ec` |
-| `--kmd-color-text-muted` | `#9aa4b2` |
-| `--kmd-color-accent` | `#5b8bff` |
-| `--kmd-color-accent-hover` | `#7aa2ff` |
+| `--kmd-color-bg` | `#0c100e` |
+| `--kmd-color-card` | `#121815` |
+| `--kmd-color-surface` | `#121815` |
+| `--kmd-color-surface-raised` | `#182019` |
+| `--kmd-color-border` | `#263029` |
+| `--kmd-color-text` | `#edefec` |
+| `--kmd-color-text-muted` | `#8b968f` |
+| `--kmd-color-accent` | `#4fae93` |
+| `--kmd-color-accent-hover` | `#63c1a6` |
+| `--kmd-color-accent-contrast` | `#172200` |
+| `--kmd-color-success-text` | `#3fbe72` |
+| `--kmd-color-warning-text` | `#e3a63c` |
+| `--kmd-color-danger-text` | `#f06b6b` |
+
+`--kmd-color-success`/`-warning`/`-danger` (the base, non `-text` tokens) stay
+fixed across themes — they double as opaque badge *backgrounds* with white
+text (API method badges), so brightening them for dark-mode text contrast
+would undermine that white-on-badge pairing. The `-text` variants exist
+specifically for text-on-surface usage (callout icons, tinted badge text,
+feedback state) and are what actually brightens in dark mode.
 
 Brand accent is overridable via the Settings Engine (`kmd_docs_pro_settings.brand_color`), which
 rewrites `--kmd-color-accent` at `:root` (`Services\ThemeService::inline_style()`).
+`--kmd-color-accent-wash` is derived (`color-mix()`), not hardcoded, so it
+tracks a configured Branding accent automatically instead of assuming the
+default green.
 
 An `--kmd-color-accent-contrast` token was added during implementation
-(`#ffffff` light / `#0f1117` dark) for text/icons drawn on top of an accent-
-colored surface (e.g. a filled button) — the original token list didn't
-account for accent-on-accent contrast.
+for text/icons drawn on top of an accent-colored surface (e.g. a filled
+button) — the original token list didn't account for accent-on-accent
+contrast.
+
+`--kmd-color-card` and `--kmd-color-surface-raised` were added in M11.3 —
+the page background (`--kmd-color-bg`) is a hair off pure white/black so
+that actual cards (`--kmd-color-card`) read as a distinct, raised surface
+without needing a heavy border (the "white space instead of borders"
+layering trick), and `-surface-raised` is a further step up for content
+nested inside an already-raised surface (nested cards, accordion/tabs
+headers, popovers).
 
 An `--kmd-color-accent-secondary` token was added in M6 (Branding's
 "Secondary accent color" setting) — defaults to `var(--kmd-color-accent)`,
@@ -120,27 +153,36 @@ shrink gracefully on narrow viewports without a media-query breakpoint per
 step.
 
 ## Spacing scale (rem)
-`--kmd-space-1` 0.25 · `-2` 0.5 · `-3` 0.75 · `-4` 1 · `-5` 1.5 · `-6` 2 · `-7` 3 · `-8` 4.
+M11.3's restricted 12-step scale (AI_MEMORY.md D-035):
+`--kmd-space-1` 0.25 · `-2` 0.5 · `-3` 0.75 · `-4` 1 · `-4-5` 1.25 · `-5` 1.5 · `-6` 2 · `-6-5` 2.5 · `-7` 3 · `-8` 4 · `-9` 5 · `-10` 6.
+The two half-step tokens (`-4-5`, `-6-5`) use a hyphenated-fraction name (a
+common token-system convention, e.g. Tailwind's `3.5`) rather than
+renumbering every step above them.
 
 ## Radius & Shadow
-- Radius: `--kmd-radius-sm` 4px · `-md` 8px · `-lg` 12px · `-full` 999px.
-- Shadow: `--kmd-shadow-sm` `0 1px 2px rgba(16,24,40,.06)` · `-md` `0 4px 12px rgba(16,24,40,.08)` · `-lg` `0 12px 32px rgba(16,24,40,.12)`. Dark theme uses higher-opacity black shadows (`_tokens.scss`) since a light-derived shadow reads as invisible on a dark surface.
+M11.5 values, ported from the reference documentation template alongside the
+color palette:
+- Radius: `--kmd-radius-sm` 6px · `-md` 10px · `-lg` 16px · `-xl` 20px · `-2xl` 18px · `-full` 999px.
+- Shadow: `--kmd-shadow-xs` `0 1px 2px rgb(17 24 20 / 5%)` · `-sm` `0 2px 8px -2px rgb(17 24 20 / 8%)` · `-md` `0 8px 28px -8px rgb(17 24 20 / 16%)` · `-lg` `0 20px 48px -12px rgb(17 24 20 / 22%)` · `-xl` `0 24px 56px -14px rgb(17 24 20 / 24%)`. Dark theme uses higher-opacity black shadows (`_tokens.scss`) since a light-derived shadow reads as invisible on a dark surface.
 
 ## Layout
-- Reader grid: fixed sidebar (`--kmd-sidebar-width` 280px) · fluid content (`--kmd-content-max-width` max 800px) · on-page TOC (`--kmd-toc-width` 240px).
-- **Breakpoints (as implemented):** the TOC rail collapses into a `<details>` disclosure below the content, in normal document flow, at `≤1199px` (a tablet-width value — reading a fixed 240px TOC rail stops being comfortable once the content column itself has to shrink to fit). The sidebar becomes an off-canvas drawer at `≤959px`, not the originally-sketched 720px — 959px aligns the sidebar collapse with the same breakpoint tier as the TOC-rail-to-content-flow change, giving one consistent "tablet and below" tier instead of three separate breakpoints.
-- Container max-width 1280px (`--kmd-container-max-width`), centered.
-- `--kmd-topbar-height` (56px) is a token because the sticky TOC rail's `top`/`max-height` are computed relative to it.
+M11.5 values, ported from the reference documentation template:
+- Reader grid: fixed sidebar (`--kmd-sidebar-width` 276px) · fluid content (`--kmd-content-max-width` max 760px) · on-page TOC (`--kmd-toc-width` 272px).
+- **Breakpoints (as implemented):** the TOC rail collapses into a `<details>` disclosure below the content, in normal document flow, at `≤1199px` (a tablet-width value — reading a fixed TOC rail stops being comfortable once the content column itself has to shrink to fit). The sidebar becomes an off-canvas drawer at `≤959px`, not the originally-sketched 720px — 959px aligns the sidebar collapse with the same breakpoint tier as the TOC-rail-to-content-flow change, giving one consistent "tablet and below" tier instead of three separate breakpoints.
+- Container max-width 1440px (`--kmd-container-max-width`), centered.
+- `--kmd-topbar-height` (64px) is a token because the sticky TOC rail's `top`/`max-height` are computed relative to it.
 
 ## Motion
-- Durations: micro 120ms, default 200ms, entrance 320ms. Easing `cubic-bezier(0.4, 0, 0.2, 1)`.
+M11.5 values, ported from the reference documentation template:
+- Durations: micro 120ms, default 200ms, entrance 360ms.
+- Easing: `--kmd-ease` `cubic-bezier(0.65, 0, 0.35, 1)` (general-purpose) · `--kmd-ease-out` `cubic-bezier(0.16, 1, 0.3, 1)` (entrances — a whole panel like the mobile drawer or search modal sliding/fading in).
 - Under `prefers-reduced-motion: reduce`, disable transitions/animations except opacity fades ≤ 120ms.
 
 ## Icons
 - Inline SVG sprite (`assets/icons/sprite.svg`), 24×24 viewBox, 1.5px stroke, `stroke="currentColor"`, no fill unless solid. No icon fonts. 59 symbols as of M8 (18 added in M6 for the admin experience; 8 more added in M7 for the Media Framework; 1 more added in M8 for the Navigation Builder: `grip`, a solid-fill six-dot drag handle). The one exception is the top-level admin menu's own icon (`dashicons-book-alt`) — the single Dashicon the M6 brief allows, since it's WordPress's own `add_menu_page()` icon slot, not a sprite symbol. Still no Dashicons anywhere on the frontend.
 
 ## States & Focus
-- Every interactive element has a visible focus ring: `0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 40%, transparent)`.
+- Every interactive element has a visible focus ring: `--kmd-focus-ring: 0 0 0 3px color-mix(in srgb, var(--kmd-color-accent) 25%, transparent)`.
 - Hover, active, disabled, and loading states defined per component in COMPONENT_LIBRARY.md.
 
 ## Media components (M7)

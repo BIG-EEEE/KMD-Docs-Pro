@@ -11,6 +11,7 @@ namespace KMD\DocsPro\Core\Providers;
 
 use KMD\DocsPro\Admin\AdminMenu;
 use KMD\DocsPro\Admin\DashboardPage;
+use KMD\DocsPro\Admin\HeaderBuilderPage;
 use KMD\DocsPro\Admin\HealthPage;
 use KMD\DocsPro\Admin\LinkAuditPage;
 use KMD\DocsPro\Admin\NavigationBuilderPage;
@@ -34,8 +35,6 @@ use KMD\DocsPro\Services\AssetService;
  */
 final class AdminProvider extends AbstractServiceProvider {
 
-	private const SETTINGS_SUFFIX = 'kmd-docs-pro-dashboard_page_' . Screens::SETTINGS;
-
 	/**
 	 * {@inheritDoc}
 	 */
@@ -46,6 +45,7 @@ final class AdminProvider extends AbstractServiceProvider {
 		$container->singleton( HealthPage::class );
 		$container->singleton( VersionsPage::class );
 		$container->singleton( NavigationBuilderPage::class );
+		$container->singleton( HeaderBuilderPage::class );
 		$container->singleton( RedirectManagerPage::class );
 		$container->singleton( LinkAuditPage::class );
 		$container->singleton( AdminMenu::class );
@@ -59,27 +59,33 @@ final class AdminProvider extends AbstractServiceProvider {
 			return;
 		}
 
-		$container->get( AdminMenu::class )->register_hooks();
+		$admin_menu = $container->get( AdminMenu::class );
+
+		$admin_menu->register_hooks();
 		$container->get( SettingsPage::class )->register_hooks();
 		$container->get( ToolsPage::class )->register_hooks();
 		$container->get( HealthPage::class )->register_hooks();
 		$container->get( VersionsPage::class )->register_hooks();
 		$container->get( NavigationBuilderPage::class )->register_hooks();
+		$container->get( HeaderBuilderPage::class )->register_hooks();
 		$container->get( RedirectManagerPage::class )->register_hooks();
 		$container->get( LinkAuditPage::class )->register_hooks();
 
-		add_filter( 'kmd_docs_pro/admin/screens', array( self::class, 'add_plugin_screens' ) );
+		add_filter(
+			'kmd_docs_pro/admin/screens',
+			static fn ( array $screens ): array => self::add_plugin_screens( $screens, $admin_menu )
+		);
 
 		add_action(
 			'admin_enqueue_scripts',
-			static function ( string $hook_suffix ) use ( $container ): void {
+			static function ( string $hook_suffix ) use ( $container, $admin_menu ): void {
 				$container->get( ErrorHandler::class )->guard(
-					static function () use ( $container, $hook_suffix ): void {
+					static function () use ( $container, $hook_suffix, $admin_menu ): void {
 						if ( ! self::is_plugin_screen( $hook_suffix ) ) {
 							return;
 						}
 
-						if ( self::SETTINGS_SUFFIX === $hook_suffix ) {
+						if ( $admin_menu->hook_suffix( Screens::SETTINGS ) === $hook_suffix ) {
 							wp_enqueue_media();
 						}
 
@@ -107,30 +113,22 @@ final class AdminProvider extends AbstractServiceProvider {
 	}
 
 	/**
-	 * Add this plugin's own screen hook suffixes to the enqueue allowlist.
-	 *
-	 * WordPress's own `add_menu_page()`/`add_submenu_page()` hook-suffix
-	 * convention: the top-level page (whose slug doubles as the first
-	 * submenu's slug) gets `toplevel_page_{slug}`; every other submenu gets
-	 * `{parent_slug}_page_{submenu_slug}`.
+	 * Add this plugin's own screen hook suffixes to the enqueue allowlist,
+	 * reading the *real* suffixes WordPress assigned each page
+	 * ({@see AdminMenu::hook_suffixes()}) rather than reconstructing them —
+	 * `add_menu_page()`/`add_submenu_page()` derive a submenu's hook suffix
+	 * from `sanitize_title()` of the *menu title* string, not from any slug
+	 * this class controls, so hand-deriving that computation is exactly the
+	 * kind of guess that silently goes stale (it did once already: an
+	 * earlier version of this file guessed `{$menu_slug}_page_{$slug}` and
+	 * never matched a real hook suffix, so the admin bundle never loaded on
+	 * any submenu page until a live WordPress instance caught it).
 	 *
 	 * @param list<string> $screens Existing allowlisted hook suffixes.
 	 * @return list<string>
 	 */
-	public static function add_plugin_screens( array $screens ): array {
-		return array_merge(
-			$screens,
-			array(
-				'toplevel_page_' . Screens::DASHBOARD,
-				self::SETTINGS_SUFFIX,
-				'kmd-docs-pro-dashboard_page_' . Screens::TOOLS,
-				'kmd-docs-pro-dashboard_page_' . Screens::HEALTH,
-				'kmd-docs-pro-dashboard_page_' . Screens::VERSIONS,
-				'kmd-docs-pro-dashboard_page_' . Screens::NAVIGATION,
-				'kmd-docs-pro-dashboard_page_' . Screens::REDIRECTS,
-				'kmd-docs-pro-dashboard_page_' . Screens::LINK_AUDIT,
-			)
-		);
+	private static function add_plugin_screens( array $screens, AdminMenu $admin_menu ): array {
+		return array_merge( $screens, $admin_menu->hook_suffixes() );
 	}
 
 	/**
@@ -169,6 +167,13 @@ final class AdminProvider extends AbstractServiceProvider {
 			'saveNavigation'    => __( 'Save Navigation', 'kmd-docs-pro' ),
 			'hidden'            => __( 'Hidden', 'kmd-docs-pro' ),
 			'untitledItem'      => __( 'Untitled item', 'kmd-docs-pro' ),
+			'customLink'        => __( 'Custom Link', 'kmd-docs-pro' ),
+			'enabled'           => __( 'Enabled', 'kmd-docs-pro' ),
+			'linkLabel'         => __( 'Label', 'kmd-docs-pro' ),
+			'iconOptional'      => __( 'Icon (optional)', 'kmd-docs-pro' ),
+			'newTab'            => __( 'New tab', 'kmd-docs-pro' ),
+			'addCustomLink'     => __( 'Add Custom Link', 'kmd-docs-pro' ),
+			'saveHeader'        => __( 'Save Header', 'kmd-docs-pro' ),
 			/* translators: %s: the navigation item's own label. */
 			'moveUp'            => __( 'Move "%s" up', 'kmd-docs-pro' ),
 			/* translators: %s: the navigation item's own label. */

@@ -13,6 +13,42 @@ export function initCopyButtons(): void {
 	} );
 }
 
+/**
+ * `navigator.clipboard` is unavailable in some contexts (plain `http://`,
+ * older browsers) — falls back to the classic `execCommand('copy')` dance via
+ * a temporary off-screen `<textarea>`. Returns whether the copy succeeded.
+ */
+async function copyText( text: string ): Promise<boolean> {
+	if ( undefined !== navigator.clipboard ) {
+		try {
+			await navigator.clipboard.writeText( text );
+
+			return true;
+		} catch {
+			// Fall through to the execCommand fallback below.
+		}
+	}
+
+	const textarea = document.createElement( 'textarea' );
+	textarea.value = text;
+	textarea.style.position = 'fixed';
+	textarea.style.opacity = '0';
+	document.body.appendChild( textarea );
+	textarea.select();
+
+	let succeeded = false;
+
+	try {
+		succeeded = document.execCommand( 'copy' );
+	} catch {
+		succeeded = false;
+	}
+
+	document.body.removeChild( textarea );
+
+	return succeeded;
+}
+
 async function handleCopy( button: HTMLButtonElement ): Promise<void> {
 	const targetId = button.dataset.kmdCopyTarget;
 
@@ -27,9 +63,9 @@ async function handleCopy( button: HTMLButtonElement ): Promise<void> {
 		return;
 	}
 
-	try {
-		await navigator.clipboard.writeText( source.textContent ?? '' );
-	} catch {
+	const text = source.textContent ?? '';
+
+	if ( ! ( await copyText( text ) ) ) {
 		return;
 	}
 

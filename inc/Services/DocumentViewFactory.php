@@ -68,7 +68,15 @@ final class DocumentViewFactory {
 		$processed = $this->cache->remember(
 			CacheKeys::POOL_TOC,
 			CacheKeys::toc( $document->id(), $document->date_modified() ),
-			fn (): array => $this->headings->process( $document->content() )
+			// `Document::content()` is raw `post_content` — every content
+			// shortcode (M3) and every dynamic Gutenberg block (M5, no
+			// `save()` markup persisted) only produces real markup through
+			// WordPress's own `the_content` filter chain (`do_blocks`,
+			// `wpautop`, `do_shortcode`, et al.), the same pipeline any theme's
+			// `the_content()` call runs. Never discovered until a real
+			// WordPress instance rendered a document, since every prior
+			// milestone's verification was static analysis only.
+			fn (): array => $this->headings->process( (string) apply_filters( 'the_content', $document->content() ) )
 		);
 
 		$navigation = $this->hierarchy->prev_next( $document->id() );
