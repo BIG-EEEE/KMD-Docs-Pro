@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace KMD\DocsPro\Services;
 
 use KMD\DocsPro\Database\Schema;
+use KMD\DocsPro\Integrations\Elementor\ElementorContentResolver;
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Repositories\SearchIndexRepository;
@@ -93,18 +94,22 @@ final class SearchIndexer {
 
 	private SettingsService $settings;
 
+	private ElementorContentResolver $elementor;
+
 	public function __construct(
 		SearchIndexRepository $index,
 		DocumentRepository $documents,
 		HeadingProcessor $headings,
 		Options $options,
-		SettingsService $settings
+		SettingsService $settings,
+		ElementorContentResolver $elementor
 	) {
 		$this->index     = $index;
 		$this->documents = $documents;
 		$this->headings  = $headings;
 		$this->options   = $options;
 		$this->settings  = $settings;
+		$this->elementor = $elementor;
 	}
 
 	/**
@@ -357,7 +362,13 @@ final class SearchIndexer {
 			setup_postdata( $post );
 		}
 
-		$expanded = do_shortcode( do_blocks( $document->content() ) );
+		// A document built with Elementor (M11.8) stores its real content as
+		// `_elementor_data` postmeta, not `post_content` — `$elementor`
+		// resolves that HTML first (same resolver `DocumentViewFactory` uses,
+		// so indexed content always matches what a visitor actually sees),
+		// falling back to the existing shortcode/block expansion unchanged
+		// for every other document.
+		$expanded = $this->elementor->content_html_for( $document ) ?? do_shortcode( do_blocks( $document->content() ) );
 
 		wp_reset_postdata();
 

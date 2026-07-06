@@ -19,6 +19,21 @@ previously-undetectable bugs in total, all fixed and re-verified live.
 
 ### Added
 
+- **Elementor integration** (M11.8/M11.9): Elementor can now author a
+  document's article body — the reader shell (sidebar, header, footer,
+  TOC, search, navigation, versioning) stays entirely owned by KMD Docs
+  Pro. A true soft dependency: installs without Elementor are completely
+  unaffected. 20 new widgets under a "KMD Docs" panel category (Callout,
+  Notice, Badge, Divider, Card, Card Grid, Accordion, Tabs, Steps,
+  Timeline, Code Block, Code Group, API Endpoint, Table, Button, Download
+  Card, File Attachment, Gallery, Image Comparison, Link Preview) render
+  through the exact same partials the shortcodes and Gutenberg blocks use,
+  so output is identical regardless of authoring surface. Existing
+  `[kmd_*]` shortcodes work inside Elementor content. Search indexing, the
+  table of contents, and version-group cloning all treat Elementor content
+  as first-class input. A new "Enable Elementor editing" toggle (Advanced
+  settings, on by default) lets admins disable the integration without
+  deactivating the Elementor plugin itself.
 - **Header Builder** (`KMD Docs Pro → Header`): an admin-configurable,
   drag-and-drop (plus keyboard move-up/down) layout editor for the reader
   top bar. Toggle and reorder the 7 built-in chrome slots (brand, version
@@ -68,6 +83,13 @@ previously-undetectable bugs in total, all fixed and re-verified live.
 
 ### Fixed
 
+- **Cloning an Elementor-built document's version group produced a blank
+  clone.** `VersionGroupService::clone_version()` only ever duplicated
+  `post_content`, which Elementor leaves empty (its real content lives in
+  `_elementor_data` postmeta) — fixed by copying that postmeta onto the
+  clone, with a `wp_slash()` fix for a second bug this surfaced (reading a
+  postmeta value and writing it straight back corrupts embedded quotes,
+  since `update_post_meta()` always unslashes its input once).
 - **The search modal never opened on the documentation home/archive page** —
   only from inside a single document. `archive-kmd-doc.php` never echoed
   `$search_modal_html` at all (it was in the view-model, RenderingProvider

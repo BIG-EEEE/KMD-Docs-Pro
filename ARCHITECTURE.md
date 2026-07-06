@@ -571,6 +571,62 @@ callable-timing utility); new hooks `kmd_docs_pro/cache/hit`,
 `/job_completed`, `/job_failed`, `/render/timing` (fired only when
 `debug_profiling_enabled` is on) — see HOOKS_REFERENCE.md.
 
+## 7f. Elementor Integration (M11.8/M11.9 — implemented)
+
+**Soft dependency, not a Composer package.** `Core\Providers\ElementorProvider`
+is the only place that knows Elementor might exist: `register()`/`boot()`
+both return immediately unless `Integrations\Elementor\ElementorSupport::is_active()`
+(`did_action('elementor/loaded')`, verified to fire before this plugin's own
+`plugins_loaded` boot regardless of file-load order — AI_MEMORY.md D-039).
+On an install without Elementor this provider registers zero hooks and
+resolves zero widgets. A PHPStan `scanFiles` stub
+(`phpstan-stubs/elementor.php`) declares the slice of Elementor's API this
+integration references, since Elementor never ships in `vendor/`.
+
+**Content-only, one pipeline.** `Integrations\Elementor\ElementorContentResolver::content_html_for( Document ): ?string`
+is the single seam — both `DocumentViewFactory::for_document()` and
+`SearchIndexer::build_rows()` call it first, falling back to the existing
+`apply_filters('the_content', ...)` / `do_shortcode(do_blocks(...))`
+pipeline unchanged when it returns `null`. It calls Elementor's own
+documented `Frontend::get_builder_content_for_display()` rather than
+relying on Elementor's `the_content` filter hook, since that hook's
+callback requires `is_main_query()`/`in_the_loop()` — both false in this
+plugin's loop-less reader templates. `HeadingProcessor` (pure
+DOMDocument/XPath) needed no changes to extract headings from Elementor's
+output. Asset loading needed no new code: Elementor's own
+`Frontend::enqueue_styles()` hooks `wp_enqueue_scripts` (fired by WP core
+from inside `wp_head()`, which both reader templates already call) and
+independently detects a built-with-Elementor post via
+`is_singular()`/`get_the_ID()`.
+
+**Widgets.** `Integrations\Elementor\Widgets\AbstractKmdWidget` (extends
+`\Elementor\Widget_Base`) plus 20 concrete widgets, registered by
+`Integrations\Elementor\ElementorWidgetRegistry` under a "KMD Docs" panel
+category. Every widget gathers Elementor control settings into the exact
+view-model shape the matching `*Block::render()`/`ShortcodeService::render_*()`
+method already builds, then calls the same
+`RenderingService::render_component()` partial — output is identical
+across shortcode, block, and Elementor by construction. List-shaped
+components (Accordion, Tabs, Steps, Timeline, Card Grid, Code Group,
+Gallery) use one self-contained widget with an Elementor Repeater control
+rather than mirroring Gutenberg's InnerBlocks parent/child split — the
+idiomatic Elementor pattern. Widgets deliberately do **not** use
+constructor injection, unlike every other class in this codebase: Elementor
+instantiates an actually-placed widget itself
+(`Elements_Manager::create_element_instance()` calls
+`new get_class($registered_instance)( $element_data, $element_args )`
+positionally), so services are resolved lazily via `kmd_docs_pro_container()`
+from within `render()`/`register_controls()` instead — the "edge context
+where constructor injection is not possible" case that helper exists for.
+Existing `[kmd_*]` shortcodes remain usable inside Elementor content via
+`Widget_Base::parse_text_editor()`, Elementor core's own WYSIWYG-expansion
+helper.
+
+**CPT support.** `add_post_type_support( Schema::POST_TYPE, 'elementor' )`
+on `init` priority 20 (after `DatabaseProvider`'s own `init` priority 10
+`register_post_type()` call), only when Elementor is active and the
+`elementor_enabled` Advanced setting (default on) is true.
+
 ## 8. Rendering Pipeline (detail)
 
 **Reader takeover.** `Core\Providers\RenderingProvider` hooks

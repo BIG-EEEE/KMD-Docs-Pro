@@ -20,6 +20,7 @@ use KMD\DocsPro\Core\Providers\CacheProvider;
 use KMD\DocsPro\Core\Providers\CoreProvider;
 use KMD\DocsPro\Core\Providers\DatabaseProvider;
 use KMD\DocsPro\Core\Providers\DocumentationProvider;
+use KMD\DocsPro\Core\Providers\ElementorProvider;
 use KMD\DocsPro\Core\Providers\FrontendProvider;
 use KMD\DocsPro\Core\Providers\HealthProvider;
 use KMD\DocsPro\Core\Providers\LoggingProvider;
@@ -75,8 +76,12 @@ final class Plugin {
 	 * consumer resolves `Services\Caching\CacheManager`/
 	 * `Services\Queue\QueueService` lazily at read/write time, long after
 	 * every provider has registered and booted (the same lazy-resolution
-	 * reasoning as Media/Blocks/Navigation, AI_MEMORY.md D-030); then the
-	 * remaining core/feature/context providers.
+	 * reasoning as Media/Blocks/Navigation, AI_MEMORY.md D-030); ElementorProvider
+	 * (M11.8) likewise has no ordering constraint — it's a soft dependency
+	 * that no-ops entirely unless Elementor is active, and every widget it
+	 * registers resolves `Services\RenderingService`/`Support\Sanitizer`
+	 * lazily, same reasoning as BlocksProvider; then the remaining
+	 * core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
@@ -89,6 +94,7 @@ final class Plugin {
 		SearchProvider::class,
 		RenderingProvider::class,
 		BlocksProvider::class,
+		ElementorProvider::class,
 		SettingsProvider::class,
 		MediaProvider::class,
 		NavigationProvider::class,

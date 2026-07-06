@@ -95,3 +95,8 @@ Types: **A** = action, **F** = filter.
 The existing `kmd_docs_pro/search/index_document` filter (M4) is unchanged and still fires for
 every `SearchIndexer::index_document()` call, whether it runs inline or from the
 `search_index_document` queued job.
+
+## Elementor Integration (M11.8)
+| Hook | Type | Args |
+|---|---|---|
+| `kmd_docs_pro/elementor/register_widgets` | F | `Integrations\Elementor\ElementorWidgetRegistry $registry` — runs after every built-in KMD widget has been added; call `$registry->add()` to register additional {@see Integrations\Elementor\Widgets\AbstractKmdWidget} instances. Only ever fires when Elementor is active. |

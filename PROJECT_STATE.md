@@ -1,14 +1,14 @@
 # Project State
 
 > Living status board for KMD Docs Pro. Updated at the end of every milestone.
-> **Last updated:** 2026-07-05 (end of M11.7).
+> **Last updated:** 2026-07-06 (end of M11.9).
 
 ## Snapshot
 
 | Field | Value |
 | --- | --- |
 | Current version | `0.12.2` (unreleased changes staged in `CHANGELOG.md` under `[Unreleased]` — not yet version-bumped) |
-| Current milestone | **M11.7 — Dark-Mode Core Palette + Critical Cascade-Order Bug Fix** ✅ complete (code); ⚠️ not yet re-verified live — see AI_MEMORY.md D-038 |
+| Current milestone | **M11.8/M11.9 — Elementor Content-Layer Integration** ✅ complete, live-verified against a real Elementor 4.1.4 install — see AI_MEMORY.md D-039 |
 | Next milestone | M12 — Final release / comprehensive documentation pass; the REST API surface placeholder (Versions/Navigation/Redirects/Settings/Media/Feedback controllers) remains deferred further — see "Known follow-ups" |
 | DB schema version | `4` (unchanged since M9 — M11.x sub-phases are UI/visual/bug-fix passes, no schema change) |
 | Min PHP / WP | 8.2 / 6.4 |
@@ -40,6 +40,7 @@
 | M11.6 | Header Builder + Two More Live-Found Topbar Bugs | ✅ Complete |
 | M11.6b | Archive Search Modal + Mobile Header Overflow Fixes | ✅ Complete |
 | M11.7 | Dark-Mode Core Palette + Critical Cascade-Order Bug Fix | ✅ Complete |
+| M11.8/M11.9 | Elementor Content-Layer Integration (20 widgets, soft dependency) | ✅ Complete |
 | M12+ | Final release / comprehensive documentation pass; see ROADMAP.md | ⏭️ Next |
 
 > **Milestone-numbering note**: as with M7/M8 (whose briefs each redefined
@@ -634,8 +635,37 @@ existing shortcodes (M5):
   `[data-kmd-theme="dark"]` block alongside `:root`. No schema/REST/SCSS
   changes needed elsewhere (the settings schema, admin field renderer, and
   `_tokens.scss` dark selector were all already generic). Passes
-  `composer lint`/`composer analyse` clean; **not yet re-verified against a
-  live WordPress install** (see the Snapshot table's ⚠️).
+  `composer lint`/`composer analyse` clean; live-verified against
+  `C:\wp-kmd\wordpress` later the same day — the theme-override `<style>`
+  block confirmed printing after every core stylesheet, configured accent
+  color correctly taking effect.
+- **Elementor content-layer integration (M11.8/M11.9, AI_MEMORY.md D-039)**:
+  Elementor can now author a `kmd_doc` document's article body only — the
+  reader shell (sidebar/header/footer/TOC/search/navigation/versioning)
+  stays fully owned by KMD Docs Pro at all times, and the whole integration
+  is a true soft dependency (`Core\Providers\ElementorProvider` no-ops
+  entirely, zero hooks/bindings beyond one dependency-free checker class,
+  when Elementor isn't active). `Integrations\Elementor\ElementorContentResolver`
+  is the single seam both `DocumentViewFactory` and `SearchIndexer` check
+  before falling back to the existing shortcode/block pipeline unchanged —
+  one content pipeline, never a parallel one. 20 new Elementor widgets
+  (`inc/Integrations/Elementor/Widgets/`), one per existing shortcode/block
+  component, all render through the exact same `RenderingService::render_component()`
+  partials, registered under a new "KMD Docs" panel category. Existing
+  `[kmd_*]` shortcodes work inside Elementor content via Elementor's own
+  `parse_text_editor()` WYSIWYG-expansion helper. Asset loading needed no
+  new code — Elementor's own `wp_enqueue_scripts` hook already polices
+  per-post loading correctly. `elementor_enabled` (Advanced settings,
+  default on) is the admin off-switch. Two real bugs were found and fixed
+  during live verification against a real Elementor 4.1.4 install: widgets
+  can't use constructor injection (Elementor instantiates them itself,
+  positionally, bypassing the container — fixed with lazy
+  `kmd_docs_pro_container()` resolution instead), and cloning an
+  Elementor-built document's version group produced a blank clone twice
+  over (missing postmeta copy, then a `wp_slash()` gotcha corrupting the
+  copied JSON) — both fixed in `VersionGroupService::clone_version()`.
+  `VersionManager`'s append-only snapshot log deliberately does not gain
+  Elementor-awareness (see "What does NOT exist yet").
 
 ## What does NOT exist yet
 
@@ -658,7 +688,9 @@ scope, see KNOWN_LIMITATIONS.md). `Services\VersionManager`'s original
 per-document snapshot mechanism (distinct from M8's version *groups*, see
 above) still only snapshots and lists — no restore/diff UI for an
 individual `DocVersion` content snapshot exists yet, unchanged, tracked for
-a future milestone. Version-group `compare()` is a structural (added/
+a future milestone; its snapshot also does not capture `_elementor_data`
+(M11.8, AI_MEMORY.md D-039) — deliberately out of scope, since nothing
+reads the log back to restore from it anyway. Version-group `compare()` is a structural (added/
 removed/changed-by-content-equality) comparison, not a line-by-line text
 diff, and only recognizes two versions as comparable via the clone-lineage
 meta `clone_version()` writes — two independently authored version groups

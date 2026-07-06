@@ -24,6 +24,16 @@ parameters:
         # without ABSPATH); this stub declares the same constants so static
         # analysis can see them. Keep it in sync with kmd-docs-pro.php.
         - phpstan-bootstrap.php
+    scanFiles:
+        # Elementor (M11.8) is a soft dependency, never a Composer package
+        # (DEPENDENCIES.md), so its classes don't exist in vendor/ for normal
+        # autoload-backed resolution — `scanFiles` (not `stubFiles`, which
+        # only refines signatures of classes PHPStan can already resolve)
+        # is the mechanism for declaring a class that exists nowhere else.
+        # This stub declares the slice of Elementor's API
+        # inc/Integrations/Elementor/ references. Never included at runtime,
+        # unlike bootstrapFiles above.
+        - phpstan-stubs/elementor.php
     treatPhpDocTypesAsCertain: false
     checkMissingIterableValueType: true
     # A stale ignore rule below (missingType.generics, never matched by

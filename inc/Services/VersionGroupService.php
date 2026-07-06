@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace KMD\DocsPro\Services;
 
 use KMD\DocsPro\Database\Schema;
+use KMD\DocsPro\Integrations\Elementor\ElementorSupport;
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Models\VersionGroup;
 use KMD\DocsPro\Repositories\VersionGroupRepository;
@@ -57,10 +58,18 @@ final class VersionGroupService {
 
 	private Sanitizer $sanitizer;
 
-	public function __construct( VersionGroupRepository $repository, DocumentService $documents, Sanitizer $sanitizer ) {
+	private ElementorSupport $elementor;
+
+	public function __construct(
+		VersionGroupRepository $repository,
+		DocumentService $documents,
+		Sanitizer $sanitizer,
+		ElementorSupport $elementor
+	) {
 		$this->repository = $repository;
 		$this->documents  = $documents;
 		$this->sanitizer  = $sanitizer;
+		$this->elementor  = $elementor;
 	}
 
 	/**
@@ -323,6 +332,7 @@ final class VersionGroupService {
 				if ( ! ( $result instanceof WP_Error ) ) {
 					$id_map[ $document->id() ] = $result->id();
 					update_post_meta( $result->id(), self::META_CLONED_FROM, $document->id() );
+					$this->copy_elementor_data( $document->id(), $result->id() );
 				}
 
 				unset( $remaining[ $key ] );
@@ -336,6 +346,46 @@ final class VersionGroupService {
 		}
 
 		return $created;
+	}
+
+	/**
+	 * Postmeta keys copied by {@see self::copy_elementor_data()}.
+	 * `_elementor_css` (a per-post compiled-CSS cache file reference) is
+	 * deliberately excluded — Elementor regenerates it itself the first
+	 * time the clone is rendered or edited.
+	 *
+	 * @var list<string>
+	 */
+	private const ELEMENTOR_META_KEYS = array(
+		'_elementor_edit_mode',
+		'_elementor_data',
+		'_elementor_page_settings',
+		'_elementor_version',
+	);
+
+	/**
+	 * Copies an Elementor-built document's real content onto its clone
+	 * (M11.8). `$this->documents->create()` above only ever writes
+	 * `Document::content()` (raw `post_content`) — for a document built with
+	 * Elementor that field is typically empty or a placeholder, since
+	 * Elementor's actual content lives in `_elementor_data` postmeta.
+	 * Without this, cloning an Elementor-built document silently produced a
+	 * blank clone.
+	 */
+	private function copy_elementor_data( int $source_id, int $clone_id ): void {
+		if ( ! $this->elementor->document_is_built_with_elementor( $source_id ) ) {
+			return;
+		}
+
+		foreach ( self::ELEMENTOR_META_KEYS as $meta_key ) {
+			// `get_post_meta( ..., true )` returns the clean, unslashed value —
+			// `update_post_meta()` always unslashes whatever it's given (the
+			// same convention as `$_POST`), so writing that clean value back
+			// unslashed a second time corrupts any embedded quotes (e.g. every
+			// `"` inside `_elementor_data`'s JSON). `wp_slash()` restores the
+			// one level of escaping `update_post_meta()` expects.
+			update_post_meta( $clone_id, $meta_key, wp_slash( get_post_meta( $source_id, $meta_key, true ) ) );
+		}
 	}
 
 	/**

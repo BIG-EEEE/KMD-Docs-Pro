@@ -1560,6 +1560,113 @@
     `composer lint`/`composer analyse` (PHPStan level 8) clean, but the
     cascade-order fix in particular should get a real-browser check before
     being treated as done the way D-035 through D-037 were.
+- **[D-039] Milestones M11.8/M11.9 — Elementor as a content-only authoring
+  layer, plus two real bugs found during live verification.** Elementor may
+  now replace what renders inside a document's article body; the
+  surrounding shell (sidebar, header, footer, TOC, search, navigation,
+  versioning) stays entirely owned by KMD Docs Pro, and the integration is a
+  true soft dependency — zero effect on any install without Elementor.
+    **Architecture** (`inc/Integrations/Elementor/`): `ElementorSupport`
+    (`is_active()` via `did_action('elementor/loaded')`, verified against
+    Elementor 4.1.4's actual source to fire synchronously at plugin-file-load
+    time — before `plugins_loaded`, so it's always safe by the time this
+    plugin's own `plugins_loaded` priority 5 boot runs, regardless of the two
+    plugins' relative file-load order; `document_is_built_with_elementor()`
+    checks `_elementor_edit_mode` postmeta) and `ElementorContentResolver`
+    (`content_html_for( Document ): ?string`, calling Elementor's own
+    documented `Frontend::get_builder_content_for_display( $post_id )` —
+    chosen over Elementor's `the_content` filter hook because that hook's
+    callback checks `is_main_query()`/`in_the_loop()`, both false in this
+    plugin's loop-less reader templates). This one resolver is injected into
+    both `DocumentViewFactory::for_document()` and
+    `SearchIndexer::build_rows()`, each with an identical two-line branch
+    (resolver result first, existing `apply_filters('the_content', ...)` /
+    `do_shortcode(do_blocks(...))` pipeline as fallback) — one content
+    pipeline, never a parallel one. `HeadingProcessor` needed zero changes:
+    it's pure DOMDocument/XPath over whatever HTML it's given, confirmed to
+    extract headings from Elementor's `<div class="elementor">`-wrapped
+    output identically to Gutenberg output. Asset loading needed zero new
+    code at all — verified directly against Elementor's own
+    `includes/frontend.php::enqueue_styles()` source: it hooks
+    `wp_enqueue_scripts` (itself fired by WP core from inside `wp_head()`,
+    which both reader templates already call) and independently detects a
+    built-with-Elementor post via `is_singular()`/`get_the_ID()`, so
+    Elementor polices its own per-post asset loading with no help needed —
+    live-verified: an Elementor-built document's page includes Elementor's
+    CSS/JS, every other document's page includes zero of it.
+    **Widgets** (`inc/Integrations/Elementor/Widgets/`, 20 classes + shared
+    `AbstractKmdWidget` base, registered by `Core\Providers\ElementorProvider`
+    under a new "KMD Docs" panel category): every widget gathers Elementor
+    control settings into the exact view-model shape the matching
+    `*Block::render()`/`ShortcodeService::render_*()` method already builds,
+    then calls the same `RenderingService::render_component()` partial — so
+    output is identical across all three authoring surfaces by construction,
+    not by convention. List-shaped components (Accordion, Tabs, Steps,
+    Timeline, Card Grid, Code Group, Gallery) use a single self-contained
+    widget with an Elementor Repeater control rather than mirroring
+    Gutenberg's parent/child InnerBlocks split — the idiomatic, better-UX
+    Elementor pattern (matches Elementor's own built-in Accordion widget).
+    Table is the one deliberate simplification: Elementor's Repeater control
+    cannot contain another Repeater, so each row is authored as one
+    pipe-separated text field (same convention `[kmd_table headers="..."]`
+    already uses) rather than a row-of-cells UI; per-cell alignment isn't
+    exposed there. Existing `[kmd_*]` shortcodes remain usable inside
+    Elementor content via `Widget_Base::parse_text_editor()` (Elementor
+    core's own WYSIWYG-control shortcode-expansion helper, not a
+    reimplementation) — live-verified: a `[kmd_badge]` typed into a Callout
+    widget's content field rendered as a real badge.
+    **Bug found #1 (architectural, caught by live verification, not
+    static analysis): widgets cannot receive constructor-injected
+    services.** Every other class in this codebase uses constructor
+    injection. Elementor widgets can't: Elementor renders an actually-placed
+    element by calling `new get_class($registered_instance)( $element_data,
+    $element_args )` itself (`Elements_Manager::create_element_instance()`),
+    positionally, with zero knowledge of this plugin's container — a widget
+    constructor declaring `(RenderingService $renderer, ...)` gets `$element_data`
+    (a raw array) shifted into that parameter and fatals with a `TypeError`.
+    Confirmed live: the very first hand-built test render fataled exactly
+    this way. Fixed by having `AbstractKmdWidget` (and the 4 widgets with
+    extra service dependencies — Code/CodeGroup, Download/FileAttachment,
+    Gallery, Image Comparison) resolve every service lazily via
+    `kmd_docs_pro_container()` from within `render()`/`register_controls()`
+    instead — the exact "templates and other edge contexts where constructor
+    injection is not possible" case that helper's own docblock names as its
+    reason to exist (`inc/Helpers/functions.php`).
+    **Bug found #2 (real, in shipped code, not a test artifact): cloning an
+    Elementor-built document's version group produced a blank clone twice
+    over.** First, `VersionGroupService::clone_version()` never copied
+    `_elementor_data`/`_elementor_edit_mode`/etc. postmeta at all (only
+    `Document::content()`/raw `post_content`, which Elementor leaves empty) —
+    fixed with a new `copy_elementor_data()` step. Second, once that copy was
+    added, the clone *still* rendered blank: `get_post_meta( $id, $key, true )`
+    returns the clean, unslashed value, but `update_post_meta()` always
+    unslashes whatever it's given (matching `$_POST`'s convention) — writing
+    the clean value straight back stripped a level of backslash-escaping
+    from every embedded `"` in `_elementor_data`'s JSON, corrupting it
+    silently (`json_decode()` returned `null`, `get_builder_content_for_display()`
+    returned `''`). Fixed by wrapping the read value in `wp_slash()` before
+    the write, matching how Elementor's own save handlers persist this same
+    key. Both bugs only surfaced because this milestone was actually
+    live-verified against a real Elementor install (`elementor/elementor.php`
+    4.1.4, downloaded from wordpress.org into the same
+    `C:\wp-kmd\wordpress` instance D-035 established) rather than trusting
+    static analysis alone — consistent with every M11.5+ decision's own
+    "static analysis can't catch this category of bug" finding.
+    **`elementor_enabled`** (Advanced settings, default `true`) is the
+    admin escape hatch to disable the integration without deactivating the
+    Elementor plugin itself. **Known limitation, documented not coded**:
+    `VersionManager::snapshot()`'s append-only content log doesn't capture
+    `_elementor_data` — deliberately out of scope, since (per that class's
+    own docblock) no restore functionality exists anywhere in the codebase
+    to consume the log at all; adding Elementor-awareness to an unused
+    read path would be speculative code for a feature that was never built.
+    A PHPStan `scanFiles` stub (`phpstan-stubs/elementor.php`, registered in
+    `.phpstan.neon`) declares the slice of Elementor's API this integration
+    references, since Elementor is never a Composer dependency — note this
+    is `scanFiles`, not `stubFiles`: the latter only refines signatures of
+    classes PHPStan can already resolve, it cannot declare a wholly new
+    class from nothing (confirmed by a failing minimal repro before landing
+    on the right config key).
 
 ## Public extension points (stable contract)
 
@@ -1634,7 +1741,12 @@ fires when `debug_profiling_enabled` is on), `kmd_docs_pro/version_group/changed
 $version_slug — fires after `NavigationBuilder::save_tree()`/`delete_tree()`,
 consumed by `CacheInvalidator`). **New in M11.6**: `kmd_docs_pro/header/layout_saved`
 (no args — fires after `HeaderBuilder::save_layout()`/`delete_layout()`,
-consumed by `CacheInvalidator` to flush `POOL_RENDER`).
+consumed by `CacheInvalidator` to flush `POOL_RENDER`). **New in M11.8**:
+`kmd_docs_pro/elementor/register_widgets` (filters
+`Integrations\Elementor\ElementorWidgetRegistry` after every built-in KMD
+widget is added — call `->add()` to register a custom Elementor widget; only
+ever fires when Elementor is active, mirroring `kmd_docs_pro/blocks/register`'s
+shape for Gutenberg).
 
 ## Media Framework cheat-sheet (M7)
 
@@ -1837,6 +1949,7 @@ kmd-docs-pro/
     │   │   ├── RenderingProvider.php  # M3 — rendering pipeline + template_redirect takeover — M6: navigation-setting gating, custom_css/favicon/debug-comment wiring, IconSprite (brand_color filter extension removed, D-027) — M9: full page HTML wrapped in RenderCache::remember_page(), timed_render() fires kmd_docs_pro/render/timing — M11: $site_name sourced from documentation_title setting (not config/app.php's app.name), +footer_html chrome key (D-032) — M11.4: icon_sprite chrome key + IconSprite dependency removed (D-034)
     │   │   ├── SearchProvider.php     # M4 — binds search services, indexing hooks, /search/* REST routes, demo content tool wiring
     │   │   ├── BlocksProvider.php     # M5 — binds/registers the 12 blocks + 8 patterns, "KMD Docs Pro" inserter category, editor/editor-style asset handles, shortcode migration tool wiring
+    │   │   ├── ElementorProvider.php  # M11.8 — soft dependency, no-ops entirely unless Elementor is active (D-039): binds ElementorSupport/ElementorContentResolver/20 widgets, adds 'elementor' CPT support, registers the "KMD Docs" panel category + all widgets
     │   │   ├── MediaProvider.php      # M7 — binds the 7 Services\Media\* singletons; hooks upload_mimes + wp_handle_upload_prefilter for MIME/SVG upload validation
     │   │   ├── NavigationProvider.php # M8 — binds all 8 Navigation/Version services, registers the kmd_version query var, resolves redirects on template_redirect (gated on is_404())
     │   │   ├── CacheProvider.php      # M9 — new: binds CacheManager/RenderCache/CacheInvalidator, registers CacheInvalidator's hooks
@@ -1909,6 +2022,14 @@ kmd-docs-pro/
     │   ├── BlockCommentBuilder.php    # self_closing()/paired() block-comment serialization — shared by ShortcodeMigrator and DocumentationPatterns
     │   ├── DocumentationPatterns.php  # builds the 8 starter patterns from the 12 blocks below + WP core blocks
     │   └── {Callout,Badge,Divider,Card,CardGrid,Accordion,AccordionItem,Tabs,Tab,Code,CodeGroup,ApiEndpoint}Block.php
+    ├── Integrations/
+    │   └── Elementor/                 # M11.8 — soft-dependency content-authoring integration (D-039)
+    │       ├── ElementorSupport.php           # is_active()/document_is_built_with_elementor() — the one detection surface
+    │       ├── ElementorContentResolver.php   # content_html_for(Document): ?string via Frontend::get_builder_content_for_display()
+    │       ├── ElementorWidgetRegistry.php    # holds registered widgets, calls Widgets_Manager::register() on elementor/widgets/register
+    │       └── Widgets/
+    │           ├── AbstractKmdWidget.php      # lazy kmd_docs_pro_container() service resolution (not constructor injection — see D-039), render_via(), expand_shortcodes()
+    │           └── {Callout,Notice,Badge,Divider,Card,CardGrid,Accordion,Tabs,Steps,Timeline,Code,CodeGroup,ApiEndpoint,Table,Button,DownloadCard,FileAttachment,Gallery,ImageComparison,LinkPreview}Widget.php
     ├── Exceptions/
     │   ├── PluginException.php
     │   ├── ContainerException.php
@@ -1940,9 +2061,9 @@ kmd-docs-pro/
     │   ├── RenderingService.php       # M3 — view-model/render/output filter pipeline
     │   ├── ThemeService.php           # M3 — brand color, CSS custom property tokens, FOUC-prevention bootstrap script — M6: +9 Appearance/Branding token overrides, logo/favicon URLs, density/font-scale/typography, default_theme_mode
     │   ├── HeadingProcessor.php       # M3 — single-pass DOMDocument heading-anchor + TOC extraction
-    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly — M9: heading/TOC cache moved from raw Cache to CacheManager pool `toc` — popular()/recently_updated() reused as-is by M8's Related Content Engine
+    │   ├── DocumentViewFactory.php    # M3 — per-document view-model assembly — M9: heading/TOC cache moved from raw Cache to CacheManager pool `toc` — popular()/recently_updated() reused as-is by M8's Related Content Engine — M11.8: ElementorContentResolver checked first, `the_content` fallback unchanged (D-039)
     │   ├── ShortcodeService.php       # M3 — registers 27 shortcode tags (M7: +5) — M6: SettingsService-backed defaults for code language/numbers/wrap, gallery columns/lazy-load, video autoplay-muted; M7: injects all 7 Media services, delegates video-provider detection to VideoService
-    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService — M9: reindex_batch() extracted (one page at a time, self-chaining via the queue), stamps SearchIndexRepository::META_INDEXED_AT
+    │   ├── SearchIndexer.php          # M4 — tokenizer + weighted index writer — M6: reindex_batch_size via SettingsService — M9: reindex_batch() extracted (one page at a time, self-chaining via the queue), stamps SearchIndexRepository::META_INDEXED_AT — M11.8: ElementorContentResolver checked first, do_blocks/do_shortcode fallback unchanged (D-039)
     │   ├── SearchMaintenanceService.php # M9 — new: find_stale()/find_orphaned()/repair()/stats() — the "stale index detection"/"automatic repair" layer
     │   ├── SearchService.php          # M4 — ranked/visibility-filtered reads — M6: result-count/cache-ttl/history/highlighting via SettingsService
     │   ├── DemoContentGenerator.php   # M4 — 10-category, ~130-document realistic demo tree + auto-reindex
@@ -1957,7 +2078,7 @@ kmd-docs-pro/
     │   │   ├── DownloadService.php    # unified download/file view-model (attachment ID or free-text), download_count()/pdf_page_count() hookable seams
     │   │   ├── AssetManager.php       # document-attachment relationships/category/version history (post meta), MIME + real DOMDocument-based SVG validation
     │   │   └── LightboxService.php    # enabled-check + data-kmd-lightbox-* attribute builder
-    │   ├── VersionGroupService.php    # M8 — new: version-group CRUD, clone_version() (topological document duplication), compare() (clone-lineage-matched structural diff)
+    │   ├── VersionGroupService.php    # M8 — new: version-group CRUD, clone_version() (topological document duplication), compare() (clone-lineage-matched structural diff) — M11.8: clone_version() also copies _elementor_data/etc. postmeta via wp_slash() (D-039 — two real bugs found here during live verification)
     │   ├── RedirectService.php        # M8 — new: redirect CRUD, find_for_path()/resolve_target_url() (fresh get_permalink() every hit), record_slug_change()
     │   ├── NavigationBuilder.php      # M8 — new: validated per-version override tree store (one Options key, navigation_overrides)
     │   ├── HeaderBuilder.php          # M11.6 — new: validated flat topbar layout override store (one Options key, header_layout, D-036)

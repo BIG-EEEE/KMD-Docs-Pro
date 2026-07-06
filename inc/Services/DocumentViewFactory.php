@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Services;
 
+use KMD\DocsPro\Integrations\Elementor\ElementorContentResolver;
 use KMD\DocsPro\Models\Document;
 use KMD\DocsPro\Repositories\DocumentRepository;
 use KMD\DocsPro\Services\Caching\CacheKeys;
@@ -39,13 +40,16 @@ final class DocumentViewFactory {
 
 	private CacheManager $cache;
 
+	private ElementorContentResolver $elementor;
+
 	public function __construct(
 		DocumentService $documents,
 		DocumentRepository $repository,
 		HierarchyManager $hierarchy,
 		UrlManager $urls,
 		HeadingProcessor $headings,
-		CacheManager $cache
+		CacheManager $cache,
+		ElementorContentResolver $elementor
 	) {
 		$this->documents  = $documents;
 		$this->repository = $repository;
@@ -53,6 +57,7 @@ final class DocumentViewFactory {
 		$this->urls       = $urls;
 		$this->headings   = $headings;
 		$this->cache      = $cache;
+		$this->elementor  = $elementor;
 	}
 
 	/**
@@ -68,15 +73,23 @@ final class DocumentViewFactory {
 		$processed = $this->cache->remember(
 			CacheKeys::POOL_TOC,
 			CacheKeys::toc( $document->id(), $document->date_modified() ),
-			// `Document::content()` is raw `post_content` — every content
-			// shortcode (M3) and every dynamic Gutenberg block (M5, no
-			// `save()` markup persisted) only produces real markup through
-			// WordPress's own `the_content` filter chain (`do_blocks`,
-			// `wpautop`, `do_shortcode`, et al.), the same pipeline any theme's
-			// `the_content()` call runs. Never discovered until a real
-			// WordPress instance rendered a document, since every prior
-			// milestone's verification was static analysis only.
-			fn (): array => $this->headings->process( (string) apply_filters( 'the_content', $document->content() ) )
+			// A document built with Elementor (M11.8) stores its real content
+			// as `_elementor_data` postmeta, not `post_content` — `$elementor`
+			// resolves that HTML first, falling back to `Document::content()`
+			// unchanged for every other document. `Document::content()` is raw
+			// `post_content` — every content shortcode (M3) and every dynamic
+			// Gutenberg block (M5, no `save()` markup persisted) only produces
+			// real markup through WordPress's own `the_content` filter chain
+			// (`do_blocks`, `wpautop`, `do_shortcode`, et al.), the same
+			// pipeline any theme's `the_content()` call runs. Never discovered
+			// until a real WordPress instance rendered a document, since every
+			// prior milestone's verification was static analysis only.
+			function () use ( $document ): array {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- `the_content` is WordPress core's own filter, invoked (not defined) here; it cannot carry this plugin's `kmd_docs_pro/` prefix.
+				$html = $this->elementor->content_html_for( $document ) ?? (string) apply_filters( 'the_content', $document->content() );
+
+				return $this->headings->process( $html );
+			}
 		);
 
 		$navigation = $this->hierarchy->prev_next( $document->id() );

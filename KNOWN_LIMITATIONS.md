@@ -243,7 +243,14 @@ Honest, living list of constraints and deferred scope. Update as decisions are m
   screens, not the Documents list screen — Quick Edit pre-fill is still a small, separate, unscoped addition.
   Editing via the full screen's "Documentation Details" meta box is unaffected and fully pre-filled.
 - **Version restore/diff is not implemented.** `Services\VersionManager` can snapshot a document's current
-  state and list its snapshots, but restoring one or viewing a diff is the full Version Engine, M7.
+  state and list its snapshots, but restoring one or viewing a diff is the full Version Engine, M7. Its
+  snapshot also does not capture `_elementor_data` for a document built with Elementor (M11.8) — deliberately
+  out of scope, since nothing reads the log back to restore from it either way.
+- **The Elementor Table widget (M11.8) authors rows as one pipe-separated text field each**, not a
+  row-of-cells grid UI — Elementor's Repeater control cannot itself contain another Repeater, so a literal
+  nested structure isn't representable the way Gutenberg's InnerBlocks allows. Per-cell alignment (a
+  cosmetic-only knob on the `[kmd_table_cell]` shortcode/block) isn't exposed on this authoring surface;
+  every cell renders with the default `left` alignment.
 
 ## Planned product limitations (v1)
 - **Search** is a custom lightweight inverted index (implemented M4), not a full search engine like
