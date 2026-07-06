@@ -103,17 +103,24 @@ final class SettingsProvider extends AbstractServiceProvider {
 		$settings = $container->get( SettingsService::class );
 		$options  = $container->get( Options::class );
 
-		if ( ! $options->has( 'settings' ) ) {
-			$options->add( 'settings', $settings->defaults(), true );
-		}
-
 		if ( is_admin() ) {
 			$container->get( ImportExportTool::class )->register_hooks();
 		}
 
+		// Both the fresh-install seed and register_setting()'s `default` call
+		// SettingsService::defaults(), which walks every section's fields()
+		// — each a __('...', 'kmd-docs-pro') call. Deferred to `init` (rather
+		// than run here, at `plugins_loaded` priority 5) so that first
+		// translation-function call never happens before WordPress considers
+		// it safe to, which otherwise trips a `_load_textdomain_just_in_time()`
+		// "too early" notice on every fresh install (WP 6.7+).
 		add_action(
 			'init',
-			static function () use ( $settings ): void {
+			static function () use ( $settings, $options ): void {
+				if ( ! $options->has( 'settings' ) ) {
+					$options->add( 'settings', $settings->defaults(), true );
+				}
+
 				register_setting(
 					'kmd_docs_pro',
 					self::OPTION,

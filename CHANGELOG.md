@@ -83,6 +83,13 @@ previously-undetectable bugs in total, all fixed and re-verified live.
 
 ### Fixed
 
+- **A `_load_textdomain_just_in_time` "translation loading triggered too
+  early" notice appeared on both the frontend and wp-admin** whenever
+  Elementor was active. `ElementorProvider` was reading a Settings value
+  before `init` fired, which indirectly called a translation function too
+  early (WordPress 6.7+ flags this). Fixed by deferring that read into the
+  hook callbacks that actually need it, all of which only ever fire at or
+  after `init`.
 - **Cloning an Elementor-built document's version group produced a blank
   clone.** `VersionGroupService::clone_version()` only ever duplicated
   `post_content`, which Elementor leaves empty (its real content lives in

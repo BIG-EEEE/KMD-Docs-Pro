@@ -1667,6 +1667,29 @@
     classes PHPStan can already resolve, it cannot declare a wholly new
     class from nothing (confirmed by a failing minimal repro before landing
     on the right config key).
+    **Bug found #3 (reported by the user after this milestone shipped: a
+    `_load_textdomain_just_in_time` "too early" notice on both frontend and
+    admin).** Traced with a temporary `doing_it_wrong_run` backtrace hook
+    (mu-plugin) rather than guessed at: `ElementorProvider::boot()` read
+    `SettingsService::get( 'elementor_enabled', ... )` directly in its own
+    body — which runs at `plugins_loaded` priority 5, before `init` —
+    and `SettingsService::get()`'s first call triggers `defaults()`, which
+    walks every Settings section's `fields()`, several of which call
+    `__( ..., 'kmd-docs-pro' )` for labels/descriptions (`GeneralSection`
+    was the one the backtrace actually caught). WordPress 6.7+ flags any
+    translation-function call for a domain before `init` as "too early".
+    Fixed by moving the `elementor_enabled` check out of `boot()`'s own
+    body and into each of the three hook callbacks it registers instead
+    (`self::is_enabled()`), all of which already only fire at/after `init`
+    in real usage — the same "never read a setting outside a hook
+    callback" discipline every other provider's `SettingsService` read
+    already follows (confirmed by auditing all of them; `ElementorProvider`
+    was the one exception). `SettingsProvider::boot()`'s own eager
+    `$settings->defaults()` fresh-install seed (same underlying hazard, not
+    yet observed live but reachable on a truly fresh install with no
+    `kmd_docs_pro_settings` option row yet) was hardened the same way while
+    investigating, moved inside its existing `add_action( 'init', ... )`
+    closure rather than running at `boot()` time.
 
 ## Public extension points (stable contract)
 

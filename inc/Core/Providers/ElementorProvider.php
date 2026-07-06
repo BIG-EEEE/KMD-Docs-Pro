@@ -41,14 +41,17 @@ use KMD\DocsPro\Services\SettingsService;
 
 /**
  * The Elementor content-authoring-layer integration (ROADMAP.md M11.8): a
- * soft dependency — every method returns immediately when Elementor isn't
- * active (or the `elementor_enabled` setting is off), so this provider
- * registers zero hooks and resolves zero widgets/services beyond the one
- * dependency-free {@see ElementorSupport} checker (always bound, cheaply,
- * so anything can ask "is Elementor here") on every install that doesn't
- * have Elementor. See AI_MEMORY.md's M11.8 decision for the full
- * architecture: Elementor is content-only (the article body), never the
- * surrounding reader shell.
+ * soft dependency — both `register()` and `boot()` return immediately
+ * when Elementor isn't active, so this provider registers zero hooks and
+ * resolves zero widgets/services beyond the one dependency-free
+ * {@see ElementorSupport} checker (always bound, cheaply, so anything can
+ * ask "is Elementor here") on every install that doesn't have Elementor.
+ * The `elementor_enabled` setting escape hatch is checked separately,
+ * lazily, inside each hook callback `boot()` registers (see
+ * {@see self::is_enabled()}'s docblock for why it can't be checked eagerly
+ * here). See AI_MEMORY.md's M11.8 decision for the full architecture:
+ * Elementor is content-only (the article body), never the surrounding
+ * reader shell.
  *
  * Every widget resolves `Services\RenderingService`/`Support\Sanitizer`
  * (and, for a few, `Services\Media\*`) lazily, at render time, long after
@@ -130,21 +133,38 @@ final class ElementorProvider extends AbstractServiceProvider {
 	 * {@inheritDoc}
 	 */
 	public function boot( Container $container ): void {
-		$support = $container->get( ElementorSupport::class );
-
-		if ( ! $support->is_active() ) {
+		if ( ! $container->get( ElementorSupport::class )->is_active() ) {
 			return;
 		}
 
-		if ( ! (bool) $container->get( SettingsService::class )->get( 'elementor_enabled', true ) ) {
-			return;
-		}
-
-		add_action( 'init', static fn () => add_post_type_support( Schema::POST_TYPE, 'elementor' ), 20 );
+		// The `elementor_enabled` check itself is deferred into each callback
+		// below (never read here, at `plugins_loaded` priority 5) rather than
+		// gating the whole method up front: `SettingsService::get()` walks
+		// every section's `fields()` on first read, including translatable
+		// strings, and calling any translation function before `init` trips
+		// WordPress's `_load_textdomain_just_in_time()` "too early" notice
+		// (confirmed live — this exact call was the trigger). Every hook this
+		// method registers already only fires at/after `init` in real usage,
+		// so checking lazily inside each callback costs nothing and avoids
+		// the early read entirely on requests where Elementor never actually
+		// renders anything.
+		add_action(
+			'init',
+			static function () use ( $container ): void {
+				if ( self::is_enabled( $container ) ) {
+					add_post_type_support( Schema::POST_TYPE, 'elementor' );
+				}
+			},
+			20
+		);
 
 		add_action(
 			'elementor/elements/categories_registered',
-			static function ( Elements_Manager $manager ): void {
+			static function ( Elements_Manager $manager ) use ( $container ): void {
+				if ( ! self::is_enabled( $container ) ) {
+					return;
+				}
+
 				$manager->add_category(
 					'kmd-docs',
 					array(
@@ -158,8 +178,21 @@ final class ElementorProvider extends AbstractServiceProvider {
 		add_action(
 			'elementor/widgets/register',
 			static function ( Widgets_Manager $manager ) use ( $container ): void {
+				if ( ! self::is_enabled( $container ) ) {
+					return;
+				}
+
 				$container->get( ElementorWidgetRegistry::class )->register_all( $manager );
 			}
 		);
+	}
+
+	/**
+	 * Whether the admin has left the Advanced settings' "Enable Elementor
+	 * editing" toggle on — the escape hatch that disables this integration
+	 * without deactivating the Elementor plugin itself.
+	 */
+	private static function is_enabled( Container $container ): bool {
+		return (bool) $container->get( SettingsService::class )->get( 'elementor_enabled', true );
 	}
 }
