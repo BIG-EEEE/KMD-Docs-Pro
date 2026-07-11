@@ -41,6 +41,12 @@ final class SearchSection extends AbstractSettingsSection {
 	 */
 	public function fields(): array {
 		return array(
+			'search_enabled'         => array(
+				'type'        => 'bool',
+				'label'       => __( 'Enable search', 'kmd-docs-pro' ),
+				'description' => __( 'Turns off the search modal and its REST routes entirely. The index keeps building in the background, so re-enabling search later needs no rebuild.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
 			'search_debounce_ms'     => array(
 				'type'        => 'int',
 				'label'       => __( 'Search debounce (ms)', 'kmd-docs-pro' ),

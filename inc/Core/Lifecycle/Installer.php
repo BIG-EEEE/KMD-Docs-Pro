@@ -21,6 +21,11 @@ use KMD\DocsPro\Services\Options;
  * and records the install timestamp. Everything here is idempotent so it is
  * safe to run on every activation (WordPress fires the activation hook each
  * time a plugin is activated, including re-activation after an update).
+ *
+ * `should_redirect_to_welcome` is set once, guarded by the same
+ * `installed_at` first-activation check — {@see \KMD\DocsPro\Admin\Onboarding\FirstRunRedirector}
+ * consumes and clears it on the very next admin request, so a re-activation
+ * (or a network-wide activation looping every site) never re-triggers it.
  */
 final class Installer {
 
@@ -60,6 +65,7 @@ final class Installer {
 
 		if ( ! $this->options->has( 'installed_at' ) ) {
 			$this->options->set( 'installed_at', gmdate( 'c' ), false );
+			$this->options->set( 'should_redirect_to_welcome', true, false );
 		}
 
 		$this->options->set( 'version', KMD_DOCS_PRO_VERSION, false );

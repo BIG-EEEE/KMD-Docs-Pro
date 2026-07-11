@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Services;
 
-use KMD\DocsPro\Models\DocCategory;
 use WP_Error;
 
 /**
@@ -55,7 +54,7 @@ final class DemoContentGenerator {
 		$documents_created  = 0;
 
 		foreach ( $this->structure() as $definition ) {
-			$category = $this->find_or_create_category( (string) $definition['category'], (string) $definition['description'] );
+			$category = $this->categories->find_or_create( (string) $definition['category'], (string) $definition['description'] );
 
 			if ( null === $category ) {
 				continue;
@@ -73,27 +72,6 @@ final class DemoContentGenerator {
 			'duration'     => round( microtime( true ) - $started, 3 ),
 			'indexed_rows' => $reindex['rows'],
 		);
-	}
-
-	/**
-	 * Reuse an existing category with this name (running the generator twice
-	 * should extend the tree, not fail on a duplicate-term error) or create it.
-	 */
-	private function find_or_create_category( string $name, string $description ): ?DocCategory {
-		foreach ( $this->categories->list() as $existing ) {
-			if ( 0 === strcasecmp( $existing->name(), $name ) ) {
-				return $existing;
-			}
-		}
-
-		$result = $this->categories->create(
-			array(
-				'name'        => $name,
-				'description' => $description,
-			)
-		);
-
-		return $result instanceof WP_Error ? null : $result;
 	}
 
 	/**

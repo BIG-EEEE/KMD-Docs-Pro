@@ -17,7 +17,8 @@
  * @var string                                                                       $debug_comment    Render-timing HTML comment when debug mode is on, or ''.
  * @var string                                                                       $topbar_html      Rendered top bar.
  * @var string                                                                       $sidebar_html     Rendered sidebar.
- * @var string                                                                       $search_modal_html Rendered search modal.
+ * @var string                                                                       $search_modal_html Rendered search modal, or '' when search is disabled.
+ * @var bool                                                                        $show_back_to_top  Whether to render the "Back to top" button.
  * @var bool                                                                         $continue_reading_enabled Whether to render the "Continue reading" prompt slot.
  *
  * @package KMD\DocsPro
@@ -155,9 +156,11 @@ use KMD\DocsPro\Support\IconHelper;
 <?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered via RenderingService from partials/search-modal.php; already fully escaped there. ?>
 <?php echo $search_modal_html; ?>
 
-<button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
-	<?php echo Icon::render( 'arrow-up', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
-</button>
+<?php if ( $show_back_to_top ) : ?>
+	<button type="button" class="kmd-back-to-top" data-kmd-component="back-to-top" aria-label="<?php esc_attr_e( 'Back to top', 'kmd-docs-pro' ); ?>" hidden>
+		<?php echo Icon::render( 'arrow-up', array( 'size' => 18 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
+	</button>
+<?php endif; ?>
 
 <?php wp_footer(); ?>
 <?php if ( '' !== $debug_comment ) : ?>

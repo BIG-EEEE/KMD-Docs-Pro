@@ -98,9 +98,14 @@ final class Schema {
 	/**
 	 * `register_post_type( self::POST_TYPE, ... )` arguments.
 	 *
+	 * @param string $slug The configurable documentation URL slug (M12
+	 *                      General setting `documentation_slug`, default
+	 *                      `docs`) — callers resolve the stored value and
+	 *                      pass it in; this class stays pure data/no side
+	 *                      effects (AI_MEMORY.md "Schema is pure data").
 	 * @return array<string, mixed>
 	 */
-	public static function post_type_args(): array {
+	public static function post_type_args( string $slug = 'docs' ): array {
 		return array(
 			'labels'              => array(
 				'name'          => __( 'Documentation', 'kmd-docs-pro' ),
@@ -119,9 +124,9 @@ final class Schema {
 			'rest_base'           => 'kmd-docs',
 			'menu_icon'           => 'dashicons-media-document',
 			'supports'            => array( 'title', 'editor', 'excerpt', 'thumbnail', 'page-attributes', 'custom-fields', 'author' ),
-			'has_archive'         => 'docs',
+			'has_archive'         => $slug,
 			'rewrite'             => array(
-				'slug'       => 'docs/%kmd_doc%',
+				'slug'       => $slug . '/%kmd_doc%',
 				'with_front' => false,
 			),
 			'capability_type'     => array( 'kmd_doc', 'kmd_docs' ),
@@ -134,9 +139,11 @@ final class Schema {
 	/**
 	 * `register_taxonomy( self::CATEGORY_TAXONOMY, ... )` arguments.
 	 *
+	 * @param string $slug The configurable documentation URL slug — see
+	 *                      {@see self::post_type_args()}.
 	 * @return array<string, mixed>
 	 */
-	public static function category_taxonomy_args(): array {
+	public static function category_taxonomy_args( string $slug = 'docs' ): array {
 		return array(
 			'labels'            => array(
 				'name'          => __( 'Documentation Categories', 'kmd-docs-pro' ),
@@ -150,7 +157,7 @@ final class Schema {
 			'show_in_rest'      => true,
 			'rest_base'         => 'kmd-doc-categories',
 			'query_var'         => true,
-			'rewrite'           => array( 'slug' => 'docs/category' ),
+			'rewrite'           => array( 'slug' => $slug . '/category' ),
 			'capabilities'      => self::taxonomy_capabilities(),
 		);
 	}
@@ -158,9 +165,11 @@ final class Schema {
 	/**
 	 * `register_taxonomy( self::TAG_TAXONOMY, ... )` arguments.
 	 *
+	 * @param string $slug The configurable documentation URL slug — see
+	 *                      {@see self::post_type_args()}.
 	 * @return array<string, mixed>
 	 */
-	public static function tag_taxonomy_args(): array {
+	public static function tag_taxonomy_args( string $slug = 'docs' ): array {
 		return array(
 			'labels'            => array(
 				'name'          => __( 'Documentation Tags', 'kmd-docs-pro' ),
@@ -174,7 +183,7 @@ final class Schema {
 			'show_in_rest'      => true,
 			'rest_base'         => 'kmd-doc-tags',
 			'query_var'         => true,
-			'rewrite'           => array( 'slug' => 'docs/tag' ),
+			'rewrite'           => array( 'slug' => $slug . '/tag' ),
 			'capabilities'      => self::taxonomy_capabilities(),
 		);
 	}

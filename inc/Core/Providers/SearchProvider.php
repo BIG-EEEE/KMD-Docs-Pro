@@ -21,6 +21,7 @@ use KMD\DocsPro\Services\Queue\QueueService;
 use KMD\DocsPro\Services\SearchIndexer;
 use KMD\DocsPro\Services\SearchMaintenanceService;
 use KMD\DocsPro\Services\SearchService;
+use KMD\DocsPro\Services\SettingsService;
 use WP_Post;
 
 /**
@@ -61,6 +62,13 @@ final class SearchProvider extends AbstractServiceProvider {
 		add_action(
 			'kmd_docs_pro/rest/register_routes',
 			static function () use ( $container ): void {
+				// Indexing (wire_indexing(), above) keeps running regardless
+				// of this setting, so re-enabling search later needs no
+				// index rebuild — only the public routes are gated.
+				if ( ! (bool) $container->get( SettingsService::class )->get( 'search_enabled', true ) ) {
+					return;
+				}
+
 				$container->get( SearchController::class )->register_routes();
 			}
 		);

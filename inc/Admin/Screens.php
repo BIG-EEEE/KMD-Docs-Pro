@@ -36,6 +36,10 @@ final class Screens {
 
 	public const LINK_AUDIT = 'kmd-docs-pro-link-audit';
 
+	public const WELCOME = 'kmd-docs-pro-welcome';
+
+	public const SETUP_WIZARD = 'kmd-docs-pro-setup-wizard';
+
 	/**
 	 * Build an admin URL for one of this plugin's top-level pages.
 	 *

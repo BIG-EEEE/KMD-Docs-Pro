@@ -188,6 +188,7 @@ final class SettingsService {
 			'textarea' => $this->sanitizer->textarea( $raw ),
 			'css'     => $this->sanitizer->css( $raw ),
 			'select'  => $this->sanitize_select( $key, $raw ),
+			'slug'    => $this->sanitizer->key( $raw ),
 			default   => $this->sanitizer->text( $raw ),
 		};
 	}

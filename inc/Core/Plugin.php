@@ -27,6 +27,7 @@ use KMD\DocsPro\Core\Providers\LoggingProvider;
 use KMD\DocsPro\Core\Providers\MaintenanceProvider;
 use KMD\DocsPro\Core\Providers\MediaProvider;
 use KMD\DocsPro\Core\Providers\NavigationProvider;
+use KMD\DocsPro\Core\Providers\OnboardingProvider;
 use KMD\DocsPro\Core\Providers\QueueProvider;
 use KMD\DocsPro\Core\Providers\RenderingProvider;
 use KMD\DocsPro\Core\Providers\RestProvider;
@@ -80,8 +81,14 @@ final class Plugin {
 	 * (M11.8) likewise has no ordering constraint — it's a soft dependency
 	 * that no-ops entirely unless Elementor is active, and every widget it
 	 * registers resolves `Services\RenderingService`/`Support\Sanitizer`
-	 * lazily, same reasoning as BlocksProvider; then the remaining
-	 * core/feature/context providers.
+	 * lazily, same reasoning as BlocksProvider; OnboardingProvider (M12)
+	 * sits right before AdminProvider since `Admin\AdminMenu`
+	 * (constructed by AdminProvider) depends on the Welcome/Setup-Wizard
+	 * page classes this provider binds — though, as with every provider
+	 * here, this is purely a documentation aid: every provider's register()
+	 * phase completes before any provider's boot() phase begins, so the
+	 * container can already resolve those classes regardless of array
+	 * order; then the remaining core/feature/context providers.
 	 *
 	 * @var list<class-string<ServiceProvider>>
 	 */
@@ -102,6 +109,7 @@ final class Plugin {
 		MaintenanceProvider::class,
 		AssetProvider::class,
 		FrontendProvider::class,
+		OnboardingProvider::class,
 		AdminProvider::class,
 		RestProvider::class,
 		HealthProvider::class,

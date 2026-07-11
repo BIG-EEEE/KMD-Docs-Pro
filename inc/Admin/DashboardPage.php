@@ -18,6 +18,7 @@ use KMD\DocsPro\Services\Analytics;
 use KMD\DocsPro\Services\DocumentService;
 use KMD\DocsPro\Services\Health;
 use KMD\DocsPro\Services\SearchService;
+use KMD\DocsPro\Support\ChangelogReader;
 
 /**
  * "KMD Docs Pro" top-level Dashboard (ROADMAP.md M6): welcome panel, quick
@@ -42,6 +43,8 @@ final class DashboardPage extends AbstractAdminPage {
 
 	private Environment $environment;
 
+	private ChangelogReader $changelog;
+
 	public function __construct(
 		DocumentService $documents,
 		CategoryRepository $categories,
@@ -49,7 +52,8 @@ final class DashboardPage extends AbstractAdminPage {
 		SearchService $search,
 		Health $health,
 		Analytics $analytics,
-		Environment $environment
+		Environment $environment,
+		ChangelogReader $changelog
 	) {
 		$this->documents   = $documents;
 		$this->categories  = $categories;
@@ -58,6 +62,7 @@ final class DashboardPage extends AbstractAdminPage {
 		$this->health      = $health;
 		$this->analytics   = $analytics;
 		$this->environment = $environment;
+		$this->changelog   = $changelog;
 	}
 
 	/**
@@ -80,6 +85,7 @@ final class DashboardPage extends AbstractAdminPage {
 		$this->render_version_overview();
 		$this->render_health_status();
 		$this->render_system_info();
+		$this->render_useful_resources();
 		echo '</div>';
 	}
 
@@ -105,6 +111,9 @@ final class DashboardPage extends AbstractAdminPage {
 	}
 
 	private function render_quick_actions(): void {
+		$archive_link = get_post_type_archive_link( Schema::POST_TYPE );
+		$archive_url  = is_string( $archive_link ) && '' !== $archive_link ? $archive_link : home_url( '/' );
+
 		$actions = array(
 			array(
 				'label' => __( 'New Document', 'kmd-docs-pro' ),
@@ -130,6 +139,16 @@ final class DashboardPage extends AbstractAdminPage {
 				'label' => __( 'System Health', 'kmd-docs-pro' ),
 				'icon'  => 'activity',
 				'url'   => Screens::url( Screens::HEALTH ),
+			),
+			array(
+				'label' => __( 'Import Starter Content', 'kmd-docs-pro' ),
+				'icon'  => 'download',
+				'url'   => Screens::url( Screens::SETUP_WIZARD, array( 'step' => 'import' ) ),
+			),
+			array(
+				'label' => __( 'View Frontend', 'kmd-docs-pro' ),
+				'icon'  => 'external-link',
+				'url'   => $archive_url,
 			),
 		);
 		?>
@@ -313,6 +332,46 @@ final class DashboardPage extends AbstractAdminPage {
 				<li><span><?php esc_html_e( 'Environment', 'kmd-docs-pro' ); ?></span><span class="kmd-mini-list__count"><?php echo esc_html( ucfirst( $this->environment->name() ) ); ?></span></li>
 				<li><span><?php esc_html_e( 'Debug mode', 'kmd-docs-pro' ); ?></span><span class="kmd-mini-list__count"><?php echo esc_html( $this->environment->is_debug() ? __( 'On', 'kmd-docs-pro' ) : __( 'Off', 'kmd-docs-pro' ) ); ?></span></li>
 			</ul>
+		</section>
+		<?php
+	}
+
+	/**
+	 * Documentation links, the real "What's New" changelog excerpt, and two
+	 * honest empty-state placeholders (Community, Roadmap) for content this
+	 * plugin genuinely doesn't have yet (M12) — the same "real data or a
+	 * clearly-labeled placeholder, never fake data" rule the Search/Analytics
+	 * widgets above already follow.
+	 */
+	private function render_useful_resources(): void {
+		$entry        = $this->changelog->latest();
+		$archive_link = get_post_type_archive_link( Schema::POST_TYPE );
+		$archive_url  = is_string( $archive_link ) && '' !== $archive_link ? $archive_link : home_url( '/' );
+		?>
+		<section class="kmd-card kmd-card--stat">
+			<h3><?php echo $this->icon( 'external-link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- self::icon() escapes its own attribute. ?> <?php esc_html_e( 'Useful Resources', 'kmd-docs-pro' ); ?></h3>
+			<ul class="kmd-mini-list">
+				<li><a href="<?php echo esc_url( $archive_url ); ?>"><?php esc_html_e( 'View your documentation site', 'kmd-docs-pro' ); ?></a></li>
+				<li><a href="https://kwesimooredigital.com/kmd-docs-pro" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'KMD Docs Pro homepage', 'kmd-docs-pro' ); ?></a></li>
+			</ul>
+			<h4><?php esc_html_e( 'Latest Version', 'kmd-docs-pro' ); ?></h4>
+			<p>
+				<?php
+				printf(
+					/* translators: %s: plugin version. */
+					esc_html__( 'You are running version %s.', 'kmd-docs-pro' ),
+					esc_html( KMD_DOCS_PRO_VERSION )
+				);
+				?>
+			</p>
+			<?php if ( null !== $entry ) : ?>
+				<h4><?php esc_html_e( 'Release Notes', 'kmd-docs-pro' ); ?></h4>
+				<p><strong><?php echo esc_html( $entry['heading'] ); ?></strong><br /><?php echo esc_html( $entry['excerpt'] ); ?></p>
+			<?php endif; ?>
+			<h4><?php esc_html_e( 'Community', 'kmd-docs-pro' ); ?></h4>
+			<p class="kmd-empty-state kmd-empty-state--inline"><?php esc_html_e( 'A community space is not set up yet.', 'kmd-docs-pro' ); ?></p>
+			<h4><?php esc_html_e( 'Roadmap', 'kmd-docs-pro' ); ?></h4>
+			<p class="kmd-empty-state kmd-empty-state--inline"><?php esc_html_e( 'A public roadmap is not published yet.', 'kmd-docs-pro' ); ?></p>
 		</section>
 		<?php
 	}

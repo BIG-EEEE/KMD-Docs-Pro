@@ -186,6 +186,15 @@ final class AdminProvider extends AbstractServiceProvider {
 			'removeItem'        => __( 'Remove "%s"', 'kmd-docs-pro' ),
 			'selectAnImage'     => __( 'Select an image', 'kmd-docs-pro' ),
 			'useThisImage'      => __( 'Use this image', 'kmd-docs-pro' ),
+			'startImport'       => __( 'Import Starter Content', 'kmd-docs-pro' ),
+			'importStarting'    => __( 'Starting…', 'kmd-docs-pro' ),
+			'importComplete'    => __( 'Import Complete', 'kmd-docs-pro' ),
+			'importFailed'      => __( 'Import failed. Nothing was changed — you can try again.', 'kmd-docs-pro' ),
+			'retryImport'       => __( 'Retry Import', 'kmd-docs-pro' ),
+			'documentsImported' => __( 'documents imported', 'kmd-docs-pro' ),
+			'categoriesCreated' => __( 'categories created', 'kmd-docs-pro' ),
+			'navigationItems'   => __( 'navigation items', 'kmd-docs-pro' ),
+			'stepSaveFailed'    => __( 'Something went wrong saving that step. Please try again.', 'kmd-docs-pro' ),
 		);
 	}
 }

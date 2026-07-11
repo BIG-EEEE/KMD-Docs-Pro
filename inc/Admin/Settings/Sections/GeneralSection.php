@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace KMD\DocsPro\Admin\Settings\Sections;
 
+use KMD\DocsPro\Admin\Screens;
 use KMD\DocsPro\Admin\Settings\AbstractSettingsSection;
 
 /**
@@ -48,6 +49,12 @@ final class GeneralSection extends AbstractSettingsSection {
 				'label'       => __( 'Documentation title', 'kmd-docs-pro' ),
 				'description' => __( 'Shown in the sidebar header and browser tab of the reader — e.g. "Developer Docs", "Knowledge Base", "Help Center", "API Docs".', 'kmd-docs-pro' ),
 				'default'     => __( 'Documentation', 'kmd-docs-pro' ),
+			),
+			'documentation_slug'       => array(
+				'type'        => 'slug',
+				'label'       => __( 'Documentation URL slug', 'kmd-docs-pro' ),
+				'description' => __( 'The URL path segment documentation lives under, e.g. "docs" for example.com/docs/getting-started. Changing this updates every documentation URL on the site — existing links elsewhere will need updating.', 'kmd-docs-pro' ),
+				'default'     => 'docs',
 			),
 			'documents_per_page'       => array(
 				'type'        => 'int',
@@ -93,6 +100,17 @@ final class GeneralSection extends AbstractSettingsSection {
 				'description' => __( 'Where the sidebar footer support link points — a mailto: address, a help-desk URL, anything. Leave blank to hide the link entirely.', 'kmd-docs-pro' ),
 				'default'     => '',
 			),
+		);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public function custom_html(): string {
+		return sprintf(
+			'<p class="kmd-settings-links"><a class="kmd-btn kmd-btn--ghost" href="%1$s">%2$s</a></p>',
+			esc_url( Screens::url( Screens::SETUP_WIZARD ) ),
+			esc_html__( 'Run Setup Wizard Again', 'kmd-docs-pro' )
 		);
 	}
 }

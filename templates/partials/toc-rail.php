@@ -10,6 +10,7 @@
  * @var \KMD\DocsPro\Models\Document                        $document             Current document.
  * @var string                                              $toc_behavior         `scrollspy` or `static` (Navigation setting).
  * @var bool                                                $show_feedback_widget Whether to render the "Was this helpful?" widget.
+ * @var bool                                                $show_reading_time    Whether to render the estimated reading time.
  *
  * @package KMD\DocsPro
  */
@@ -47,7 +48,7 @@ $kmd_difficulty_label = array(
 	<?php endif; ?>
 
 	<div class="kmd-doc-meta" data-kmd-component="doc-meta">
-		<?php if ( $document->reading_time() > 0 ) : ?>
+		<?php if ( $show_reading_time && $document->reading_time() > 0 ) : ?>
 			<p class="kmd-doc-meta__row">
 				<?php echo Icon::render( 'clock', array( 'size' => 14 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() escapes its own attributes; the SVG path data is static. ?>
 				<?php

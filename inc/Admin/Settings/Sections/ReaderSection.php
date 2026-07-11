@@ -68,6 +68,17 @@ final class ReaderSection extends AbstractSettingsSection {
 				'label'   => __( 'Show the "Was this helpful?" widget', 'kmd-docs-pro' ),
 				'default' => true,
 			),
+			'show_reading_time'    => array(
+				'type'        => 'bool',
+				'label'       => __( 'Show estimated reading time', 'kmd-docs-pro' ),
+				'description' => __( 'Whether the "N min read" estimate renders in the table of contents rail.', 'kmd-docs-pro' ),
+				'default'     => true,
+			),
+			'show_back_to_top'     => array(
+				'type'    => 'bool',
+				'label'   => __( 'Show the "Back to top" button', 'kmd-docs-pro' ),
+				'default' => true,
+			),
 		);
 	}
 }

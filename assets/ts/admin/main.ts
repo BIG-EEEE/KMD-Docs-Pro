@@ -11,6 +11,7 @@ import { initHeaderBuilder } from './header-builder';
 import { initMediaPickers } from './media-picker';
 import { initNavigationBuilder } from './navigation-builder';
 import { initSettingsTabs } from './settings-tabs';
+import { initWizardStepper } from './wizard-stepper';
 
 document.addEventListener( 'DOMContentLoaded', () => {
 	initSettingsTabs();
@@ -18,4 +19,5 @@ document.addEventListener( 'DOMContentLoaded', () => {
 	initColorFields();
 	initNavigationBuilder();
 	initHeaderBuilder();
+	initWizardStepper();
 } );

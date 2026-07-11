@@ -219,6 +219,54 @@ final class HealthProvider extends AbstractServiceProvider {
 			}
 		);
 
+		$health->add_check(
+			'mysql_version',
+			static function () use ( $container ): array {
+				$wpdb    = $container->get( wpdb::class );
+				$version = $wpdb->db_version();
+
+				return array(
+					'status'      => version_compare( $version, '5.6', '>=' ) ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'MySQL version',
+					'description' => version_compare( $version, '5.6', '>=' )
+						? sprintf( 'Running MySQL/MariaDB %s.', $version )
+						: sprintf( 'Running MySQL/MariaDB %s; 5.6 or higher is recommended.', $version ),
+				);
+			}
+		);
+
+		$health->add_check(
+			'max_upload_size',
+			static function (): array {
+				$bytes = wp_max_upload_size();
+				$mb    = $bytes / ( 1024 * 1024 );
+
+				return array(
+					'status'      => $mb >= 8 ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'Maximum upload size',
+					'description' => $mb >= 8
+						? sprintf( '%s is available for uploads.', size_format( $bytes ) )
+						: sprintf( 'Only %s is available for uploads; 8 MB or higher is recommended for logos, favicons, and documentation media.', size_format( $bytes ) ),
+				);
+			}
+		);
+
+		$health->add_check(
+			'php_extensions',
+			static function (): array {
+				$recommended = array( 'mbstring', 'json', 'dom', 'curl', 'gd' );
+				$missing     = array_values( array_filter( $recommended, static fn ( string $extension ): bool => ! extension_loaded( $extension ) ) );
+
+				return array(
+					'status'      => array() === $missing ? Health::GOOD : Health::RECOMMENDED,
+					'label'       => 'PHP extensions',
+					'description' => array() === $missing
+						? sprintf( 'All recommended PHP extensions are loaded (%s).', implode( ', ', $recommended ) )
+						: 'Missing recommended PHP extension(s): ' . implode( ', ', $missing ) . '.',
+				);
+			}
+		);
+
 		add_filter(
 			'debug_information',
 			static function ( array $info ) use ( $health ): array {

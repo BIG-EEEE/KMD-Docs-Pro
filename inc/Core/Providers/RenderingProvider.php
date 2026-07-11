@@ -153,6 +153,7 @@ final class RenderingProvider extends AbstractServiceProvider {
 						'document'             => $doc,
 						'toc_behavior'         => $settings->get( 'toc_behavior', 'scrollspy' ),
 						'show_feedback_widget' => (bool) $settings->get( 'show_feedback_widget', true ),
+						'show_reading_time'    => (bool) $settings->get( 'show_reading_time', true ),
 					)
 				) : '',
 				'related_html'             => $show_related ? $renderer->render_partial(
@@ -294,7 +295,13 @@ final class RenderingProvider extends AbstractServiceProvider {
 			);
 		}
 
-		$header_items     = $header->items();
+		$search_enabled = (bool) $settings->get( 'search_enabled', true );
+		$header_items   = $header->items();
+
+		if ( ! $search_enabled ) {
+			$header_items = array_values( array_filter( $header_items, static fn ( array $item ): bool => 'search' !== ( $item['type'] ?? '' ) ) );
+		}
+
 		$github_url       = (string) $settings->get( 'github_url', '' );
 		$profile_url      = (string) $settings->get( 'profile_url', '' );
 		$version_selector = (bool) $settings->get( 'version_selector_enabled', true );
@@ -355,13 +362,14 @@ final class RenderingProvider extends AbstractServiceProvider {
 					'profile_url'              => $profile_url,
 				)
 			),
-			'search_modal_html'      => $renderer->render_partial(
+			'search_modal_html'      => $search_enabled ? $renderer->render_partial(
 				'search-modal',
 				array(
 					'debounce_ms'     => (int) $settings->get( 'search_debounce_ms', 250 ),
 					'history_enabled' => (bool) $settings->get( 'search_history_enabled', true ),
 				)
-			),
+			) : '',
+			'show_back_to_top'       => (bool) $settings->get( 'show_back_to_top', true ),
 		);
 	}
 

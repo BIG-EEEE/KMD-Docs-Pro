@@ -156,8 +156,15 @@ final class HealthPage extends AbstractAdminPage implements Bootable {
 					$status_icon  = Health::GOOD === $result['status'] ? 'check-circle' : ( Health::CRITICAL === $result['status'] ? 'alert-octagon' : 'alert-triangle' );
 					?>
 					<div class="kmd-health-status kmd-health-status--<?php echo esc_attr( $status_class ); ?>">
-						<?php // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() builds its own escaped attributes; $status_icon is one of three fixed literals above, not user input. ?>
-						<?php echo Icon::render( $status_icon, array( 'class' => 'kmd-health-status__icon', 'size' => 28 ) ); ?>
+						<?php
+						echo Icon::render( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() builds its own escaped attributes; $status_icon is one of three fixed literals above, not user input.
+							$status_icon,
+							array(
+								'class' => 'kmd-health-status__icon',
+								'size'  => 28,
+							)
+						);
+						?>
 						<div class="kmd-health-status__body">
 							<div class="kmd-health-status__row">
 								<p class="kmd-health-status__label"><?php echo esc_html( $result['label'] ); ?></p>

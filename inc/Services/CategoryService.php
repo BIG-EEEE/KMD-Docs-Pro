@@ -106,6 +106,30 @@ final class CategoryService {
 	}
 
 	/**
+	 * Find an existing category by a case-insensitive name match, or create
+	 * it. Shared by any content generator that seeds categories by name
+	 * rather than by id (M4's demo content, M12's starter documentation
+	 * import) — re-running either one reuses the same category instead of
+	 * creating a duplicate.
+	 */
+	public function find_or_create( string $name, string $description = '' ): ?DocCategory {
+		foreach ( $this->list() as $existing ) {
+			if ( 0 === strcasecmp( $existing->name(), $name ) ) {
+				return $existing;
+			}
+		}
+
+		$result = $this->create(
+			array(
+				'name'        => $name,
+				'description' => $description,
+			)
+		);
+
+		return $result instanceof WP_Error ? null : $result;
+	}
+
+	/**
 	 * Update a category from raw, un-sanitized (partial) input.
 	 *
 	 * @param array<string, mixed> $input Raw input.
