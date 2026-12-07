@@ -1,61 +1,82 @@
 # KMD Docs Pro
 
-> A premium, self-hosted **documentation platform for WordPress** — the polish of dedicated docs tools,
-> owned entirely by you. Original code, inspired by the best, copied from none.
+A self-hosted **documentation platform for WordPress**. Write structured, versioned docs inside your own
+WordPress site and publish them in a fast, searchable, themeable reader. No external service required.
 
-**Status:** `0.1.0` — project environment initialized. Plugin runtime not yet built (by design).
+**Status:** `0.12.2`, pre-1.0 and in active development. Verified in the browser on a running WordPress
+install (SQLite); see [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md) for what hasn't been exercised yet.
 
-## What it will do
-- Author structured, hierarchical documentation inside WordPress (`kmd_doc` post type).
-- A fast, accessible, themeable reader (light/dark) with sidebar nav, breadcrumb, on-page TOC, prev/next.
-- Instant search across all docs.
-- Rich content blocks: callouts, code groups (tabs + copy), cards, steps, TOC.
-- Versioned documentation and a version switcher.
-- Full REST API and an extensive hooks system for developers.
+## Features
+
+- **Structured documentation.** A hierarchical `kmd_doc` post type with categories, tags, and per-document
+  metadata (icon, difficulty, reading time, last reviewed, related documents, search keywords).
+- **A fast reader.** Light and dark themes, sidebar navigation with animated groups, breadcrumbs, an on-page
+  table of contents, and previous/next links. Works on mobile with a slide-in navigation drawer.
+- **Instant search** across all documents.
+- **Versioned docs.** Group documents into versions and switch between them in the reader.
+- **Content components.** Callouts, notices, badges, cards, accordions, tabs, steps, timelines, code groups
+  with copy buttons, tables, buttons, galleries and more. Available as shortcodes (`[kmd_*]`) and Gutenberg
+  blocks.
+- **Elementor support (optional).** 20 widgets that render through the same templates as the shortcodes and
+  blocks. Sites without Elementor are unaffected.
+- **Header Builder.** Reorder and toggle the top-bar items and add custom link buttons, with drag and drop or
+  keyboard controls.
+- **First-run onboarding wizard** for setting up a new install.
+- **Developer friendly.** A REST API under `kmd-docs-pro/v1`, documented actions and filters, and
+  theme-overridable templates.
+
+## Requirements
+
+- PHP 8.2 or newer
+- WordPress 6.4 or newer
 
 ## Tech
-PHP 8.2+ · WordPress 6.4+ · PSR-12 + WPCS · Composer + PSR-4 · PSR-11 DI container · Vite · SCSS · TypeScript (strict) · ES Modules. No jQuery.
 
-## Repository layout
-See `PLUGIN_STRUCTURE.md`. Governance/architecture lives in the root `*.md` files; start with `AI_MEMORY.md`.
+PHP 8.2 with a PSR-4 autoloader and a PSR-11 dependency-injection container, following PSR-12 and the
+WordPress coding standards. The front end is TypeScript (strict), SCSS and Vite, with no jQuery.
 
-## Development
+## Getting started
+
 ```bash
 composer install
 npm install
-npm run dev        # asset dev server
-composer test      # PHP tests (once runtime exists)
-npm run build      # compile assets → dist/
+npm run build          # compiles assets to dist/
 ```
 
-## Documentation index
+Copy or symlink the folder into `wp-content/plugins/` and activate **KMD Docs Pro**.
+
+### Development
+
+```bash
+npm run dev            # Vite dev server
+composer lint          # PHP code style (PHPCS, WordPress standards)
+composer analyse       # PHPStan static analysis
+npm run lint:js        # ESLint
+npm run lint:css       # Stylelint
+npm run typecheck      # TypeScript
+```
+
+## Documentation
+
 | Area | File |
 |---|---|
-| Source of truth | `AI_MEMORY.md` |
-| Live status | `PROJECT_STATE.md` |
-| Architecture | `ARCHITECTURE.md` |
-| Roadmap | `ROADMAP.md` |
-| Requirements | `PRODUCT_REQUIREMENTS.md` |
-| Design system | `UI_DESIGN_SYSTEM.md` |
-| Components | `COMPONENT_LIBRARY.md` |
-| Admin guide | `ADMIN_GUIDE.md` |
-| Standards | `CODING_STANDARDS.md` |
-| Security | `SECURITY_GUIDE.md` |
-| Performance | `PERFORMANCE_GUIDE.md` |
-| Accessibility | `ACCESSIBILITY.md` |
-| Database | `DATABASE.md` |
-| Hooks | `HOOKS_REFERENCE.md` |
-| REST API | `REST_API.md` |
-| Structure | `PLUGIN_STRUCTURE.md` |
-| Dependencies | `DEPENDENCIES.md` |
-| Testing | `TESTING_PLAN.md` |
-| Build | `BUILD_PIPELINE.md` |
-| Deploy | `DEPLOYMENT.md` |
-| Packaging | `PACKAGE_CHECKLIST.md` |
-| Versioning | `VERSION_PLAN.md` / `RELEASE_PLAN.md` |
-| Limitations | `KNOWN_LIMITATIONS.md` |
-| Contributing | `CONTRIBUTING.md` |
-| Changelog | `CHANGELOG.md` |
+| Architecture | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Admin guide | [`ADMIN_GUIDE.md`](ADMIN_GUIDE.md) |
+| Hooks (actions and filters) | [`HOOKS_REFERENCE.md`](HOOKS_REFERENCE.md) |
+| REST API | [`REST_API.md`](REST_API.md) |
+| Components | [`COMPONENT_LIBRARY.md`](COMPONENT_LIBRARY.md) |
+| Design system | [`UI_DESIGN_SYSTEM.md`](UI_DESIGN_SYSTEM.md) |
+| Security | [`SECURITY_GUIDE.md`](SECURITY_GUIDE.md) |
+| Performance | [`PERFORMANCE_GUIDE.md`](PERFORMANCE_GUIDE.md) |
+| Accessibility | [`ACCESSIBILITY.md`](ACCESSIBILITY.md) |
+| Database | [`DATABASE.md`](DATABASE.md) |
+| Coding standards | [`CODING_STANDARDS.md`](CODING_STANDARDS.md) |
+| Build and deployment | [`BUILD_PIPELINE.md`](BUILD_PIPELINE.md), [`DEPLOYMENT.md`](DEPLOYMENT.md) |
+| Known limitations | [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md) |
+| Roadmap | [`ROADMAP.md`](ROADMAP.md) |
+| Contributing | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+| Changelog | [`CHANGELOG.md`](CHANGELOG.md) |
 
 ## License
-GPL-2.0-or-later. See `LICENSE.md`.
+
+GPL-2.0-or-later. See [`LICENSE.md`](LICENSE.md).

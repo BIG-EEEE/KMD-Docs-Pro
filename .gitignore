@@ -42,3 +42,9 @@ Thumbs.db
 # Package artifact (built on release)
 kmd-docs-pro.zip
 kmd-docs-pro-dev-*.zip
+
+# Internal AI/agent working notes (kept locally, not published)
+/AI_MEMORY.md
+/CLAUDE.md
+/PROJECT_STATE.md
+/.claude/
