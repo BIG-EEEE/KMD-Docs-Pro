@@ -1,41 +1,50 @@
 # KMD Docs Pro
 
-A self-hosted **documentation platform for WordPress**. Write structured, versioned docs inside your own
-WordPress site and publish them in a fast, searchable, themeable reader. No external service required.
+**Beautiful documentation. Running on your own WordPress. Owned entirely by you.**
+
+KMD Docs Pro turns a WordPress site into a fast, searchable, versioned documentation platform. No external
+service, no per-seat pricing, no one else's servers. Write in the editor you already know, publish to a reader
+people actually enjoy using.
+
+![KMD Docs Pro reader showing an API reference page](docs/screenshots/reader-api.png)
+
+> ### v2.0 is coming
+> A modern design and drastic improvements across the board. This is the foundation it is being built on.
+> Watch the repo to follow along.
 
 **Status:** `0.12.2`, pre-1.0 and in active development. Verified in the browser on a running WordPress
 install (SQLite); see [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md) for what hasn't been exercised yet.
 
-## Features
+## Why you'll want it
 
-- **Structured documentation.** A hierarchical `kmd_doc` post type with categories, tags, and per-document
-  metadata (icon, difficulty, reading time, last reviewed, related documents, search keywords).
-- **A fast reader.** Light and dark themes, sidebar navigation with animated groups, breadcrumbs, an on-page
-  table of contents, and previous/next links. Works on mobile with a slide-in navigation drawer.
-- **Instant search** across all documents.
-- **Versioned docs.** Group documents into versions and switch between them in the reader.
-- **Content components.** Callouts, notices, badges, cards, accordions, tabs, steps, timelines, code groups
-  with copy buttons, tables, buttons, galleries and more. Available as shortcodes (`[kmd_*]`) and Gutenberg
-  blocks.
-- **Elementor support (optional).** 20 widgets that render through the same templates as the shortcodes and
-  blocks. Sites without Elementor are unaffected.
-- **Header Builder.** Reorder and toggle the top-bar items and add custom link buttons, with drag and drop or
-  keyboard controls.
-- **First-run onboarding wizard** for setting up a new install.
-- **Developer friendly.** A REST API under `kmd-docs-pro/v1`, documented actions and filters, and
-  theme-overridable templates.
+- **Docs that read like a product.** Sidebar navigation with animated groups, breadcrumbs, an on-page table
+  of contents, previous and next links, and light and dark themes that follow the visitor's system.
+- **Search that keeps up.** Instant search across every document, opened with `Ctrl K`.
+- **Versioned documentation.** Group documents into versions and let readers switch between them.
+- **Rich content, no code required.** Callouts, notices, badges, cards, accordions, tabs, steps, timelines,
+  code groups with copy buttons, API endpoint cards, tables, buttons and galleries, as shortcodes and
+  Gutenberg blocks.
+- **Elementor ready (optional).** 20 widgets that render through the same templates as the shortcodes and
+  blocks. Sites without Elementor aren't affected.
+- **Header Builder.** Reorder the top bar, switch items on and off, and add your own link buttons, by drag and
+  drop or from the keyboard.
+- **A guided first run.** An onboarding wizard gets a new install set up in minutes.
+- **Built for developers too.** A REST API under `kmd-docs-pro/v1`, documented actions and filters, and
+  templates you can override from your theme.
+
+![A step-by-step guide page with numbered steps and a table of contents](docs/screenshots/reader-guide.png)
 
 ## Requirements
 
 - PHP 8.2 or newer
 - WordPress 6.4 or newer
 
-## Tech
+## Under the hood
 
-PHP 8.2 with a PSR-4 autoloader and a PSR-11 dependency-injection container, following PSR-12 and the
-WordPress coding standards. The front end is TypeScript (strict), SCSS and Vite, with no jQuery.
+Modern PHP 8.2 with a PSR-4 autoloader and a PSR-11 dependency-injection container, written to PSR-12 and the
+WordPress coding standards. The front end is strict TypeScript, SCSS and Vite, with no jQuery.
 
-## Getting started
+## Get started
 
 ```bash
 composer install
@@ -43,7 +52,8 @@ npm install
 npm run build          # compiles assets to dist/
 ```
 
-Copy or symlink the folder into `wp-content/plugins/` and activate **KMD Docs Pro**.
+Copy or symlink the folder into `wp-content/plugins/` and activate **KMD Docs Pro**. The onboarding wizard
+takes it from there.
 
 ### Development
 
